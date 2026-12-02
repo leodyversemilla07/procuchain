@@ -10,8 +10,6 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
 import { getDeviceInfo } from '@/lib/device-detection';
-import { store } from '@/routes/login';
-import { request } from '@/routes/password';
 
 interface LoginProps {
     status?: string;
@@ -29,7 +27,8 @@ export default function Login({ status, canResetPassword }: LoginProps) {
             </Head>
 
             <Form
-                action={store()}
+                action="/login"
+                method="post"
                 className="flex flex-col gap-6"
                 transform={(data) => ({
                     ...data,
@@ -57,7 +56,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             <div className="flex items-center">
                                 <FieldLabel htmlFor="password">Password</FieldLabel>
                                 {canResetPassword && (
-                                    <TextLink href={request.url()} className="ml-auto text-sm" tabIndex={5}>
+                                    <TextLink href="/forgot-password" className="ml-auto text-sm" tabIndex={5}>
                                         Forgot password?
                                     </TextLink>
                                 )}

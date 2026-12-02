@@ -1,4 +1,3 @@
-import { accept } from '@/actions/App/Http/Controllers/Auth/AcceptInvitationController';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -34,7 +33,7 @@ export default function AcceptInvitation({ invitation, token }: PageProps) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post(accept.url(token));
+        post(`/invitation/${encodeURIComponent(token)}/accept`);
     };
 
     return (
@@ -150,8 +149,8 @@ export default function AcceptInvitation({ invitation, token }: PageProps) {
                                     <AlertDescription>
                                         <ul className="flex flex-col gap-1">
                                             <li>• Your email will be automatically verified</li>
-                                            <li>• A blockchain address will be generated for you</li>
-                                            <li>• You'll be logged in and redirected to your dashboard</li>
+                                            <li>• A blockchain address will be generated for your account</li>
+                                            <li>• You'll be logged in and returned to the home page</li>
                                         </ul>
                                     </AlertDescription>
                                 </Alert>

@@ -1,0 +1,26 @@
+use laravel::config::Section;
+use laravel::time::ExactDuration;
+
+#[derive(Debug, Clone, Section)]
+pub struct Sentry {
+    #[env("SENTRY_DSN")]
+    pub dsn: Option<String>,
+}
+
+#[derive(Debug, Clone, Section)]
+pub struct MultiChainConfig {
+    #[env("MULTICHAIN_RPC_HOST", default = "127.0.0.1")]
+    pub host: String,
+    #[env("MULTICHAIN_RPC_PORT", default = 4786)]
+    pub port: u16,
+    #[env("MULTICHAIN_RPC_USERNAME", default = "multichainrpc")]
+    pub username: String,
+    #[env("MULTICHAIN_RPC_PASSWORD")]
+    pub password: Option<String>,
+    #[env("MULTICHAIN_CHAIN_NAME", default = "procuchain")]
+    pub chain_name: String,
+    #[env("MULTICHAIN_USE_SSL", default = false)]
+    pub use_ssl: bool,
+    #[env("MULTICHAIN_TIMEOUT", seconds, default = 15)]
+    pub timeout: ExactDuration,
+}

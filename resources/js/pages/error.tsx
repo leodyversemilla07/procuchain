@@ -3,10 +3,14 @@ import { home } from '@/routes';
 import { Head, Link } from '@inertiajs/react';
 
 interface ErrorProps {
-    status: number;
+    error: {
+        status: number;
+        message: string;
+    };
 }
 
-export default function Error({ status }: ErrorProps) {
+export default function ErrorPage({ error }: ErrorProps) {
+    const { status } = error;
     const title =
         {
             503: '503: Service Unavailable',
@@ -27,7 +31,7 @@ export default function Error({ status }: ErrorProps) {
             401: 'Sorry, you are not authorized to access this page.',
             419: 'Sorry, your session has expired. Please refresh and try again.',
             429: 'Too many requests. Please wait a moment and try again.',
-        }[status] || 'An unexpected error has occurred.';
+        }[status] || error.message;
 
     return (
         <>
@@ -40,7 +44,7 @@ export default function Error({ status }: ErrorProps) {
 
                     <h1 className="mb-4 text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>
 
-                    <p className="text-muted-foreground mb-8 text-lg">{description}</p>
+                    <p className="text-muted-foreground mb-8 text-lg">{description || error.message}</p>
 
                     <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
                         <Button size="lg" render={<Link href={home.url()} />}>

@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
-import { store } from '@/routes/password';
 
 interface ResetPasswordProps {
     token: string;
@@ -18,7 +17,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
         <AuthLayout title="Reset password" description="Please enter your new password below">
             <Head title="Reset password" />
 
-            <Form action={store()} resetOnSuccess={['password', 'password_confirmation']}>
+            <Form action="/reset-password" method="post" resetOnSuccess={['password', 'password_confirmation']}>
                 {({ errors, processing }) => (
                     <div className="grid gap-6">
                         {/* Hidden token field */}
