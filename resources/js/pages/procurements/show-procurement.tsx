@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import BacSecretariatLayout from '@/layouts/bac-secretariat-layout';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Blocks, Check, Circle, Clock3, FileText } from 'lucide-react';
+import { ArrowLeft, Blocks, Check, Circle, Clock3, FileText, ShieldCheck } from 'lucide-react';
 
 interface ProcurementDetail {
     id: string;
@@ -41,6 +41,7 @@ interface ProcurementDetail {
         document_type: string;
         stage: string;
         filename: string;
+        file_key: string;
         description: string | null;
         uploaded_at: string;
         txid: string | null;
@@ -97,6 +98,20 @@ export default function ShowProcurement({
                             ? 'Published to blockchain'
                             : 'Blockchain publication pending'}
                     </Badge>
+                    <Button
+                        nativeButton={false}
+                        variant="outline"
+                        render={<Link href={`/procurements/${encodeURIComponent(details.pr_number)}/corrections`} />}
+                    >
+                        Correct metadata
+                    </Button>
+                    <Button
+                        nativeButton={false}
+                        variant="outline"
+                        render={<Link href={`/procurement/${encodeURIComponent(details.pr_number)}/verification`} />}
+                    >
+                        <ShieldCheck /> Verify procurement
+                    </Button>
                 </div>
             </div>
 
@@ -236,6 +251,16 @@ export default function ShowProcurement({
                                                 <p className="text-muted-foreground truncate text-sm">
                                                     {document.filename}
                                                 </p>
+                                                {document.blockchain_write_status === 'done' && (
+                                                    <a
+                                                        href={documentFileUrl(document.file_key)}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="text-primary mt-1 inline-block text-sm underline underline-offset-4"
+                                                    >
+                                                        View PDF
+                                                    </a>
+                                                )}
                                             </div>
                                             <Badge
                                                 variant={
@@ -300,4 +325,8 @@ function stageUrl(prNumber: string, stage: string) {
               : 'procurement';
 
     return `/bac-secretariat/${phase}/${encodeURIComponent(prNumber)}/${encodeURIComponent(stage)}`;
+}
+
+function documentFileUrl(fileKey: string) {
+    return `/files/${fileKey.split('/').map(encodeURIComponent).join('/')}`;
 }

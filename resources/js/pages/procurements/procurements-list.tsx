@@ -24,15 +24,18 @@ interface ProcurementListItem {
     blockchain_write_error: string | null;
     documents_count: number;
     initiated_at: string | null;
+    is_archived: boolean;
 }
 
 export default function ProcurementsList({
     procurements,
     total,
+    isArchived,
     error,
 }: {
     procurements: ProcurementListItem[];
     total: number;
+    isArchived: boolean;
     error?: string;
 }) {
     const [activeDecision, setActiveDecision] = useState<DecisionType | null>(null);
@@ -55,14 +58,32 @@ export default function ProcurementsList({
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p className="text-muted-foreground text-sm">BAC Secretariat</p>
-                    <h1 className="text-3xl font-semibold tracking-tight">Procurements</h1>
+                    <h1 className="text-3xl font-semibold tracking-tight">
+                        {isArchived ? 'Archived procurements' : 'Procurements'}
+                    </h1>
                     <p className="text-muted-foreground mt-1 text-sm">
                         Your procurement requests and their blockchain publication status.
                     </p>
                 </div>
-                <Button nativeButton={false} render={<Link href="/bac-secretariat/procurement-initiation" />}>
-                    <Plus /> Initiate procurement
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button
+                        variant={isArchived ? 'outline' : 'default'}
+                        onClick={() => router.get('/bac-secretariat/procurements-list')}
+                    >
+                        Active
+                    </Button>
+                    <Button
+                        variant={isArchived ? 'default' : 'outline'}
+                        onClick={() => router.get('/bac-secretariat/procurements-list', { archived: '1' })}
+                    >
+                        Archived
+                    </Button>
+                    {!isArchived && (
+                        <Button nativeButton={false} render={<Link href="/bac-secretariat/procurement-initiation" />}>
+                            <Plus /> Initiate procurement
+                        </Button>
+                    )}
+                </div>
             </div>
 
             {error && (
@@ -72,7 +93,7 @@ export default function ProcurementsList({
             )}
             <Card>
                 <CardHeader>
-                    <CardTitle>My procurements</CardTitle>
+                    <CardTitle>{isArchived ? 'Archived procurements' : 'My procurements'}</CardTitle>
                     <CardDescription>
                         {total} request{total === 1 ? '' : 's'}
                     </CardDescription>
@@ -134,6 +155,35 @@ export default function ProcurementsList({
                                         onClick={() => openDecision(procurement, decisionFor(procurement)!.type)}
                                     >
                                         {decisionFor(procurement)!.label}
+                                    </Button>
+                                )}
+                                {!isArchived && procurement.current_stage === 'completed' && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                            router.post(
+                                                `/bac-secretariat/procurement/${encodeURIComponent(procurement.pr_number)}/archive`,
+                                                { reason: 'Archived from procurement list' },
+                                                { preserveScroll: true, onSuccess: reloadProcurements },
+                                            );
+                                        }}
+                                    >
+                                        Archive
+                                    </Button>
+                                )}
+                                {isArchived && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                            router.delete(
+                                                `/bac-secretariat/procurement/${encodeURIComponent(procurement.pr_number)}/archive`,
+                                                { preserveScroll: true, onSuccess: reloadProcurements },
+                                            );
+                                        }}
+                                    >
+                                        Restore
                                     </Button>
                                 )}
                             </article>

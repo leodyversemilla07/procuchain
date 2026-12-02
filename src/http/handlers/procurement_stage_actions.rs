@@ -18,9 +18,20 @@ pub struct SkipProcurementStage {
 pub async fn complete(
     Authenticated(user): Authenticated<User>,
     Params((pr_number, stage)): Params<(String, String)>,
-) -> laravel::Result<Redirect> {
-    let mut procurement = find_procurement(&pr_number).await?;
-    authorize_stage_action(&user, &procurement, &stage).await?;
+) -> laravel::Result<Response> {
+    complete_stage(&user, &pr_number, &stage).await
+}
+
+pub async fn complete_initiation(
+    Authenticated(user): Authenticated<User>,
+    Params(pr_number): Params<String>,
+) -> laravel::Result<Response> {
+    complete_stage(&user, &pr_number, "procurement_initiation").await
+}
+
+async fn complete_stage(user: &User, pr_number: &str, stage: &str) -> laravel::Result<Response> {
+    let mut procurement = find_procurement(pr_number).await?;
+    authorize_stage_action(user, &procurement, stage).await?;
 
     let workflow = active_workflow(&procurement.procurement_mode).await?;
     let stages = workflow["stages"].as_array().ok_or_else(|| laravel::abort(422))?;
@@ -31,7 +42,7 @@ pub async fn complete(
     let required = workflow::string_values(&stage_config["required_documents"]);
     let documents = ProcurementDocument::query()
         .filter(ProcurementDocument::procurement_id.eq(procurement.id))
-        .filter(ProcurementDocument::stage.eq(&stage))
+        .filter(ProcurementDocument::stage.eq(stage))
         .filter(ProcurementDocument::is_active.eq(true))
         .filter(ProcurementDocument::blockchain_write_status.eq("done"))
         .get()
@@ -60,32 +71,54 @@ pub async fn complete(
             .into());
     }
 
-    let next = next_stage(stages, &stage);
-    let (completion_status, next_stage_status) = stage_statuses(&stage, &procurement.procurement_mode, next.as_deref());
+    let next = next_stage(stages, stage);
+    let (completion_status, next_stage_status) = stage_statuses(stage, &procurement.procurement_mode, next.as_deref());
+    let next_stage_name = next
+        .as_deref()
+        .and_then(|next| stages.iter().find(|config| config["id"] == next))
+        .and_then(|config| config["name"].as_str());
     let transition = TransitionProcurementStage {
         procurement: procurement.clone(),
-        stage,
+        stage: stage.to_owned(),
         action: "complete".to_owned(),
         reason: None,
         completion_status: Some(completion_status.to_owned()),
-        next_stage: next,
+        next_stage: next.clone(),
         next_stage_status: next_stage_status.map(str::to_owned),
         document_count: documents.len() as i32,
         user_address: user.blockchain_address.clone().unwrap_or_else(|| user.email.clone()),
         user_name: user.name.clone(),
     };
-    queue_transition(&mut procurement, transition).await?;
+    let job_id = queue_transition(&mut procurement, transition).await?;
 
-    Ok(Redirect::back())
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job_id": job_id,
+            "status": "pending",
+            "next_stage": next,
+            "next_stage_name": next_stage_name,
+        })),
+    )
+        .into_response())
 }
 
 pub async fn skip(
     Authenticated(user): Authenticated<User>,
     Params((pr_number, stage)): Params<(String, String)>,
     Valid(input): Valid<SkipProcurementStage>,
-) -> laravel::Result<Redirect> {
-    let mut procurement = find_procurement(&pr_number).await?;
-    authorize_stage_action(&user, &procurement, &stage).await?;
+) -> laravel::Result<Response> {
+    skip_stage(&user, &pr_number, &stage, input).await
+}
+
+async fn skip_stage(
+    user: &User,
+    pr_number: &str,
+    stage: &str,
+    input: SkipProcurementStage,
+) -> laravel::Result<Response> {
+    let mut procurement = find_procurement(pr_number).await?;
+    authorize_stage_action(user, &procurement, stage).await?;
 
     let workflow = active_workflow(&procurement.procurement_mode).await?;
     let stage_config = workflow["stages"]
@@ -100,7 +133,7 @@ pub async fn skip(
 
     let transition = TransitionProcurementStage {
         procurement: procurement.clone(),
-        stage,
+        stage: stage.to_owned(),
         action: "skip".to_owned(),
         reason: Some(
             input
@@ -114,24 +147,28 @@ pub async fn skip(
         user_address: user.blockchain_address.clone().unwrap_or_else(|| user.email.clone()),
         user_name: user.name.clone(),
     };
-    queue_transition(&mut procurement, transition).await?;
+    let job_id = queue_transition(&mut procurement, transition).await?;
 
-    Ok(Redirect::back())
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({ "job_id": job_id, "status": "pending" })),
+    )
+        .into_response())
 }
 
 async fn queue_transition(
     procurement: &mut Procurement,
     transition: TransitionProcurementStage,
-) -> laravel::Result<()> {
+) -> laravel::Result<String> {
     let job_id = transition.dispatch().await?.to_string();
     update!(procurement {
-        job_id: Some(job_id),
+        job_id: Some(job_id.clone()),
         blockchain_write_status: "pending".to_owned(),
         blockchain_write_error: None::<String>,
     })
     .await?;
 
-    Ok(())
+    Ok(job_id)
 }
 
 async fn find_procurement(pr_number: &str) -> laravel::Result<Procurement> {

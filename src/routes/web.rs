@@ -1,8 +1,9 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, blockchain_jobs, dashboard, invitations, procurement_delivery_details, procurement_documents,
-    procurement_initiation, procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions,
+    auth, blockchain_jobs, dashboard, document_downloads, invitations, procurement_archives, procurement_corrections,
+    procurement_delivery_details, procurement_document_corrections, procurement_documents, procurement_initiation,
+    procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions, procurement_verification,
     procurements, stage_document_configs, workflow, workflow_configs,
 };
 use laravel::auth::Authenticate;
@@ -41,9 +42,71 @@ pub fn routes(route: &mut Router) {
             stage_document_configs::reset,
         );
         route.post("/logout", auth::logout);
+        route.get("/files/{*file_key}", document_downloads::show);
         route.get("/bac-secretariat/procurement-initiation", procurement_initiation::show);
+        route.get(
+            "/bac-secretariat/procurement-initiation/{pr_number}",
+            procurement_documents::show_initiation,
+        );
+        route.get(
+            "/bac-secretariat/procurement-initiation/{pr_number}/document-guide",
+            procurement_documents::initiation_document_guide,
+        );
+        route.post(
+            "/bac-secretariat/procurement-initiation/{pr_number}/validate-upload",
+            procurement_documents::validate_initiation_upload,
+        );
+        route
+            .post(
+                "/bac-secretariat/procurement-initiation/{pr_number}/upload-document",
+                procurement_documents::store_initiation,
+            )
+            .middleware(LimitUploads::megabytes(55));
+        route.post(
+            "/bac-secretariat/procurement-initiation/{pr_number}/complete",
+            procurement_stage_actions::complete_initiation,
+        );
         route.get("/bac-secretariat/procurements-list", procurements::index);
         route.get("/bac-secretariat/procurements-list/{pr_number}", procurements::show);
+        route.get("/procurement/{pr_number}/verification", procurement_verification::show);
+        route.post("/procurement/{pr_number}/verify", procurement_verification::verify);
+        route.post(
+            "/procurement/{pr_number}/verify/integrity",
+            procurement_verification::verify_integrity,
+        );
+        route.post(
+            "/documents/verify/{*file_key}",
+            procurement_verification::verify_document_by_file_key,
+        );
+        route.get("/procurements/{pr_number}/corrections", procurement_corrections::show);
+        route.post("/procurements/{pr_number}/corrections", procurement_corrections::store);
+        route.get(
+            "/procurements/{pr_number}/corrections/history",
+            procurement_corrections::history,
+        );
+        route.get(
+            "/procurements/{pr_number}/corrections/check",
+            procurement_corrections::check,
+        );
+        route
+            .post("/documents/{txid}/correct", procurement_document_corrections::store)
+            .middleware(LimitUploads::megabytes(55));
+        route.get(
+            "/procurements/{pr_number}/document-corrections/history",
+            procurement_document_corrections::history,
+        );
+        route.get(
+            "/documents/{txid}/corrections/check",
+            procurement_document_corrections::check,
+        );
+        route.post(
+            "/bac-secretariat/procurement/{pr_number}/archive",
+            procurement_archives::store,
+        );
+        route.delete(
+            "/bac-secretariat/procurement/{pr_number}/archive",
+            procurement_archives::destroy,
+        );
         route.get(
             "/bac-secretariat/procurement/{pr_number}/{stage}",
             procurement_documents::show,
@@ -55,6 +118,42 @@ pub fn routes(route: &mut Router) {
         route.get(
             "/bac-secretariat/post-procurement/{pr_number}/{stage}",
             procurement_documents::show,
+        );
+        route.get(
+            "/bac-secretariat/procurement/{pr_number}/{stage}/document-guide",
+            procurement_documents::document_guide_json,
+        );
+        route.get(
+            "/bac-secretariat/pre-procurement/{pr_number}/{stage}/document-guide",
+            procurement_documents::document_guide_json,
+        );
+        route.get(
+            "/bac-secretariat/post-procurement/{pr_number}/{stage}/document-guide",
+            procurement_documents::document_guide_json,
+        );
+        route.get(
+            "/bac-secretariat/procurement/{pr_number}/{stage}/check-completion",
+            procurement_documents::check_completion,
+        );
+        route.get(
+            "/bac-secretariat/pre-procurement/{pr_number}/{stage}/check-completion",
+            procurement_documents::check_completion,
+        );
+        route.get(
+            "/bac-secretariat/post-procurement/{pr_number}/{stage}/check-completion",
+            procurement_documents::check_completion,
+        );
+        route.post(
+            "/bac-secretariat/procurement/{pr_number}/{stage}/validate-upload",
+            procurement_documents::validate_upload,
+        );
+        route.post(
+            "/bac-secretariat/pre-procurement/{pr_number}/{stage}/validate-upload",
+            procurement_documents::validate_upload,
+        );
+        route.post(
+            "/bac-secretariat/post-procurement/{pr_number}/{stage}/validate-upload",
+            procurement_documents::validate_upload,
         );
         route
             .post(

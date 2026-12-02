@@ -99,7 +99,7 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
         }
     }
 
-    function submitUpload(event: React.FormEvent<HTMLFormElement>) {
+    async function submitUpload(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!file || !documentType) {
             setErrors({
@@ -110,21 +110,21 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
         }
         setProcessing(true);
         setErrors({});
-        router.post(
-            `${stagePath}/upload-document`,
-            { document_type: documentType, description, document_file: file },
-            {
-                forceFormData: true,
-                preserveScroll: true,
-                onError: (validationErrors) => setErrors(validationErrors as Record<string, string>),
-                onSuccess: () => {
-                    setDocumentType('');
-                    setDescription('');
-                    setFile(null);
-                },
-                onFinish: () => setProcessing(false),
-            },
-        );
+        const formData = new FormData();
+        formData.append('document_type', documentType);
+        formData.append('description', description);
+        formData.append('document_file', file);
+        try {
+            await submitAndPoll(`${stagePath}/upload-document`, formData);
+            setDocumentType('');
+            setDescription('');
+            setFile(null);
+            router.reload({ only: ['uploadedDocuments', 'procurement'] });
+        } catch (error) {
+            setStageError(error instanceof Error ? error.message : 'Unable to upload this document.');
+        } finally {
+            setProcessing(false);
+        }
     }
 
     return (
@@ -335,16 +335,16 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
                         onClick={() => {
                             setProcessing(true);
                             setStageError('');
-                            router.post(
-                                `${stagePath}/complete`,
-                                {},
-                                {
-                                    preserveScroll: true,
-                                    onError: (validationErrors) =>
-                                        setStageError(validationErrors.stage ?? 'Unable to complete this stage.'),
-                                    onFinish: () => setProcessing(false),
-                                },
-                            );
+                            void submitAndPoll(`${stagePath}/complete`, new FormData())
+                                .then(() =>
+                                    router.reload({ only: ['uploadedDocuments', 'procurement', 'workflowInfo'] }),
+                                )
+                                .catch((error: unknown) =>
+                                    setStageError(
+                                        error instanceof Error ? error.message : 'Unable to complete this stage.',
+                                    ),
+                                )
+                                .finally(() => setProcessing(false));
                         }}
                     >
                         {processing ? <LoaderCircle className="animate-spin" /> : <CheckCircle2 />}
@@ -357,16 +357,18 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
                             onClick={() => {
                                 setProcessing(true);
                                 setStageError('');
-                                router.post(
-                                    `${stagePath}/skip`,
-                                    { reason: 'Optional stage skipped.' },
-                                    {
-                                        preserveScroll: true,
-                                        onError: (validationErrors) =>
-                                            setStageError(validationErrors.stage ?? 'Unable to skip this stage.'),
-                                        onFinish: () => setProcessing(false),
-                                    },
-                                );
+                                const formData = new FormData();
+                                formData.append('reason', 'Optional stage skipped.');
+                                void submitAndPoll(`${stagePath}/skip`, formData)
+                                    .then(() =>
+                                        router.reload({ only: ['uploadedDocuments', 'procurement', 'workflowInfo'] }),
+                                    )
+                                    .catch((error: unknown) =>
+                                        setStageError(
+                                            error instanceof Error ? error.message : 'Unable to skip this stage.',
+                                        ),
+                                    )
+                                    .finally(() => setProcessing(false));
                             }}
                         >
                             Skip optional stage
@@ -379,16 +381,21 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
                             onClick={() => {
                                 setProcessing(true);
                                 setStageError('');
-                                router.post(
+                                const formData = new FormData();
+                                formData.append('reason', 'Additional bulletin required');
+                                void submitAndPoll(
                                     `/bac-secretariat/procurement/${encodeURIComponent(procurement.pr_number)}/${encodeURIComponent(procurement.stage_value)}/repeat`,
-                                    { reason: 'Additional bulletin required' },
-                                    {
-                                        preserveScroll: true,
-                                        onError: (validationErrors) =>
-                                            setStageError(validationErrors.stage ?? 'Unable to repeat this stage.'),
-                                        onFinish: () => setProcessing(false),
-                                    },
-                                );
+                                    formData,
+                                )
+                                    .then(() =>
+                                        router.reload({ only: ['uploadedDocuments', 'procurement', 'workflowInfo'] }),
+                                    )
+                                    .catch((error: unknown) =>
+                                        setStageError(
+                                            error instanceof Error ? error.message : 'Unable to repeat this stage.',
+                                        ),
+                                    )
+                                    .finally(() => setProcessing(false));
                             }}
                         >
                             {processing ? <LoaderCircle className="animate-spin" /> : <RotateCcw />}

@@ -18,7 +18,7 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Params((pr_number, stage)): Params<(String, String)>,
     Valid(input): Valid<RepeatProcurementStage>,
-) -> laravel::Result<Redirect> {
+) -> laravel::Result<Response> {
     let mut procurement = Procurement::query()
         .filter(Procurement::pr_number.eq(&pr_number))
         .first()
@@ -62,11 +62,15 @@ pub async fn store(
     };
     let job_id = transition.dispatch().await?.to_string();
     update!(procurement {
-        job_id: Some(job_id),
+        job_id: Some(job_id.clone()),
         blockchain_write_status: "pending".to_owned(),
         blockchain_write_error: None::<String>,
     })
     .await?;
 
-    Ok(Redirect::back())
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({ "job_id": job_id, "status": "pending" })),
+    )
+        .into_response())
 }

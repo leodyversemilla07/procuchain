@@ -1,4 +1,3 @@
-import { correctDocument } from '@/actions/App/Http/Controllers/DocumentCorrectionController';
 import FileUploadArea from '@/components/file-upload-area';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -93,12 +92,9 @@ export function DocumentCorrectionSheet({
 
         setIsSubmitting(true);
 
-        // Get the route definition from Wayfinder - use originalTxid as the document identifier
-        const route = correctDocument(originalTxid);
-
         // Use router.post directly with forceFormData for file uploads
         router.post(
-            route.url,
+            `/documents/${encodeURIComponent(originalTxid)}/correct`,
             {
                 correction_reason: form.data.correction_reason,
                 correction_type: form.data.correction_type,

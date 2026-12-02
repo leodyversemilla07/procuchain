@@ -103,11 +103,12 @@ async fn stage_completion_queues_transition_after_required_document_is_published
     })
     .await?;
 
-    app.post("/bac-secretariat/procurement/PR-2026-001-0302/procurement_initiation/complete")
+    app.post("/bac-secretariat/procurement-initiation/PR-2026-001-0302/complete")
         .acting_as(&user)
-        .from("/bac-secretariat/procurement/PR-2026-001-0302/procurement_initiation")
         .await
-        .assert_redirect();
+        .assert_status(202)
+        .assert_json_path("status", "pending")
+        .assert_json_path("next_stage", "pre_procurement_conference");
 
     queue.assert_pushed_where::<TransitionProcurementStage>(|job| {
         job.action == "complete"
@@ -153,7 +154,8 @@ async fn optional_stage_skip_is_queued_with_reason(app: Application) -> laravel:
         .from("/bac-secretariat/procurement/PR-2026-001-0304/supplemental_bid_bulletin")
         .form([("reason", "No bulletin was needed")])
         .await
-        .assert_redirect();
+        .assert_status(202)
+        .assert_json_path("status", "pending");
 
     queue.assert_pushed_where::<TransitionProcurementStage>(|job| {
         job.action == "skip"
@@ -179,7 +181,8 @@ async fn repeatable_stages_queue_a_repeat_job(app: Application) -> laravel::Resu
         .from("/bac-secretariat/procurement/PR-2026-001-0308/supplemental_bid_bulletin")
         .form([("reason", "A clarification is needed")])
         .await
-        .assert_redirect();
+        .assert_status(202)
+        .assert_json_path("status", "pending");
 
     queue.assert_pushed_where::<TransitionProcurementStage>(|job| {
         job.action == "repeat"

@@ -2,7 +2,7 @@ use laravel::auth::policy;
 use laravel::model::model;
 use laravel::time::Timestamp;
 
-use crate::models::{Procurement, User};
+use crate::models::{Procurement, ProcurementPolicy, User};
 
 #[model]
 pub struct ProcurementDocument {
@@ -39,7 +39,21 @@ pub struct ProcurementDocumentPolicy;
 
 #[policy]
 impl ProcurementDocumentPolicy {
+    pub fn view(user: &User, procurement: &Procurement) -> bool {
+        ProcurementPolicy::view(user, procurement)
+    }
+
+    pub fn download(user: &User, procurement: &Procurement) -> bool {
+        ProcurementPolicy::view(user, procurement)
+    }
+
     pub fn upload(user: &User, procurement: &Procurement) -> bool {
         user.role.as_deref() == Some("bac_secretariat") && procurement.user_id.as_deref() == Some(&user.id.to_string())
+    }
+
+    pub fn correct(user: &User, procurement: &Procurement) -> bool {
+        matches!(user.role.as_deref(), Some("admin" | "bac_chairman"))
+            || (user.role.as_deref() == Some("bac_secretariat")
+                && procurement.user_id.as_deref() == Some(&user.id.to_string()))
     }
 }

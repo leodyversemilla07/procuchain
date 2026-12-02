@@ -25,6 +25,12 @@ pub struct Procurement {
     pub delivery_location: Option<String>,
     pub delivery_date: Option<Date>,
     pub delivery_term_days: Option<i32>,
+    pub bac_resolution_number: Option<String>,
+    pub bac_resolution_date: Option<Date>,
+    pub philgeps_reference: Option<String>,
+    pub philgeps_posting_date: Option<Date>,
+    pub approved_by: Option<String>,
+    pub approval_date: Option<Date>,
     pub user_id: Option<String>,
     pub user_address: Option<String>,
     pub current_stage: Option<String>,
@@ -67,6 +73,15 @@ impl Procurement {
             "office": self.office,
             "end_user": self.end_user,
             "prepared_by": self.prepared_by,
+            "delivery_location": self.delivery_location,
+            "delivery_date": self.delivery_date,
+            "delivery_term_days": self.delivery_term_days,
+            "bac_resolution_number": self.bac_resolution_number,
+            "bac_resolution_date": self.bac_resolution_date,
+            "philgeps_reference": self.philgeps_reference,
+            "philgeps_posting_date": self.philgeps_posting_date,
+            "approved_by": self.approved_by,
+            "approval_date": self.approval_date,
             "status": self.current_status.as_deref().unwrap_or("draft"),
             "user_id": self.user_id,
             "user_address": self.user_address,
@@ -84,12 +99,26 @@ impl ProcurementPolicy {
     }
 
     pub fn view(user: &User, procurement: &Procurement) -> bool {
-        user.role.as_deref() == Some("admin")
+        matches!(user.role.as_deref(), Some("admin" | "bac_chairman" | "hope"))
             || (user.role.as_deref() == Some("bac_secretariat")
                 && procurement.user_id.as_deref() == Some(&user.id.to_string()))
     }
 
     pub fn manage_stage(user: &User, procurement: &Procurement) -> bool {
         user.role.as_deref() == Some("bac_secretariat") && procurement.user_id.as_deref() == Some(&user.id.to_string())
+    }
+
+    pub fn archive(user: &User, procurement: &Procurement) -> bool {
+        user.role.as_deref() == Some("admin")
+            || (user.role.as_deref() == Some("bac_secretariat")
+                && procurement.user_id.as_deref() == Some(&user.id.to_string()))
+    }
+
+    pub fn restore(user: &User, procurement: &Procurement) -> bool {
+        Self::archive(user, procurement)
+    }
+
+    pub fn correct(user: &User, procurement: &Procurement) -> bool {
+        Self::manage_stage(user, procurement)
     }
 }

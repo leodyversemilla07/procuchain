@@ -2,11 +2,20 @@ use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
+use std::collections::HashSet;
 
-use crate::models::{Procurement, ProcurementDocument, ProcurementPolicy, ProcurementStage, User};
+use crate::models::{Procurement, ProcurementArchive, ProcurementDocument, ProcurementPolicy, ProcurementStage, User};
 use crate::services::workflow;
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+#[laravel::query]
+pub struct ProcurementListFilter {
+    archived: Option<String>,
+}
+
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    Query(filter): Query<ProcurementListFilter>,
+) -> laravel::Result<Page> {
     user.authorize(ProcurementPolicy::initiate, ()).await?;
     let user_id = user.id.to_string();
     let records = Procurement::query()
@@ -14,8 +23,20 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .order_by(Procurement::id.desc())
         .get()
         .await?;
+    let archived_ids = ProcurementArchive::query()
+        .filter(ProcurementArchive::action.eq("archive"))
+        .get()
+        .await?
+        .into_iter()
+        .map(|archive| archive.procurement_id)
+        .collect::<HashSet<_>>();
+    let show_archived = filter
+        .archived
+        .as_deref()
+        .is_some_and(|value| matches!(value, "1" | "true"));
     let procurements: Vec<_> = records
         .iter()
+        .filter(|procurement| archived_ids.contains(&procurement.id) == show_archived)
         .map(|procurement| {
             json!({
                 "id": procurement.pr_number,
@@ -30,6 +51,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 "blockchain_write_error": procurement.blockchain_write_error,
                 "documents_count": procurement.documents_count,
                 "initiated_at": procurement.initiated_at,
+                "is_archived": archived_ids.contains(&procurement.id),
             })
         })
         .collect();
@@ -40,6 +62,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         props! {
             procurements,
             total,
+            isArchived => show_archived,
             error => Option::<String>::None,
         },
     ))
@@ -117,6 +140,12 @@ pub async fn show(
                     "delivery_location": procurement.delivery_location,
                     "delivery_date": procurement.delivery_date.map(|date| date.to_string()),
                     "delivery_term_days": procurement.delivery_term_days,
+                    "bac_resolution_number": procurement.bac_resolution_number,
+                    "bac_resolution_date": procurement.bac_resolution_date.map(|date| date.to_string()),
+                    "philgeps_reference": procurement.philgeps_reference,
+                    "philgeps_posting_date": procurement.philgeps_posting_date.map(|date| date.to_string()),
+                    "approved_by": procurement.approved_by,
+                    "approval_date": procurement.approval_date.map(|date| date.to_string()),
                     "created_at": procurement.initiated_at,
                 },
                 "stages": stages.iter().map(|stage| json!({
@@ -132,6 +161,7 @@ pub async fn show(
                     "document_type": document.document_type,
                     "stage": document.stage,
                     "filename": document.filename,
+                    "file_key": document.file_key,
                     "description": document.description,
                     "uploaded_at": document.uploaded_at,
                     "txid": document.txid,

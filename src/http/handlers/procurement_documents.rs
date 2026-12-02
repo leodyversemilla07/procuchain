@@ -1,5 +1,5 @@
 use laravel::auth::Authenticated;
-use laravel::http::UploadedFile;
+use laravel::http::{StatusCode, UploadedFile};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -22,18 +22,36 @@ pub struct UploadProcurementDocument {
     document_file: UploadedFile,
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+pub struct ValidateStageUpload {
+    #[validate(required, max_length(100))]
+    document_type: String,
+}
+
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     Params((pr_number, stage)): Params<(String, String)>,
 ) -> laravel::Result<Page> {
-    let procurement = find_procurement(&pr_number).await?;
+    show_stage(&user, &pr_number, &stage).await
+}
+
+pub async fn show_initiation(
+    Authenticated(user): Authenticated<User>,
+    Params(pr_number): Params<String>,
+) -> laravel::Result<Page> {
+    show_stage(&user, &pr_number, "procurement_initiation").await
+}
+
+async fn show_stage(user: &User, pr_number: &str, stage: &str) -> laravel::Result<Page> {
+    let procurement = find_procurement(pr_number).await?;
     user.authorize(ProcurementPolicy::view, &procurement).await?;
     let workflow = active_workflow(&procurement.procurement_mode).await?;
-    let stage_config = workflow_stage(&workflow, &stage).ok_or_else(|| laravel::abort(403))?;
-    let guide = document_guide(stage_config, &stage);
+    let stage_config = workflow_stage(&workflow, stage).ok_or_else(|| laravel::abort(403))?;
+    let guide = document_guide(stage_config, stage, &workflow);
     let documents = ProcurementDocument::query()
         .filter(ProcurementDocument::procurement_id.eq(procurement.id))
-        .filter(ProcurementDocument::stage.eq(&stage))
+        .filter(ProcurementDocument::stage.eq(stage))
         .filter(ProcurementDocument::is_active.eq(true))
         .order_by(ProcurementDocument::uploaded_at.desc())
         .get()
@@ -79,11 +97,28 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Params((pr_number, stage)): Params<(String, String)>,
     Valid(input): Valid<UploadProcurementDocument>,
-) -> laravel::Result<Redirect> {
-    let procurement = find_procurement(&pr_number).await?;
+) -> laravel::Result<Response> {
+    store_stage(&user, &pr_number, &stage, input).await
+}
+
+pub async fn store_initiation(
+    Authenticated(user): Authenticated<User>,
+    Params(pr_number): Params<String>,
+    Valid(input): Valid<UploadProcurementDocument>,
+) -> laravel::Result<Response> {
+    store_stage(&user, &pr_number, "procurement_initiation", input).await
+}
+
+async fn store_stage(
+    user: &User,
+    pr_number: &str,
+    stage: &str,
+    input: UploadProcurementDocument,
+) -> laravel::Result<Response> {
+    let mut procurement = find_procurement(pr_number).await?;
     user.authorize(ProcurementDocumentPolicy::upload, &procurement).await?;
     let workflow = active_workflow(&procurement.procurement_mode).await?;
-    let stage_config = workflow_stage(&workflow, &stage).ok_or_else(|| laravel::abort(403))?;
+    let stage_config = workflow_stage(&workflow, stage).ok_or_else(|| laravel::abort(403))?;
     let mut errors = InvalidInput::new();
     let allowed_documents = workflow::string_values(&stage_config["required_documents"])
         .into_iter()
@@ -119,7 +154,7 @@ pub async fn store(
     let file_key = format!(
         "{}/{}/{}/{}_{}_{}.pdf",
         procurement.pr_number,
-        phase_for_stage(&stage),
+        phase_for_stage(stage),
         stage,
         input.document_type,
         uploaded_at.format("%Y%m%d%H%M%S%f"),
@@ -128,7 +163,7 @@ pub async fn store(
     let mut document = create!(ProcurementDocument {
         procurement_id: procurement.id,
         document_type: &input.document_type,
-        stage: &stage,
+        stage,
         filename: &filename,
         file_key: &file_key,
         storage_path: &storage_path,
@@ -153,9 +188,173 @@ pub async fn store(
     .dispatch()
     .await?
     .to_string();
-    update!(document { job_id: Some(job_id) }).await?;
+    update!(document {
+        job_id: Some(job_id.clone())
+    })
+    .await?;
+    update!(procurement {
+        job_id: Some(job_id.clone()),
+        blockchain_write_status: "pending".to_owned(),
+        blockchain_write_error: None::<String>,
+    })
+    .await?;
 
-    Ok(Redirect::back())
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(json!({
+            "job_id": job_id,
+            "status": "pending",
+            "document_type": input.document_type,
+        })),
+    )
+        .into_response())
+}
+
+pub async fn document_guide_json(
+    Authenticated(user): Authenticated<User>,
+    Params((pr_number, stage)): Params<(String, String)>,
+) -> laravel::Result<Json<Value>> {
+    let procurement = find_procurement(&pr_number).await?;
+    user.authorize(ProcurementPolicy::view, &procurement).await?;
+    let workflow = active_workflow(&procurement.procurement_mode).await?;
+    let stage_config = workflow_stage(&workflow, &stage).ok_or_else(|| laravel::abort(403))?;
+    Ok(Json(document_guide(stage_config, &stage, &workflow)))
+}
+
+pub async fn initiation_document_guide(
+    Authenticated(user): Authenticated<User>,
+    Params(pr_number): Params<String>,
+) -> laravel::Result<Json<Value>> {
+    let procurement = find_procurement(&pr_number).await?;
+    user.authorize(ProcurementPolicy::view, &procurement).await?;
+    let workflow = active_workflow(&procurement.procurement_mode).await?;
+    let stage_config = workflow_stage(&workflow, "procurement_initiation").ok_or_else(|| laravel::abort(403))?;
+    Ok(Json(document_guide(stage_config, "procurement_initiation", &workflow)))
+}
+
+pub async fn check_completion(
+    Authenticated(user): Authenticated<User>,
+    Params((pr_number, stage)): Params<(String, String)>,
+) -> laravel::Result<Json<Value>> {
+    let procurement = find_procurement(&pr_number).await?;
+    user.authorize(ProcurementPolicy::view, &procurement).await?;
+    let workflow = active_workflow(&procurement.procurement_mode).await?;
+    let stage_config = workflow_stage(&workflow, &stage).ok_or_else(|| laravel::abort(403))?;
+    let uploaded = uploaded_document_types(procurement.id, &stage).await?;
+    let required = workflow::string_values(&stage_config["required_documents"]);
+    let missing: Vec<_> = required
+        .iter()
+        .filter(|document_type| !uploaded.contains(document_type))
+        .cloned()
+        .collect();
+    let completed_count = required.len() - missing.len();
+    let completion_percentage = if required.is_empty() {
+        100.0
+    } else {
+        (completed_count as f64 / required.len() as f64 * 100.0 * 100.0).round() / 100.0
+    };
+
+    Ok(Json(json!({
+        "can_complete": missing.is_empty(),
+        "required_documents": required,
+        "uploaded_documents": uploaded,
+        "missing_documents": missing,
+        "completion_percentage": completion_percentage,
+        "mode": procurement.procurement_mode,
+        "mode_display_name": workflow["name"],
+        "is_alternative_mode": workflow["is_alternative_mode"] == true,
+    })))
+}
+
+pub async fn validate_upload(
+    Authenticated(user): Authenticated<User>,
+    Params((pr_number, stage)): Params<(String, String)>,
+    Valid(input): Valid<ValidateStageUpload>,
+) -> laravel::Result<Response> {
+    validate_stage_upload(&user, &pr_number, &stage, input).await
+}
+
+pub async fn validate_initiation_upload(
+    Authenticated(user): Authenticated<User>,
+    Params(pr_number): Params<String>,
+    Valid(input): Valid<ValidateStageUpload>,
+) -> laravel::Result<Response> {
+    validate_stage_upload(&user, &pr_number, "procurement_initiation", input).await
+}
+
+async fn validate_stage_upload(
+    user: &User,
+    pr_number: &str,
+    stage: &str,
+    input: ValidateStageUpload,
+) -> laravel::Result<Response> {
+    let procurement = find_procurement(pr_number).await?;
+    user.authorize(ProcurementDocumentPolicy::upload, &procurement).await?;
+    let workflow = active_workflow(&procurement.procurement_mode).await?;
+    let stage_config = workflow_stage(&workflow, stage).ok_or_else(|| laravel::abort(403))?;
+    let uploaded = uploaded_document_types(procurement.id, stage).await?;
+    let document = workflow::document_types()
+        .iter()
+        .find(|document| document["value"] == input.document_type);
+
+    let Some(document) = document else {
+        return Ok((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "valid": false, "errors": ["Invalid document type"], "warnings": [] })),
+        )
+            .into_response());
+    };
+
+    let display_name = document["display_name"].as_str().unwrap_or(&input.document_type);
+    let allowed = workflow::string_values(&stage_config["required_documents"])
+        .into_iter()
+        .chain(workflow::string_values(&stage_config["optional_documents"]))
+        .any(|value| value == input.document_type);
+    let mut errors = Vec::new();
+    let mut warnings = Vec::new();
+
+    if !allowed {
+        let usual_stage = workflow["stages"].as_array().into_iter().flatten().find(|candidate| {
+            candidate["id"] != stage
+                && workflow::string_values(&candidate["required_documents"])
+                    .into_iter()
+                    .chain(workflow::string_values(&candidate["optional_documents"]))
+                    .any(|value| value == input.document_type)
+        });
+        if let Some(usual_stage) = usual_stage {
+            let name = usual_stage["name"].as_str().unwrap_or("another");
+            warnings.push(format!(
+                "Document type \"{display_name}\" is typically required for {name} stage, not {}. Please verify this is correct.",
+                stage_config["name"].as_str().unwrap_or(stage)
+            ));
+        } else {
+            errors.push(format!(
+                "Document type \"{display_name}\" is not valid for stage \"{}\" in {} procurement mode.",
+                stage_config["name"].as_str().unwrap_or(stage),
+                workflow["name"].as_str().unwrap_or(&procurement.procurement_mode)
+            ));
+        }
+    }
+
+    if uploaded.contains(&input.document_type) {
+        warnings.push(format!(
+            "A document of type \"{display_name}\" has already been uploaded for this stage. Uploading another will create a duplicate."
+        ));
+    }
+    if workflow["is_alternative_mode"] == true && errors.is_empty() {
+        warnings.push(format!(
+            "Note: {} uses simplified documentation requirements per NGPA IRR {}.",
+            workflow["name"].as_str().unwrap_or(&procurement.procurement_mode),
+            workflow["irr_section"].as_str().unwrap_or("")
+        ));
+    }
+
+    Ok(Json(json!({
+        "valid": errors.is_empty(),
+        "errors": errors,
+        "warnings": warnings,
+    }))
+    .into_response())
 }
 
 async fn find_procurement(pr_number: &str) -> laravel::Result<Procurement> {
@@ -164,6 +363,21 @@ async fn find_procurement(pr_number: &str) -> laravel::Result<Procurement> {
         .first()
         .await?
         .ok_or_else(|| laravel::abort(404))
+}
+
+async fn uploaded_document_types(procurement_id: i64, stage: &str) -> laravel::Result<Vec<String>> {
+    let documents = ProcurementDocument::query()
+        .filter(ProcurementDocument::procurement_id.eq(procurement_id))
+        .filter(ProcurementDocument::stage.eq(stage))
+        .get()
+        .await?;
+    let mut types = Vec::new();
+    for document in documents {
+        if workflow::document_is_known(&document.document_type) && !types.contains(&document.document_type) {
+            types.push(document.document_type);
+        }
+    }
+    Ok(types)
 }
 
 async fn active_workflow(mode: &str) -> laravel::Result<Value> {
@@ -178,7 +392,7 @@ fn workflow_stage<'a>(workflow: &'a Value, stage: &str) -> Option<&'a Value> {
     workflow["stages"].as_array()?.iter().find(|item| item["id"] == stage)
 }
 
-fn document_guide(stage: &Value, stage_id: &str) -> Value {
+fn document_guide(stage: &Value, stage_id: &str, workflow_config: &Value) -> Value {
     let documents = workflow::document_types();
     let map_documents = |key: &str| -> Vec<Value> {
         workflow::string_values(&stage[key])
@@ -209,6 +423,10 @@ fn document_guide(stage: &Value, stage_id: &str) -> Value {
         "stage_display_name": stage["name"],
         "phase": phase_for_stage(stage_id),
         "description": stage["description"],
+        "mode": workflow_config["mode"],
+        "mode_display_name": workflow_config["name"],
+        "ngpa_reference": workflow_config["irr_section"],
+        "is_alternative_mode": workflow_config["is_alternative_mode"],
         "counts": {
             "required_count": required_documents.len(),
             "optional_count": optional_documents.len(),

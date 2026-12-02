@@ -116,7 +116,8 @@ async fn valid_stage_upload_is_saved_and_queued_for_multichain(app: Application)
             ("description", "Combined initiation documents"),
         ])
         .await
-        .assert_redirect();
+        .assert_status(202)
+        .assert_json_path("status", "pending");
 
     let document = ProcurementDocument::query()
         .filter(ProcurementDocument::procurement_id.eq(procurement.id))
@@ -149,11 +150,18 @@ async fn document_job_publishes_file_data_and_document_metadata_to_multichain(ap
         .attach("document_file", pdf_attachment())
         .form([("document_type", "procurement_initiation_document")])
         .await
-        .assert_redirect();
+        .assert_status(202)
+        .assert_json_path("status", "pending");
     let document = ProcurementDocument::query()
         .filter(ProcurementDocument::procurement_id.eq(procurement.id))
         .first_or_fail()
         .await?;
+    let job_id = document.job_id.clone().expect("the upload job id is persisted");
+    app.get(format!("/blockchain-job/{job_id}/status"))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_path("status", "pending");
     queue.assert_pushed::<PublishProcurementDocument>();
 
     let http = laravel::http::client::fake().with(
@@ -177,6 +185,11 @@ async fn document_job_publishes_file_data_and_document_metadata_to_multichain(ap
         .await?;
     assert_eq!(published.blockchain_write_status, "done");
     assert_eq!(published.txid.as_deref(), Some("file-data-txid"));
+    app.get(format!("/blockchain-job/{job_id}/status"))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_path("status", "done");
     assert!(!disk.exists(&document.storage_path).await?);
     let published_procurement = Procurement::query()
         .filter(Procurement::id.eq(procurement.id))
@@ -212,7 +225,8 @@ async fn large_document_is_chunked_before_multichain_publication(app: Applicatio
         .attach("document_file", pdf_attachment_of_size(1_600_000))
         .form([("document_type", "procurement_initiation_document")])
         .await
-        .assert_redirect();
+        .assert_status(202)
+        .assert_json_path("status", "pending");
     let document = ProcurementDocument::query()
         .filter(ProcurementDocument::procurement_id.eq(procurement.id))
         .first_or_fail()
@@ -289,6 +303,106 @@ async fn stage_upload_rejects_document_types_outside_the_configured_stage(app: A
         0,
         "invalid document stage values are not persisted",
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn stage_document_guide_and_completion_check_follow_active_workflow_configuration(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = secretariat().await?;
+    let _queue = queue::fake();
+    create_procurement(&app, &user, "PR-2026-001-0211").await?;
+
+    app.get("/bac-secretariat/procurement/PR-2026-001-0211/procurement_initiation/document-guide")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_path("stage", "procurement_initiation")
+        .assert_json_path("required_documents.0.value", "procurement_initiation_document");
+
+    app.get("/bac-secretariat/procurement/PR-2026-001-0211/procurement_initiation/check-completion")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_path("can_complete", false)
+        .assert_json_path("missing_documents.0", "procurement_initiation_document")
+        .assert_json_path("completion_percentage", 0.0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn php_procurement_initiation_document_routes_use_the_same_stage_workflow(
+    app: Application,
+) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = secretariat().await?;
+    let _queue = queue::fake();
+    let procurement = create_procurement(&app, &user, "PR-2026-001-0213").await?;
+
+    app.get("/bac-secretariat/procurement-initiation/PR-2026-001-0213")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("bac-secretariat/stage-upload")
+        .equals("procurement.stage_value", "procurement_initiation");
+
+    app.get("/bac-secretariat/procurement-initiation/PR-2026-001-0213/document-guide")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_path("stage", "procurement_initiation");
+
+    app.post("/bac-secretariat/procurement-initiation/PR-2026-001-0213/validate-upload")
+        .acting_as(&user)
+        .json(json!({ "document_type": "procurement_initiation_document" }))
+        .await
+        .assert_ok()
+        .assert_json_path("valid", true);
+
+    app.post("/bac-secretariat/procurement-initiation/PR-2026-001-0213/upload-document")
+        .acting_as(&user)
+        .attach("document_file", pdf_attachment())
+        .form([("document_type", "procurement_initiation_document")])
+        .await
+        .assert_status(202)
+        .assert_json_path("status", "pending");
+
+    assert_eq!(
+        ProcurementDocument::query()
+            .filter(ProcurementDocument::procurement_id.eq(procurement.id))
+            .count()
+            .await?,
+        1
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn stage_upload_validation_matches_php_warnings_and_errors(app: Application) -> laravel::Result<()> {
+    let user = secretariat().await?;
+    let _queue = queue::fake();
+    create_procurement(&app, &user, "PR-2026-001-0212").await?;
+
+    app.post("/bac-secretariat/procurement/PR-2026-001-0212/procurement_initiation/validate-upload")
+        .acting_as(&user)
+        .json(json!({ "document_type": "pre_procurement_agenda" }))
+        .await
+        .assert_ok()
+        .assert_json_path("valid", true)
+        .assert_json_path("warnings.0", "Document type \"Pre-Procurement Conference Agenda\" is typically required for Pre-Procurement Conference stage, not Procurement Initiation. Please verify this is correct.");
+
+    app.post("/bac-secretariat/procurement/PR-2026-001-0212/procurement_initiation/validate-upload")
+        .acting_as(&user)
+        .json(json!({ "document_type": "not_a_document" }))
+        .await
+        .assert_status(400)
+        .assert_json_path("valid", false)
+        .assert_json_path("errors.0", "Invalid document type");
 
     Ok(())
 }

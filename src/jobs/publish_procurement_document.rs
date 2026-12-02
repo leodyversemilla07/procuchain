@@ -212,6 +212,8 @@ impl PublishProcurementDocument {
             current_stage: Some(document.stage.clone()),
             status_txid: Some(status_txid.clone()),
             txid: Some(status_txid),
+            blockchain_write_status: "done".to_owned(),
+            blockchain_write_error: None::<String>,
         })
         .await?;
 
@@ -225,6 +227,12 @@ impl PublishProcurementDocument {
         let mut document = self.document;
         let message = error.to_string();
         update!(document {
+            blockchain_write_status: "failed".to_owned(),
+            blockchain_write_error: Some(message.chars().take(200).collect::<String>()),
+        })
+        .await?;
+        let mut procurement = Procurement::find_or_fail(document.procurement_id).await?;
+        update!(procurement {
             blockchain_write_status: "failed".to_owned(),
             blockchain_write_error: Some(message.chars().take(200).collect::<String>()),
         })

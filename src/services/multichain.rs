@@ -2,7 +2,7 @@ use laravel::config::Section;
 use laravel::container::singleton;
 use laravel::http::client;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::config::services::MultiChainConfig;
 
@@ -54,6 +54,51 @@ impl MultiChain {
             .ok_or_else(|| laravel::abort(502))
     }
 
+    pub async fn get_stream_item(&self, stream: &str, txid: &str) -> laravel::Result<serde_json::Value> {
+        self.call("getstreamitem", json!([stream, txid, true])).await
+    }
+
+    pub async fn list_stream_key_items(
+        &self,
+        stream: &str,
+        key: &str,
+        count: usize,
+    ) -> laravel::Result<Vec<serde_json::Value>> {
+        let items = self
+            .call("liststreamkeyitems", json!([stream, key, false, count, 0, true]))
+            .await?;
+        serde_json::from_value(items).map_err(|_| laravel::abort(502))
+    }
+
+    pub async fn get_tx_out_data(&self, txid: &str, vout: u32) -> laravel::Result<String> {
+        self.call("gettxoutdata", json!([txid, vout]))
+            .await?
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| laravel::abort(502))
+    }
+
+    pub async fn retrieve_file(&self, file_key: &str, data_txid: &str) -> laravel::Result<Vec<u8>> {
+        let data_key = file_key.replace('/', "_");
+        let metadata_items = self.list_stream_key_items("File.metadata", &data_key, 1).await?;
+        let metadata = metadata_items.first().map(|item| &item["data"]["json"]);
+        if metadata.and_then(|value| value["storage_method"].as_str()) == Some("on_chain_chunked") {
+            let chunk_txids = metadata
+                .and_then(|value| value["chunk_txids"].as_array())
+                .ok_or_else(|| laravel::abort(502))?;
+            let mut bytes = Vec::new();
+            for chunk in chunk_txids {
+                let txid = chunk["txid"].as_str().ok_or_else(|| laravel::abort(502))?;
+                let item = self.get_stream_item("File.chunks", txid).await?;
+                bytes.extend(self.decode_item_data(&item).await?);
+            }
+            return Ok(bytes);
+        }
+
+        let item = self.get_stream_item("File.data", data_txid).await?;
+        self.decode_item_data(&item).await
+    }
+
     pub async fn new_address(&self) -> laravel::Result<String> {
         self.call("getnewaddress", json!([]))
             .await?
@@ -64,6 +109,21 @@ impl MultiChain {
 
     pub async fn get_info(&self) -> laravel::Result<serde_json::Value> {
         self.call("getinfo", json!([])).await
+    }
+
+    async fn decode_item_data(&self, item: &Value) -> laravel::Result<Vec<u8>> {
+        let data = &item["data"];
+        let hex_data = if let Some(value) = data.as_str() {
+            value.to_owned()
+        } else if let Some(value) = data["hex"].as_str() {
+            value.to_owned()
+        } else if let Some(txid) = data["txid"].as_str().or_else(|| item["txid"].as_str()) {
+            let vout = data["vout"].as_u64().or_else(|| item["vout"].as_u64()).unwrap_or(0) as u32;
+            self.get_tx_out_data(txid, vout).await?
+        } else {
+            return Err(laravel::abort(502));
+        };
+        decode_hex(&hex_data).ok_or_else(|| laravel::abort(502))
     }
 
     async fn call(&self, method: &str, params: serde_json::Value) -> laravel::Result<serde_json::Value> {
@@ -112,4 +172,18 @@ impl MultiChain {
 
         rpc.result.ok_or_else(|| laravel::abort(502))
     }
+}
+
+fn decode_hex(value: &str) -> Option<Vec<u8>> {
+    if !value.len().is_multiple_of(2) {
+        return None;
+    }
+    value
+        .as_bytes()
+        .chunks(2)
+        .map(|pair| {
+            let pair = std::str::from_utf8(pair).ok()?;
+            u8::from_str_radix(pair, 16).ok()
+        })
+        .collect()
 }
