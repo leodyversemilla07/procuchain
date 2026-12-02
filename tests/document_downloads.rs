@@ -1,4 +1,4 @@
-use app::models::{Procurement, ProcurementDocument, User};
+use app::models::{DocumentViewLog, Procurement, ProcurementDocument, User};
 use laravel::model::{create, update};
 use laravel::{http::client, queue, testing::prelude::*};
 use serde_json::json;
@@ -96,6 +96,68 @@ async fn procurement_owners_can_view_a_verified_multichain_pdf(app: Application)
     http.assert_sent_count(2);
     http.assert_sent(|request| request.data()["method"] == "liststreamkeyitems");
     http.assert_sent(|request| request.data()["method"] == "getstreamitem");
+    assert_eq!(
+        DocumentViewLog::query()
+            .filter(DocumentViewLog::file_key.eq("PR-2026-001-0904/initiation.pdf"))
+            .count()
+            .await?,
+        1
+    );
+    Ok(())
+}
+
+#[laravel::test]
+async fn procurement_owners_can_open_the_pdf_viewer_with_view_history(app: Application) -> laravel::Result<()> {
+    let user = secretariat().await?;
+    let _queue = queue::fake();
+    let procurement = create_procurement(&app, &user, "PR-2026-001-0906").await?;
+    create_document(&procurement, &user).await?;
+    create!(DocumentViewLog {
+        user_id: user.id,
+        file_key: "PR-2026-001-0906/initiation.pdf",
+        pr_number: &procurement.pr_number,
+        procurement_title: Some(&procurement.title),
+        document_type: Some("procurement_initiation_document"),
+        stage: Some("procurement_initiation"),
+        ip_address: "127.0.0.1",
+        user_agent: Some("test browser"),
+        viewed_at: laravel::now(),
+        ..
+    })
+    .await?;
+
+    app.get("/pdf-viewer/PR-2026-001-0906/initiation.pdf")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("documents/pdf-viewer")
+        .equals("document.pr_number", "PR-2026-001-0906")
+        .equals("viewStats.total_views", 1)
+        .equals("viewStats.unique_viewers", 1)
+        .equals("viewStats.views_by_role.bac_secretariat", 1)
+        .equals(
+            &format!("viewStats.views_by_day.{}", laravel::now().format("%Y-%m-%d")),
+            1,
+        )
+        .equals("recentViews.0.user.name", &user.name);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn another_secretariat_cannot_open_a_procurements_pdf_viewer(app: Application) -> laravel::Result<()> {
+    let owner = secretariat().await?;
+    let other = secretariat().await?;
+    let _queue = queue::fake();
+    let procurement = create_procurement(&app, &owner, "PR-2026-001-0907").await?;
+    create_document(&procurement, &owner).await?;
+
+    app.get("/pdf-viewer/PR-2026-001-0907/initiation.pdf")
+        .acting_as(&other)
+        .await
+        .assert_forbidden();
+
     Ok(())
 }
 

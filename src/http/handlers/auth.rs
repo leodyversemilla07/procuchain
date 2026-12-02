@@ -5,7 +5,6 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
-use crate::http::handlers::dashboard;
 use crate::models::User;
 
 #[laravel::input]
@@ -55,14 +54,17 @@ pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Resu
 
     rate_limit::check(&key, limit).await??;
 
-    if let Err(error) = auth.attempt(&form.email, &form.password).remember(form.remember).await {
-        rate_limit::hit(&key, limit).await?;
-        return Err(error);
-    }
+    let user = match auth.attempt(&form.email, &form.password).remember(form.remember).await {
+        Ok(user) => user,
+        Err(error) => {
+            rate_limit::hit(&key, limit).await?;
+            return Err(error);
+        }
+    };
 
     rate_limit::clear(&key).await?;
 
-    Ok(Redirect::intended(dashboard::show, ()))
+    Ok(Redirect::to(user.dashboard_path()))
 }
 
 pub async fn logout(auth: Auth<User>, inertia: inertia::Inertia) -> laravel::Result<Redirect> {

@@ -41,7 +41,6 @@ export function useUserManagement() {
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
     const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
-    const [isLoginHistoryDialogOpen, setIsLoginHistoryDialogOpen] = useState(false);
     const [isResetPasswordDialogOpen, setIsResetPasswordDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
     const [userToDelete, setUserToDelete] = useState<User | null>(null);
@@ -60,7 +59,6 @@ export function useUserManagement() {
     const [searchQuery, setSearchQuery] = useState('');
     const [roleFilter, setRoleFilter] = useState<string>('all');
     const [verificationFilter, setVerificationFilter] = useState<string>('all');
-    const [twoFactorFilter, setTwoFactorFilter] = useState<string>('all');
     const [activeQuickFilter, setActiveQuickFilter] = useState<string | null>(null);
 
     // Table state
@@ -124,42 +122,29 @@ export function useUserManagement() {
                 verificationFilter === 'all' ||
                 (verificationFilter === 'verified' && user.email_verified_at) ||
                 (verificationFilter === 'unverified' && !user.email_verified_at);
-            const matches2FA =
-                twoFactorFilter === 'all' ||
-                (twoFactorFilter === 'enabled' && user.two_factor_enabled) ||
-                (twoFactorFilter === 'disabled' && !user.two_factor_enabled);
-            return matchesSearch && matchesRole && matchesVerification && matches2FA;
+            return matchesSearch && matchesRole && matchesVerification;
         });
-    }, [users, searchQuery, roleFilter, verificationFilter, twoFactorFilter]);
+    }, [users, searchQuery, roleFilter, verificationFilter]);
 
     const handleQuickFilter = (filterType: string) => {
         if (activeQuickFilter === filterType) {
             setActiveQuickFilter(null);
             setRoleFilter('all');
             setVerificationFilter('all');
-            setTwoFactorFilter('all');
         } else {
             setActiveQuickFilter(filterType);
             switch (filterType) {
                 case 'verified':
                     setVerificationFilter('verified');
                     setRoleFilter('all');
-                    setTwoFactorFilter('all');
-                    break;
-                case '2fa':
-                    setTwoFactorFilter('enabled');
-                    setRoleFilter('all');
-                    setVerificationFilter('all');
                     break;
                 case 'admin':
                     setRoleFilter('admin');
                     setVerificationFilter('all');
-                    setTwoFactorFilter('all');
                     break;
                 case 'unverified':
                     setVerificationFilter('unverified');
                     setRoleFilter('all');
-                    setTwoFactorFilter('all');
                     break;
             }
         }
@@ -170,12 +155,9 @@ export function useUserManagement() {
         () => ({
             total: filteredUsers.length,
             verified: filteredUsers.filter((u) => u.email_verified_at).length,
-            twoFactor: filteredUsers.filter((u) => u.two_factor_enabled).length,
             admins: filteredUsers.filter((u) => u.role === 'admin').length,
             verifiedPercentage:
                 filteredUsers.length > 0 ? Math.round((filteredUsers.filter((u) => u.email_verified_at).length / filteredUsers.length) * 100) : 0,
-            twoFactorPercentage:
-                filteredUsers.length > 0 ? Math.round((filteredUsers.filter((u) => u.two_factor_enabled).length / filteredUsers.length) * 100) : 0,
         }),
         [filteredUsers],
     );
@@ -283,7 +265,7 @@ export function useUserManagement() {
                 Role: getRoleDisplayName(user.role),
                 'Blockchain Address': user.blockchain_address || 'Not set',
                 'Email Verified': user.email_verified_at ? 'Yes' : 'No',
-                '2FA Status': user.two_factor_enabled ? 'Enabled' : 'Disabled',
+                '2FA Status': 'Not available',
                 'Created Date':
                     formatDate(user.created_at)?.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) ?? 'No date',
                 'Updated Date':
@@ -312,7 +294,6 @@ export function useUserManagement() {
                 hasPermission,
                 setSelectedUser,
                 setIsDetailsDialogOpen,
-                setIsLoginHistoryDialogOpen,
                 setIsResetPasswordDialogOpen,
                 openEditModal,
                 handleDeleteUser,
@@ -341,10 +322,6 @@ export function useUserManagement() {
         setSelectedUser(user);
         setIsDetailsDialogOpen(true);
     };
-    const viewLoginHistory = (user: User) => {
-        setSelectedUser(user);
-        setIsLoginHistoryDialogOpen(true);
-    };
     const resetPassword = (user: User) => {
         setSelectedUser(user);
         setIsResetPasswordDialogOpen(true);
@@ -367,8 +344,6 @@ export function useUserManagement() {
         setIsBulkDeleteDialogOpen,
         isDetailsDialogOpen,
         setIsDetailsDialogOpen,
-        isLoginHistoryDialogOpen,
-        setIsLoginHistoryDialogOpen,
         isResetPasswordDialogOpen,
         setIsResetPasswordDialogOpen,
         selectedUser,
@@ -387,8 +362,6 @@ export function useUserManagement() {
         setRoleFilter,
         verificationFilter,
         setVerificationFilter,
-        twoFactorFilter,
-        setTwoFactorFilter,
         activeQuickFilter,
         // Handlers
         handleRefresh,
@@ -402,7 +375,6 @@ export function useUserManagement() {
         openEditModal,
         exportSelectedToCSV,
         viewDetails,
-        viewLoginHistory,
         resetPassword,
         // Table
         table,

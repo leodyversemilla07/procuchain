@@ -107,6 +107,10 @@ impl MultiChain {
             .ok_or_else(|| laravel::abort(502))
     }
 
+    pub async fn validate_address(&self, address: &str) -> laravel::Result<bool> {
+        Ok(self.call("validateaddress", json!([address])).await?["isvalid"] == true)
+    }
+
     pub async fn get_info(&self) -> laravel::Result<serde_json::Value> {
         self.call("getinfo", json!([])).await
     }

@@ -1,93 +1,205 @@
-import Footer from '@/components/footer';
-import Header from '@/components/header';
-import { Button } from '@/components/ui/button';
-import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { ShieldCheck, Wallet } from 'lucide-react';
+import { ModeDistributionCard, type ModeStatistics } from '@/components/dashboard/mode-distribution-card';
+import { PriorityActionsStack } from '@/components/dashboard/priority-actions-stack';
+import { ProcurementDistributionCard } from '@/components/dashboard/procurement-distribution-card';
+import { RecentActivitiesList, type RecentActivityItem } from '@/components/dashboard/recent-activities-list';
+import { RecentProcurementsTable, type RecentProcurementItem } from '@/components/dashboard/recent-procurements-table';
+import { StageDistributionCard } from '@/components/dashboard/stage-distribution-card';
+import { HeroCard } from '@/components/hero-card';
+import { StatsGrid } from '@/components/stats-grid';
+import { Card, CardContent } from '@/components/ui/card';
+import BacSecretariatLayout from '@/layouts/bac-secretariat-layout';
+import { Head, Link, usePage } from '@inertiajs/react';
+import type { PageProps } from '@inertiajs/core';
+import { Activity, Bell, CheckCircle, FileIcon, FileText } from 'lucide-react';
+import { useMemo } from 'react';
 
-import type { SharedData } from '@/types';
+interface DashboardStats {
+    ongoingProjects: number;
+    pendingActions: number;
+    completedBiddings: number;
+    totalDocuments: number;
+}
+
+interface DashboardProps extends PageProps {
+    auth: { role?: string | null; user?: { role?: string | null; name?: string } };
+    stats: DashboardStats;
+    recentProcurements: RecentProcurementItem[];
+    procurementDistribution: RecentProcurementItem[];
+    recentActivities: RecentActivityItem[];
+    priorityActions: { id: string; title: string; action: string; route: string }[];
+    modeStatistics: ModeStatistics;
+    error?: string;
+}
+
+const roleContent: Record<string, { title: string; description: string }> = {
+    admin: { title: 'Admin Dashboard', description: 'Overview of procurement activity and system operations.' },
+    bac_secretariat: {
+        title: 'BAC Secretariat Dashboard',
+        description: 'Overview of procurement activities and pending tasks.',
+    },
+    bac_chairman: {
+        title: 'BAC Chairman Dashboard',
+        description: 'Overview of procurement activities and committee work.',
+    },
+    hope: { title: 'HOPE Dashboard', description: 'High-level overview of procurement status and activity.' },
+};
 
 export default function Dashboard() {
-    const { auth } = usePage<SharedData>().props;
-    const user = auth.user;
-    const role = auth.role
-        ?.split('_')
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(' ');
+    const {
+        auth,
+        stats,
+        recentProcurements,
+        procurementDistribution,
+        recentActivities,
+        priorityActions,
+        modeStatistics,
+        error,
+    } = usePage<DashboardProps>().props;
+    const role = auth.role ?? auth.user?.role ?? '';
+    const content = roleContent[role] ?? { title: 'Dashboard', description: 'Overview of procurement activity.' };
+    const procurementListUrl =
+        role === 'admin'
+            ? '/admin/procurements-list'
+            : role === 'bac_chairman'
+              ? '/bac-chairman/procurements-list'
+              : role === 'hope'
+                ? '/hope/procurements-list'
+                : '/bac-secretariat/procurements-list';
+    const stageDistribution = useMemo(() => {
+        return procurementDistribution.reduce<Record<string, number>>((distribution, procurement) => {
+            distribution[procurement.stage] = (distribution[procurement.stage] ?? 0) + 1;
+            return distribution;
+        }, {});
+    }, [procurementDistribution]);
+    const statsItems = [
+        {
+            id: 'ongoing-projects',
+            label: 'Ongoing Projects',
+            value: stats?.ongoingProjects ?? 0,
+            icon: FileText,
+            iconClassName: 'text-primary bg-primary/10',
+        },
+        ...(role === 'bac_secretariat'
+            ? [
+                  {
+                      id: 'pending-actions',
+                      label: 'Pending Actions',
+                      value: stats?.pendingActions ?? 0,
+                      icon: Bell,
+                      iconClassName: 'text-secondary bg-secondary/10',
+                  },
+              ]
+            : []),
+        {
+            id: 'completed-biddings',
+            label: 'Completed Biddings',
+            value: stats?.completedBiddings ?? 0,
+            icon: CheckCircle,
+            iconClassName: 'text-primary bg-primary/10',
+        },
+        {
+            id: 'total-documents',
+            label: 'Total Documents',
+            value: stats?.totalDocuments ?? 0,
+            icon: FileIcon,
+            iconClassName: 'text-muted-foreground bg-muted/10',
+        },
+    ];
+    const recentActivityItems = recentActivities.map((activity) => ({
+        ...activity,
+        user: activity.user || 'System Process',
+    }));
+    const pendingActionItems = priorityActions.map(({ id, action, route }) => ({ id, action, route }));
 
     return (
-        <>
-            <Head title="Dashboard" />
-            <div className="bg-background flex min-h-screen flex-col">
-                <Header />
-                <main className="container mx-auto w-full max-w-5xl flex-1 px-4 py-12 sm:px-12 lg:px-16">
-                    <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                        <div>
-                            <p className="text-muted-foreground text-sm">ProcuChain workspace</p>
-                            <h1 className="mt-1 text-3xl font-semibold">Welcome back, {user?.name}</h1>
-                        </div>
-                        <Form action="/logout" method="post">
-                            <Button type="submit" variant="outline">
-                                Sign out
-                            </Button>
-                        </Form>
+        <BacSecretariatLayout>
+            <Head title={content.title} />
+            <div className="from-background to-muted/20 flex min-h-full flex-1 flex-col gap-4 rounded-xl bg-linear-to-b p-4 sm:gap-6 sm:p-6">
+                <HeroCard
+                    icon={Activity}
+                    title={content.title}
+                    description={content.description}
+                    actions={
+                        <Link
+                            href={procurementListUrl}
+                            className="bg-secondary text-secondary-foreground hover:bg-secondary/90 inline-flex items-center rounded-md px-3 py-2 text-sm font-medium"
+                        >
+                            View procurements
+                        </Link>
+                    }
+                />
+                <StatsGrid items={statsItems} userRole={role} />
+                <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-5">
+                    <ProcurementDistributionCard
+                        className="lg:col-span-3"
+                        data={procurementDistribution}
+                        title="Procurement Distribution"
+                        description="Distribution of procurements across stages and statuses"
+                        errorState={
+                            error
+                                ? {
+                                      title: 'Unable to load procurement distribution',
+                                      description: error,
+                                      tone: 'destructive',
+                                      retryLabel: 'Retry',
+                                      onRetry: () => window.location.reload(),
+                                  }
+                                : undefined
+                        }
+                    />
+                    <StageDistributionCard className="lg:col-span-2" stageDistribution={stageDistribution} />
+                </div>
+                {role === 'bac_secretariat' && (
+                    <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+                        <Card className="lg:col-span-1">
+                            <CardContent className="p-4">
+                                <h2 className="mb-3 flex items-center gap-2 font-semibold">
+                                    <Bell className="size-4" /> Priority Actions
+                                </h2>
+                                <PriorityActionsStack actions={pendingActionItems} />
+                            </CardContent>
+                        </Card>
+                        <RecentProcurementsTable
+                            procurements={recentProcurements}
+                            getViewProcurementHref={(procurement) =>
+                                `${procurementListUrl}/${encodeURIComponent(String(procurement.id))}`
+                            }
+                            viewAllHref={procurementListUrl}
+                            className="lg:col-span-2"
+                        />
                     </div>
-
-                    <section className="grid gap-4 sm:grid-cols-2">
-                        <div className="bg-card border-border rounded-xl border p-6">
-                            <div className="mb-4 flex items-center gap-2">
-                                <ShieldCheck className="text-primary h-5 w-5" />
-                                <h2 className="font-medium">Account</h2>
-                            </div>
-                            <dl className="space-y-3 text-sm">
-                                <div>
-                                    <dt className="text-muted-foreground">Email</dt>
-                                    <dd className="mt-1 font-medium">{user?.email}</dd>
-                                </div>
-                                <div>
-                                    <dt className="text-muted-foreground">Role</dt>
-                                    <dd className="mt-1 font-medium">{role || 'Member'}</dd>
-                                </div>
-                            </dl>
-                        </div>
-
-                        <div className="bg-card border-border rounded-xl border p-6">
-                            <div className="mb-4 flex items-center gap-2">
-                                <Wallet className="text-primary h-5 w-5" />
-                                <h2 className="font-medium">Blockchain address</h2>
-                            </div>
-                            {user?.blockchain_address ? (
-                                <p className="text-muted-foreground text-sm break-all">{user.blockchain_address}</p>
-                            ) : (
-                                <p className="text-muted-foreground text-sm">No address is linked to this account.</p>
-                            )}
-                        </div>
-                    </section>
-
-                    {auth.role === 'admin' && (
-                        <section className="mt-6 rounded-xl border p-6">
-                            <h2 className="font-medium">Administration</h2>
-                            <p className="text-muted-foreground mt-1 text-sm">
-                                Manage procurement workflow stages and document requirements.
-                            </p>
-                            <div className="mt-4 flex flex-wrap gap-3">
-                                <Link
-                                    href="/admin/workflow-config"
-                                    className="text-primary text-sm font-medium hover:underline"
-                                >
-                                    Workflow configuration
-                                </Link>
-                                <Link
-                                    href="/admin/stage-documents"
-                                    className="text-primary text-sm font-medium hover:underline"
-                                >
-                                    Stage documents
-                                </Link>
-                            </div>
-                        </section>
-                    )}
-                </main>
-                <Footer />
+                )}
+                {role !== 'bac_secretariat' && (
+                    <RecentProcurementsTable
+                        procurements={recentProcurements}
+                        getViewProcurementHref={(procurement) =>
+                            `${procurementListUrl}/${encodeURIComponent(String(procurement.id))}`
+                        }
+                        viewAllHref={procurementListUrl}
+                    />
+                )}
+                <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+                    <RecentActivitiesList
+                        title="Recent Activities"
+                        icon={Activity}
+                        activities={recentActivityItems}
+                        getActivityHref={(activity) =>
+                            `${procurementListUrl}/${encodeURIComponent(String(activity.id))}`
+                        }
+                    />
+                    <ModeDistributionCard
+                        modeStatistics={modeStatistics}
+                        title="Procurement Mode Distribution"
+                        description="Procurement mode usage and NGPA breakdown"
+                        variant="chart"
+                    />
+                </div>
+                {error && (
+                    <p role="alert" className="text-destructive text-sm">
+                        {error}
+                    </p>
+                )}
             </div>
-        </>
+        </BacSecretariatLayout>
     );
 }

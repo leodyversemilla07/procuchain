@@ -67,9 +67,11 @@ interface Workflow {
 export default function ShowProcurement({
     procurement,
     workflow,
+    listUrl,
 }: {
     procurement: ProcurementDetail;
     workflow: Workflow;
+    listUrl: string;
 }) {
     const details = procurement.details;
 
@@ -77,12 +79,7 @@ export default function ShowProcurement({
         <BacSecretariatLayout>
             <Head title={`${details.pr_number} · Procurement`} />
             <div className="mb-6">
-                <Button
-                    nativeButton={false}
-                    variant="ghost"
-                    render={<Link href="/bac-secretariat/procurements-list" />}
-                    className="mb-3 -ml-3"
-                >
+                <Button nativeButton={false} variant="ghost" render={<Link href={listUrl} />} className="mb-3 -ml-3">
                     <ArrowLeft /> Back to procurements
                 </Button>
                 <div className="flex flex-wrap items-start justify-between gap-4">
@@ -253,7 +250,7 @@ export default function ShowProcurement({
                                                 </p>
                                                 {document.blockchain_write_status === 'done' && (
                                                     <a
-                                                        href={documentFileUrl(document.file_key)}
+                                                        href={documentViewerUrl(document.file_key)}
                                                         target="_blank"
                                                         rel="noreferrer"
                                                         className="text-primary mt-1 inline-block text-sm underline underline-offset-4"
@@ -327,6 +324,6 @@ function stageUrl(prNumber: string, stage: string) {
     return `/bac-secretariat/${phase}/${encodeURIComponent(prNumber)}/${encodeURIComponent(stage)}`;
 }
 
-function documentFileUrl(fileKey: string) {
-    return `/files/${fileKey.split('/').map(encodeURIComponent).join('/')}`;
+function documentViewerUrl(fileKey: string) {
+    return `/pdf-viewer/${fileKey.split('/').map(encodeURIComponent).join('/')}`;
 }

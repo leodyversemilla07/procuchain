@@ -98,6 +98,13 @@ impl ProcurementPolicy {
         user.role.as_deref() == Some("bac_secretariat")
     }
 
+    pub fn view_any(user: &User) -> bool {
+        matches!(
+            user.role.as_deref(),
+            Some("admin" | "bac_chairman" | "bac_secretariat" | "hope")
+        )
+    }
+
     pub fn view(user: &User, procurement: &Procurement) -> bool {
         matches!(user.role.as_deref(), Some("admin" | "bac_chairman" | "hope"))
             || (user.role.as_deref() == Some("bac_secretariat")

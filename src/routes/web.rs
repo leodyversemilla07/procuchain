@@ -1,15 +1,20 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, blockchain_jobs, dashboard, document_downloads, invitations, procurement_archives, procurement_corrections,
-    procurement_delivery_details, procurement_document_corrections, procurement_documents, procurement_initiation,
-    procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions, procurement_verification,
-    procurements, stage_document_configs, workflow, workflow_configs,
+    auth, blockchain_jobs, dashboard, document_downloads, invitations, pdf_viewer, procurement_archives,
+    procurement_corrections, procurement_delivery_details, procurement_document_corrections, procurement_documents,
+    procurement_initiation, procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions,
+    procurement_verification, procurements, stage_document_configs, user_invitations, users, workflow,
+    workflow_configs,
 };
 use laravel::auth::Authenticate;
 use laravel::http::middleware::LimitUploads;
 
 pub fn routes(route: &mut Router) {
+    route.permanent_redirect("/admin", "/admin/dashboard");
+    route.permanent_redirect("/bac-secretariat", "/bac-secretariat/dashboard");
+    route.permanent_redirect("/bac-chairman", "/bac-chairman/dashboard");
+    route.permanent_redirect("/hope", "/hope/dashboard");
     route.inertia("/", "home");
     route.inertia("/about", "about");
     route.inertia("/team", "team");
@@ -23,6 +28,26 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::show);
+        route.get("/admin/dashboard", dashboard::admin);
+        route.get("/admin/procurements-list", procurements::index);
+        route.get("/admin/procurements-list/{pr_number}", procurements::show);
+        route.get("/admin/invitations", user_invitations::index);
+        route.post("/admin/invitations", user_invitations::store);
+        route.post("/admin/invitations/{id}/resend", user_invitations::resend);
+        route.delete("/admin/invitations/{id}", user_invitations::destroy);
+        route.get("/admin/users", users::index);
+        route.post("/admin/users", users::store);
+        route.put("/admin/users/{user}", users::update);
+        route.delete("/admin/users/{user}", users::destroy);
+        route.delete("/admin/users", users::bulk_delete);
+        route.post("/admin/users/{user}/reset-password", users::reset_password);
+        route.get("/bac-secretariat/dashboard", dashboard::bac_secretariat);
+        route.get("/bac-chairman/dashboard", dashboard::bac_chairman);
+        route.get("/bac-chairman/procurements-list", procurements::index);
+        route.get("/bac-chairman/procurements-list/{pr_number}", procurements::show);
+        route.get("/hope/dashboard", dashboard::hope);
+        route.get("/hope/procurements-list", procurements::index);
+        route.get("/hope/procurements-list/{pr_number}", procurements::show);
         route.get("/admin/workflow-config", workflow_configs::index);
         route.get("/admin/workflow-config/{mode}/edit", workflow_configs::edit);
         route.get("/admin/workflow-config/{mode}/preview", workflow_configs::preview);
@@ -43,6 +68,7 @@ pub fn routes(route: &mut Router) {
         );
         route.post("/logout", auth::logout);
         route.get("/files/{*file_key}", document_downloads::show);
+        route.get("/pdf-viewer/{*file_key}", pdf_viewer::show);
         route.get("/bac-secretariat/procurement-initiation", procurement_initiation::show);
         route.get(
             "/bac-secretariat/procurement-initiation/{pr_number}",

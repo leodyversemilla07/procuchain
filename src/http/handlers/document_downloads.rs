@@ -1,15 +1,17 @@
 use laravel::auth::Authenticated;
 use laravel::http::Download;
+use laravel::model::create;
 use laravel::prelude::*;
 use sha2::{Digest, Sha256};
 
-use crate::models::{Procurement, ProcurementDocument, ProcurementDocumentPolicy, User};
+use crate::models::{DocumentViewLog, Procurement, ProcurementDocument, ProcurementDocumentPolicy, User};
 use crate::services::multichain::MultiChain;
 
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     Params(file_key): Params<String>,
     multichain: Inject<MultiChain>,
+    request: Request,
 ) -> laravel::Result<Response> {
     let document = ProcurementDocument::query()
         .filter(ProcurementDocument::file_key.eq(&file_key))
@@ -30,6 +32,22 @@ pub async fn show(
         tracing::error!(file_key = %document.file_key, "Refusing to serve a document with a failed integrity check");
         return Err(laravel::abort(502));
     }
+
+    create!(DocumentViewLog {
+        user_id: user.id,
+        file_key: document.file_key.clone(),
+        pr_number: procurement.pr_number.clone(),
+        procurement_title: Some(procurement.title.clone()),
+        document_type: Some(document.document_type.clone()),
+        stage: Some(document.stage.clone()),
+        ip_address: request.ip().to_string(),
+        user_agent: request.header("user-agent").map(str::to_owned),
+        view_duration: None,
+        metadata: None,
+        viewed_at: laravel::now(),
+        ..
+    })
+    .await?;
 
     let filename = document.filename.replace(['"', '\r', '\n'], "_");
     Ok(Download::new(&filename, bytes)

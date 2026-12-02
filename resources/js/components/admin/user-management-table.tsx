@@ -20,7 +20,7 @@ import type { User } from '@/types/user';
 import { getRoleBadgeColor, getRoleDisplayName } from '@/types/user';
 import type { Table as ReactTable } from '@tanstack/react-table';
 import { flexRender } from '@tanstack/react-table';
-import { Edit, History, KeyRound, MoreHorizontal, QrCode, Trash2, Users } from 'lucide-react';
+import { Edit, KeyRound, MoreHorizontal, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface UserManagementTableProps {
@@ -32,11 +32,9 @@ interface UserManagementTableProps {
     searchQuery: string;
     roleFilter: string;
     verificationFilter: string;
-    twoFactorFilter: string;
     onEditUser: (user: User) => void;
     onDeleteUser: (user: User) => void;
     onViewDetails: (user: User) => void;
-    onViewLoginHistory: (user: User) => void;
     onResetPassword: (user: User) => void;
     onCreateUser: () => void;
 }
@@ -49,11 +47,9 @@ export function UserManagementTable({
     searchQuery,
     roleFilter,
     verificationFilter,
-    twoFactorFilter,
     onEditUser,
     onDeleteUser,
     onViewDetails,
-    onViewLoginHistory,
     onResetPassword,
 }: UserManagementTableProps) {
     const { hasPermission } = usePermissions();
@@ -71,7 +67,7 @@ export function UserManagementTable({
                             </EmptyHeader>
                             <EmptyTitle>No users found</EmptyTitle>
                             <EmptyDescription>
-                                {searchQuery || roleFilter !== 'all' || verificationFilter !== 'all' || twoFactorFilter !== 'all'
+                                {searchQuery || roleFilter !== 'all' || verificationFilter !== 'all'
                                     ? 'Try adjusting your search or filter criteria.'
                                     : 'Click "Add User" to create your first user'}
                             </EmptyDescription>
@@ -228,10 +224,6 @@ export function UserManagementTable({
                                                           </DropdownMenuGroup>
                                                           <DropdownMenuSeparator />
                                                           <DropdownMenuGroup>
-                                                              <DropdownMenuItem onClick={() => onViewLoginHistory(user)}>
-                                                                  <History />
-                                                                  Login History
-                                                              </DropdownMenuItem>
                                                               <DropdownMenuItem onClick={() => onResetPassword(user)}>
                                                                   <KeyRound />
                                                                   Reset Password
@@ -270,24 +262,6 @@ export function UserManagementTable({
                                                   ) : (
                                                       <Badge className="bg-muted text-muted-foreground dark:bg-muted/20 dark:text-muted-foreground border border-yellow-200 text-xs dark:border-yellow-800/30">
                                                           Pending
-                                                      </Badge>
-                                                  )}
-                                              </div>
-                                              <div className="flex items-center justify-between text-xs sm:text-sm">
-                                                  <span className="text-muted-foreground">2FA Status</span>
-                                                  {user.two_factor_enabled ? (
-                                                      <div className="flex items-center gap-1.5">
-                                                          <Badge className="bg-primary/20 text-primary dark:bg-primary/20/20 dark:text-primary border border-green-200 text-xs dark:border-green-800/30">
-                                                              <QrCode className="mr-1 h-3 w-3" />
-                                                              On
-                                                          </Badge>
-                                                          {user.backup_codes && user.backup_codes.length > 0 && (
-                                                              <span className="text-muted-foreground text-[10px]">({user.backup_codes.length})</span>
-                                                          )}
-                                                      </div>
-                                                  ) : (
-                                                      <Badge className="border-border bg-muted text-foreground dark:border-border dark:bg-muted/50 dark:text-muted-foreground border text-xs">
-                                                          Off
                                                       </Badge>
                                                   )}
                                               </div>

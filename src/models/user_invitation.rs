@@ -1,5 +1,8 @@
+use laravel::auth::policy;
 use laravel::model::model;
 use laravel::time::{Dates, Timestamp};
+
+use crate::models::User;
 
 #[model]
 pub struct UserInvitation {
@@ -23,5 +26,26 @@ pub struct UserInvitation {
 impl UserInvitation {
     pub fn is_valid(&self) -> bool {
         !self.expires_at.is_past() && self.accepted_at.is_none() && !self.revoked
+    }
+
+    pub fn status(&self) -> &'static str {
+        if self.accepted_at.is_some() {
+            "accepted"
+        } else if self.revoked {
+            "revoked"
+        } else if self.expires_at.is_past() {
+            "expired"
+        } else {
+            "pending"
+        }
+    }
+}
+
+pub struct UserInvitationPolicy;
+
+#[policy]
+impl UserInvitationPolicy {
+    pub fn manage(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
     }
 }

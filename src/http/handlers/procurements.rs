@@ -16,10 +16,9 @@ pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filter): Query<ProcurementListFilter>,
 ) -> laravel::Result<Page> {
-    user.authorize(ProcurementPolicy::initiate, ()).await?;
-    let user_id = user.id.to_string();
-    let records = Procurement::query()
-        .filter(Procurement::user_id.eq(&user_id))
+    user.authorize(ProcurementPolicy::view_any, ()).await?;
+    let mut records = Procurement::query()
+        .filter(Procurement::is_active.eq(true))
         .order_by(Procurement::id.desc())
         .get()
         .await?;
@@ -30,6 +29,10 @@ pub async fn index(
         .into_iter()
         .map(|archive| archive.procurement_id)
         .collect::<HashSet<_>>();
+    if user.role.as_deref() == Some("bac_secretariat") {
+        let user_id = user.id.to_string();
+        records.retain(|procurement| procurement.user_id.as_deref() == Some(&user_id));
+    }
     let show_archived = filter
         .archived
         .as_deref()
@@ -112,6 +115,12 @@ pub async fn show(
             })
         })
         .collect();
+    let list_url = match user.role.as_deref() {
+        Some("admin") => "/admin/procurements-list",
+        Some("bac_chairman") => "/bac-chairman/procurements-list",
+        Some("hope") => "/hope/procurements-list",
+        _ => "/bac-secretariat/procurements-list",
+    };
 
     Ok(inertia::render(
         "procurements/show-procurement",
@@ -176,6 +185,7 @@ pub async fn show(
                 "name": workflow["name"],
                 "stages": workflow_stages,
             }),
+            listUrl => list_url,
         },
     ))
 }

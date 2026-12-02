@@ -21,6 +21,18 @@ pub struct User {
     pub updated_at: Timestamp,
 }
 
+impl User {
+    pub fn dashboard_path(&self) -> &'static str {
+        match self.role.as_deref() {
+            Some("bac_secretariat") => "/bac-secretariat/dashboard",
+            Some("bac_chairman") => "/bac-chairman/dashboard",
+            Some("hope") => "/hope/dashboard",
+            Some("admin") => "/admin/dashboard",
+            _ => "/",
+        }
+    }
+}
+
 pub struct SettingsPolicy;
 
 #[policy]
@@ -30,6 +42,15 @@ impl SettingsPolicy {
     }
 
     pub fn manage_stage_document_config(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
+}
+
+pub struct UserManagementPolicy;
+
+#[policy]
+impl UserManagementPolicy {
+    pub fn manage(user: &User) -> bool {
         user.role.as_deref() == Some("admin")
     }
 }

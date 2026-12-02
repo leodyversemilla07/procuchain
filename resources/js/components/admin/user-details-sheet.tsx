@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { CheckCircle2, Link2, Mail, Shield, ShieldCheck, User, XCircle } from 'lucide-react';
+import { CheckCircle2, Link2, Mail, Shield, User, XCircle } from 'lucide-react';
 
 // Flexible user interface that works with different User types
 interface ExtendedUser {
@@ -65,17 +65,6 @@ export default function UserDetailsSheet({ open, onOpenChange, user }: UserDetai
             });
         } catch {
             return 'N/A';
-        }
-    };
-
-    const getRecoveryCodesCount = () => {
-        if (!user.two_factor_recovery_codes) return 0;
-        try {
-            if (typeof user.two_factor_recovery_codes !== 'string') return 0;
-            const codes = JSON.parse(user.two_factor_recovery_codes);
-            return Array.isArray(codes) ? codes.length : 0;
-        } catch {
-            return 0;
         }
     };
 
@@ -179,33 +168,10 @@ export default function UserDetailsSheet({ open, onOpenChange, user }: UserDetai
                     <div className="flex flex-col gap-2">
                         <label className="text-muted-foreground text-xs font-medium">Two-Factor Authentication</label>
                         <div>
-                            {user.two_factor_enabled ? (
-                                <Badge variant="default" className="gap-1">
-                                    <ShieldCheck />
-                                    Enabled
-                                </Badge>
-                            ) : (
-                                <Badge variant="secondary" className="gap-1">
-                                    <XCircle />
-                                    Disabled
-                                </Badge>
-                            )}
+                            <Badge variant="secondary">Not available in this Rust port yet</Badge>
                         </div>
                     </div>
 
-                    {user.two_factor_confirmed_at && (
-                        <div className="flex flex-col gap-2">
-                            <label className="text-muted-foreground text-xs font-medium">2FA Confirmed At</label>
-                            <p className="text-sm wrap-break-word">{formatDateTime(user.two_factor_confirmed_at)}</p>
-                        </div>
-                    )}
-
-                    {user.two_factor_recovery_codes && (
-                        <div className="flex flex-col gap-2">
-                            <label className="text-muted-foreground text-xs font-medium">Recovery Codes</label>
-                            <p className="text-sm">{getRecoveryCodesCount()} codes available</p>
-                        </div>
-                    )}
                 </div>
             </div>
 

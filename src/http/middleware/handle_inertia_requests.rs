@@ -10,6 +10,8 @@ impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user: Option<User> = request.user().await?;
         let role = user.as_ref().and_then(|user| user.role.clone());
+        let manage_users = role.as_deref() == Some("admin");
+        let manage_procurement = role.as_deref() == Some("bac_secretariat");
         let auth = json!({
             "user": user.map(|user| json!({
                 "id": user.id,
@@ -21,13 +23,13 @@ impl inertia::Middleware for HandleInertiaRequests {
             })),
             "role": role,
             "can": {
-                "manageProcurement": false,
+                "manageProcurement": manage_procurement,
                 "approveProcurement": false,
                 "manageDocuments": false,
                 "viewDocuments": false,
                 "manageStages": false,
                 "accessBlockchain": false,
-                "manageUsers": false,
+                "manageUsers": manage_users,
             },
         });
 

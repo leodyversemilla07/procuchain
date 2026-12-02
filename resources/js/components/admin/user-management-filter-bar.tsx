@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CheckCircle2, Download, Search, Shield, Trash2, UserCheck, X } from 'lucide-react';
+import { CheckCircle2, Download, Search, Trash2, UserCheck, X } from 'lucide-react';
 
 const roleFilterLabels: Record<string, string> = {
     all: 'All Roles',
@@ -18,12 +18,6 @@ const verificationFilterLabels: Record<string, string> = {
     unverified: 'Unverified',
 };
 
-const twoFactorFilterLabels: Record<string, string> = {
-    all: 'All Users',
-    enabled: '2FA Enabled',
-    disabled: '2FA Disabled',
-};
-
 interface UserManagementFilterBarProps {
     searchQuery: string;
     onSearchQueryChange: (value: string) => void;
@@ -31,8 +25,6 @@ interface UserManagementFilterBarProps {
     onRoleFilterChange: (value: string) => void;
     verificationFilter: string;
     onVerificationFilterChange: (value: string) => void;
-    twoFactorFilter: string;
-    onTwoFactorFilterChange: (value: string) => void;
     activeQuickFilter: string | null;
     onQuickFilter: (filterType: string) => void;
     isRefreshing: boolean;
@@ -56,8 +48,6 @@ export function UserManagementFilterBar({
     onRoleFilterChange,
     verificationFilter,
     onVerificationFilterChange,
-    twoFactorFilter,
-    onTwoFactorFilterChange,
     activeQuickFilter,
     onQuickFilter,
     selectedCount,
@@ -84,7 +74,7 @@ export function UserManagementFilterBar({
                                     className="h-10 pl-9 text-sm"
                                 />
                             </div>
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3 lg:flex lg:gap-2">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:flex lg:gap-2">
                                 <Select value={roleFilter} onValueChange={(value) => value && onRoleFilterChange(value)}>
                                     <SelectTrigger className="h-10 w-full text-sm md:w-[200px] lg:w-[180px]">
                                         <SelectValue placeholder="Filter by role">
@@ -115,20 +105,6 @@ export function UserManagementFilterBar({
                                         </SelectGroup>
                                     </SelectContent>
                                 </Select>
-                                <Select value={twoFactorFilter} onValueChange={(value) => value && onTwoFactorFilterChange(value)}>
-                                    <SelectTrigger className="h-10 w-full text-sm md:w-[200px] lg:w-[180px]">
-                                        <SelectValue placeholder="2FA status">
-                                            {() => twoFactorFilterLabels[twoFactorFilter] ?? '2FA status'}
-                                        </SelectValue>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            <SelectItem value="all">All Users</SelectItem>
-                                            <SelectItem value="enabled">2FA Enabled</SelectItem>
-                                            <SelectItem value="disabled">2FA Disabled</SelectItem>
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
                             </div>
                         </div>
 
@@ -144,15 +120,6 @@ export function UserManagementFilterBar({
                                 >
                                     <CheckCircle2 />
                                     <span>Verified</span>
-                                </Button>
-                                <Button
-                                    variant={activeQuickFilter === '2fa' ? 'default' : 'outline'}
-                                    size="sm"
-                                    onClick={() => onQuickFilter('2fa')}
-                                    className="h-8 shrink-0 gap-1 px-3 text-xs whitespace-nowrap"
-                                >
-                                    <Shield />
-                                    <span>2FA</span>
                                 </Button>
                                 <Button
                                     variant={activeQuickFilter === 'admin' ? 'default' : 'outline'}
@@ -176,7 +143,7 @@ export function UserManagementFilterBar({
                         </div>
 
                         {/* Filter Info */}
-                        {(searchQuery || roleFilter !== 'all' || verificationFilter !== 'all' || twoFactorFilter !== 'all') && (
+                        {(searchQuery || roleFilter !== 'all' || verificationFilter !== 'all') && (
                             <div className="text-muted-foreground text-xs sm:text-sm">
                                 Showing {filteredCount} of {totalCount} user(s)
                                 {selectedCount > 0 && ` • ${selectedCount} selected`}

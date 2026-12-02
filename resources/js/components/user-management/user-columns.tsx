@@ -12,14 +12,13 @@ import {
 import type { User } from '@/types/user';
 import { formatDate, getRoleBadgeColor, getRoleDisplayName } from '@/types/user';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, Edit, History, KeyRound, MoreHorizontal, QrCode, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Edit, KeyRound, MoreHorizontal, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface UserColumnsProps {
     hasPermission: (permission: string) => boolean;
     setSelectedUser: (user: User | null) => void;
     setIsDetailsDialogOpen: (open: boolean) => void;
-    setIsLoginHistoryDialogOpen: (open: boolean) => void;
     setIsResetPasswordDialogOpen: (open: boolean) => void;
     openEditModal: (user: User) => void;
     handleDeleteUser: (user: User) => void;
@@ -50,7 +49,6 @@ export function getUserColumns({
     hasPermission,
     setSelectedUser,
     setIsDetailsDialogOpen,
-    setIsLoginHistoryDialogOpen,
     setIsResetPasswordDialogOpen,
     openEditModal,
     handleDeleteUser,
@@ -130,36 +128,6 @@ export function getUserColumns({
             },
         },
         {
-            accessorKey: 'two_factor_enabled',
-            header: '2FA Status',
-            cell: ({ row }) => {
-                const user = row.original;
-                const twoFactorEnabled = user.two_factor_enabled;
-                const backupCodesCount = user.backup_codes ? user.backup_codes.length : 0;
-                return (
-                    <div className="flex items-center space-x-2">
-                        {twoFactorEnabled ? (
-                            <div className="flex items-center space-x-2">
-                                <span className="inline-flex items-center rounded-md border border-green-200 bg-green-100 px-2 py-1 text-xs text-green-800 dark:border-green-800/30 dark:bg-green-900/20 dark:text-green-200">
-                                    <QrCode className="mr-1 h-3 w-3" />
-                                    Enabled
-                                </span>
-                                {backupCodesCount > 0 && (
-                                    <span className="text-muted-foreground text-xs" title={`${backupCodesCount} backup codes remaining`}>
-                                        ({backupCodesCount} codes)
-                                    </span>
-                                )}
-                            </div>
-                        ) : (
-                            <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-100 px-2 py-1 text-xs text-gray-800 dark:border-gray-700/50 dark:bg-gray-800/50 dark:text-gray-300">
-                                Disabled
-                            </span>
-                        )}
-                    </div>
-                );
-            },
-        },
-        {
             accessorKey: 'created_at',
             header: 'Created',
             cell: ({ row }) => {
@@ -230,15 +198,6 @@ export function getUserColumns({
                             </DropdownMenuGroup>
                             <DropdownMenuSeparator />
                             <DropdownMenuGroup>
-                                <DropdownMenuItem
-                                    onClick={() => {
-                                        setSelectedUser(user);
-                                        setIsLoginHistoryDialogOpen(true);
-                                    }}
-                                >
-                                    <History />
-                                    Login History
-                                </DropdownMenuItem>
                                 <DropdownMenuItem
                                     onClick={() => {
                                         setSelectedUser(user);

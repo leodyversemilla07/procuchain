@@ -44,6 +44,7 @@ export function usePermissions(): PermissionHelpers {
         role ? 'view procurement' : null,
         can.manageProcurement ? 'create procurement' : null,
         can.manageUsers ? 'manage users' : null,
+        can.manageUsers ? 'create users' : null,
         can.manageUsers ? 'edit users' : null,
         can.manageUsers ? 'delete users' : null,
     ].filter((permission): permission is string => permission !== null);
