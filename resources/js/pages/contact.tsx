@@ -12,7 +12,10 @@ export default function Contact() {
                     name="description"
                     content="Contact the ProcuChain project team for inquiries, support, or feedback about our blockchain-powered procurement system."
                 />
-                <meta name="keywords" content="contact procuchain, support, feedback, inquiries, mindoro state university, bongabong campus" />
+                <meta
+                    name="keywords"
+                    content="contact procuchain, support, feedback, inquiries, mindoro state university, bongabong campus"
+                />
 
                 {/* Open Graph / Facebook */}
                 <meta property="og:type" content="website" />
@@ -73,7 +76,10 @@ export default function Contact() {
                                             <Phone className="text-primary h-6 w-6" />
                                         </div>
                                         <h3 className="mb-2 font-semibold">Phone</h3>
-                                        <a href="tel:+639777616265" className="text-muted-foreground hover:text-primary text-sm transition-colors">
+                                        <a
+                                            href="tel:+639777616265"
+                                            className="text-muted-foreground hover:text-primary text-sm transition-colors"
+                                        >
                                             +63 977 761 6365
                                         </a>
                                     </div>

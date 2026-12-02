@@ -65,7 +65,9 @@ export default function Home() {
                                 Blockchain Powered
                             </div>
 
-                            <h1 className="mb-6 text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">ProcuChain</h1>
+                            <h1 className="mb-6 text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
+                                ProcuChain
+                            </h1>
 
                             <p className="text-foreground mb-4 text-xl font-semibold sm:text-2xl md:text-3xl">
                                 Secure, Transparent, Built for Government
@@ -79,11 +81,24 @@ export default function Home() {
                                 <Button
                                     size="lg"
                                     className="w-full sm:w-auto"
-                                    render={<Link href={auth.user ? getDashboardRouteByRole(auth.role || auth.user.role) : login.url()} />}
+                                    render={
+                                        <Link
+                                            href={
+                                                auth.user
+                                                    ? getDashboardRouteByRole(auth.role || auth.user.role)
+                                                    : login.url()
+                                            }
+                                        />
+                                    }
                                 >
                                     Get Started
                                 </Button>
-                                <Button size="lg" variant="outline" className="w-full sm:w-auto" render={<Link href={about.url()} />}>
+                                <Button
+                                    size="lg"
+                                    variant="outline"
+                                    className="w-full sm:w-auto"
+                                    render={<Link href={about.url()} />}
+                                >
                                     Learn More
                                 </Button>
                             </div>

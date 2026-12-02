@@ -22,7 +22,14 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         <>
                             <div className="grid gap-2">
                                 <Label htmlFor="email">Email address</Label>
-                                <Input id="email" type="email" name="email" autoComplete="off" autoFocus placeholder="email@example.com" />
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    autoComplete="off"
+                                    autoFocus
+                                    placeholder="email@example.com"
+                                />
 
                                 <InputError message={errors.email} />
                             </div>
@@ -39,7 +46,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                 <div className="text-muted-foreground flex items-center justify-center gap-1 text-center text-sm">
                     <span>Or, return to</span>
-                        <TextLink href="/login">log in</TextLink>
+                    <TextLink href="/login">log in</TextLink>
                 </div>
             </div>
         </AuthLayout>

@@ -83,7 +83,9 @@ export default function AcceptInvitation({ invitation, token }: PageProps) {
                                     <p className="text-muted-foreground dark:text-muted-foreground text-sm font-medium">
                                         Expires {invitation.expires_at_human}
                                     </p>
-                                    <p className="text-muted-foreground dark:text-muted-foreground text-xs">{invitation.expires_at}</p>
+                                    <p className="text-muted-foreground dark:text-muted-foreground text-xs">
+                                        {invitation.expires_at}
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -94,7 +96,9 @@ export default function AcceptInvitation({ invitation, token }: PageProps) {
                 <Card>
                     <CardHeader>
                         <CardTitle>Create Your Account</CardTitle>
-                        <CardDescription>Set your name and create a secure password to complete your registration</CardDescription>
+                        <CardDescription>
+                            Set your name and create a secure password to complete your registration
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={handleSubmit}>
@@ -126,7 +130,9 @@ export default function AcceptInvitation({ invitation, token }: PageProps) {
                                         className={errors.password ? 'border-destructive' : ''}
                                         required
                                     />
-                                    <FieldDescription>Must be at least 8 characters with a mix of letters, numbers, and symbols</FieldDescription>
+                                    <FieldDescription>
+                                        Must be at least 8 characters with a mix of letters, numbers, and symbols
+                                    </FieldDescription>
                                     <FieldError>{errors.password}</FieldError>
                                 </Field>
 
@@ -164,7 +170,9 @@ export default function AcceptInvitation({ invitation, token }: PageProps) {
                     </CardContent>
                 </Card>
 
-                <p className="text-muted-foreground text-center text-sm">Having trouble? Contact the system administrator for help.</p>
+                <p className="text-muted-foreground text-center text-sm">
+                    Having trouble? Contact the system administrator for help.
+                </p>
             </div>
         </AuthLayout>
     );

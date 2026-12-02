@@ -22,7 +22,10 @@ export default function Login({ status, canResetPassword }: LoginProps) {
     return (
         <AuthLayout title="Log in to your account" description="Enter your email and password below to log in">
             <Head title="Log in">
-                <meta name="description" content="Log in to ProcuChain to access your blockchain-powered procurement document management system." />
+                <meta
+                    name="description"
+                    content="Log in to ProcuChain to access your blockchain-powered procurement document management system."
+                />
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
 
@@ -98,7 +101,9 @@ export default function Login({ status, canResetPassword }: LoginProps) {
             </Form>
 
             {status && (
-                <div className={`mb-4 text-center text-sm font-medium ${status.includes('account_locked') ? 'text-destructive' : 'text-primary'}`}>
+                <div
+                    className={`mb-4 text-center text-sm font-medium ${status.includes('account_locked') ? 'text-destructive' : 'text-primary'}`}
+                >
                     {status}
                 </div>
             )}

@@ -38,7 +38,12 @@ export default function Team() {
             name: 'Leodyver S. Semilla',
             role: 'Team Leader / Developer',
             bio: 'Led the team and completed the full development of ProcuChain, implementing blockchain integration, system architecture, frontend, and backend development.',
-            responsibilities: ['Team Leadership', 'Full System Development', 'Blockchain Integration', 'System Architecture'],
+            responsibilities: [
+                'Team Leadership',
+                'Full System Development',
+                'Blockchain Integration',
+                'System Architecture',
+            ],
             image: '/images/team/leodyver.jpg',
             github: 'https://github.com/leodyversemilla07',
             email: 'semilla.leodyver@minsu.edu.ph',
@@ -48,7 +53,12 @@ export default function Team() {
             name: 'Bryle F. Maamo',
             role: 'Lead Researcher / Documentation',
             bio: 'Led the research efforts and authored the research paper, focusing on procurement processes and blockchain implementation theory.',
-            responsibilities: ['Research Paper Writing', 'Literature Review', 'Methodology Development', 'Documentation'],
+            responsibilities: [
+                'Research Paper Writing',
+                'Literature Review',
+                'Methodology Development',
+                'Documentation',
+            ],
             image: '/images/team/bryle.png',
             github: 'https://github.com/Maamo16',
             email: 'maamo.bryle@minsu.edu.ph',
@@ -58,7 +68,12 @@ export default function Team() {
             name: 'Adrian P. Gupit',
             role: 'Research Support / Assistant',
             bio: 'Provided support to the research efforts, assisting in data gathering and documentation for the research paper.',
-            responsibilities: ['Research Assistance', 'Data Collection', 'Documentation Support', 'Reference Management'],
+            responsibilities: [
+                'Research Assistance',
+                'Data Collection',
+                'Documentation Support',
+                'Reference Management',
+            ],
             image: '/images/team/adrian.jpg',
             github: 'https://github.com/adriangupit',
             email: 'adrian.gupit@minsu.edu.ph',
@@ -73,7 +88,10 @@ export default function Team() {
                     name="description"
                     content="Meet the talented professionals behind ProcuChain - revolutionizing government procurement through blockchain technology and innovative solutions."
                 />
-                <meta name="keywords" content="procuchain team, developers, blockchain experts, mindoro state university, capstone project" />
+                <meta
+                    name="keywords"
+                    content="procuchain team, developers, blockchain experts, mindoro state university, capstone project"
+                />
 
                 {/* Open Graph / Facebook */}
                 <meta property="og:type" content="website" />
@@ -104,7 +122,8 @@ export default function Team() {
                         <div className="mx-auto mb-16 max-w-4xl text-center">
                             <h1 className="mb-4 text-4xl font-bold sm:text-5xl md:text-6xl">Our Team</h1>
                             <p className="text-muted-foreground text-lg">
-                                Meet the dedicated individuals behind ProcuChain, working together to revolutionize government procurement.
+                                Meet the dedicated individuals behind ProcuChain, working together to revolutionize
+                                government procurement.
                             </p>
                         </div>
 
@@ -126,11 +145,19 @@ export default function Team() {
                                             </div>
                                             <div className="flex-1 text-center sm:text-left">
                                                 <h3 className="mb-2 text-xl font-semibold">{member.name}</h3>
-                                                <Badge className="bg-primary/10 text-primary mb-2 border-none text-xs sm:mb-3">{member.role}</Badge>
-                                                <p className="text-muted-foreground mb-3 text-xs sm:mb-4 sm:text-sm md:text-base">{member.bio}</p>
+                                                <Badge className="bg-primary/10 text-primary mb-2 border-none text-xs sm:mb-3">
+                                                    {member.role}
+                                                </Badge>
+                                                <p className="text-muted-foreground mb-3 text-xs sm:mb-4 sm:text-sm md:text-base">
+                                                    {member.bio}
+                                                </p>
                                                 <div className="mb-3 flex flex-wrap gap-1.5 sm:mb-4 sm:gap-2">
                                                     {member.responsibilities.map((resp, idx) => (
-                                                        <Badge key={idx} variant="secondary" className="bg-card text-muted-foreground text-xs">
+                                                        <Badge
+                                                            key={idx}
+                                                            variant="secondary"
+                                                            className="bg-card text-muted-foreground text-xs"
+                                                        >
                                                             {resp}
                                                         </Badge>
                                                     ))}

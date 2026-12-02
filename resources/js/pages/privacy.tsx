@@ -12,7 +12,10 @@ export default function Privacy() {
                     name="description"
                     content="Privacy Policy for ProcuChain - Learn how we collect, use, and protect your data in our blockchain-powered procurement system."
                 />
-                <meta name="keywords" content="privacy policy, data protection, procuchain privacy, user data, blockchain privacy" />
+                <meta
+                    name="keywords"
+                    content="privacy policy, data protection, procuchain privacy, user data, blockchain privacy"
+                />
 
                 {/* Open Graph / Facebook */}
                 <meta property="og:type" content="website" />
@@ -45,7 +48,9 @@ export default function Privacy() {
                                 <Shield className="text-primary h-8 w-8" />
                             </div>
                             <h1 className="mb-4 text-4xl font-bold sm:text-5xl md:text-6xl">Privacy Policy</h1>
-                            <p className="text-muted-foreground text-lg">Your privacy is important to us. Learn how we handle your data.</p>
+                            <p className="text-muted-foreground text-lg">
+                                Your privacy is important to us. Learn how we handle your data.
+                            </p>
                             <p className="text-muted-foreground mt-2 text-sm">Last updated: December 4, 2025</p>
                         </div>
 
@@ -56,13 +61,15 @@ export default function Privacy() {
                                     <div className="mx-auto max-w-3xl">
                                         <h2 className="mb-4 text-2xl font-semibold">Our Commitment to Privacy</h2>
                                         <p className="text-muted-foreground mb-4">
-                                            ProcuChain is committed to protecting the privacy and security of your personal information. This Privacy
-                                            Policy explains how we collect, use, disclose, and safeguard your information when you use our
-                                            blockchain-powered procurement document management system.
+                                            ProcuChain is committed to protecting the privacy and security of your
+                                            personal information. This Privacy Policy explains how we collect, use,
+                                            disclose, and safeguard your information when you use our blockchain-powered
+                                            procurement document management system.
                                         </p>
                                         <p className="text-muted-foreground">
-                                            By using ProcuChain, you consent to the data practices described in this policy. We encourage you to
-                                            review this policy periodically to stay informed about how we protect your information.
+                                            By using ProcuChain, you consent to the data practices described in this
+                                            policy. We encourage you to review this policy periodically to stay informed
+                                            about how we protect your information.
                                         </p>
                                     </div>
                                 </CardContent>
@@ -90,7 +97,10 @@ export default function Privacy() {
                                                     'Role and department information',
                                                     'Authentication credentials',
                                                 ].map((item, index) => (
-                                                    <li key={index} className="text-muted-foreground flex items-start text-sm">
+                                                    <li
+                                                        key={index}
+                                                        className="text-muted-foreground flex items-start text-sm"
+                                                    >
                                                         <UserCheck className="text-primary mt-0.5 mr-2 h-4 w-4 shrink-0" />
                                                         <span>{item}</span>
                                                     </li>
@@ -107,7 +117,10 @@ export default function Privacy() {
                                                     'Browser type and operating system',
                                                     'Activity logs and audit trails',
                                                 ].map((item, index) => (
-                                                    <li key={index} className="text-muted-foreground flex items-start text-sm">
+                                                    <li
+                                                        key={index}
+                                                        className="text-muted-foreground flex items-start text-sm"
+                                                    >
                                                         <Eye className="text-primary mt-0.5 mr-2 h-4 w-4 shrink-0" />
                                                         <span>{item}</span>
                                                     </li>
@@ -185,9 +198,10 @@ export default function Privacy() {
                                         <h2 className="text-xl font-semibold">Blockchain & Data Security</h2>
                                     </div>
                                     <p className="text-muted-foreground mb-4 text-sm">
-                                        ProcuChain utilizes blockchain technology to ensure document integrity and create immutable audit trails. When
-                                        documents are uploaded, cryptographic hashes are stored on the blockchain, providing tamper-proof verification
-                                        while the actual document content remains in secure storage.
+                                        ProcuChain utilizes blockchain technology to ensure document integrity and
+                                        create immutable audit trails. When documents are uploaded, cryptographic hashes
+                                        are stored on the blockchain, providing tamper-proof verification while the
+                                        actual document content remains in secure storage.
                                     </p>
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         {[
@@ -270,13 +284,16 @@ export default function Privacy() {
                                     <div className="mx-auto max-w-3xl">
                                         <h2 className="mb-4 text-xl font-semibold">Data Retention</h2>
                                         <p className="text-muted-foreground mb-4 text-sm">
-                                            Due to the nature of government procurement processes and legal requirements, data stored in ProcuChain is
-                                            retained in accordance with applicable government records retention policies. Blockchain records are
-                                            immutable and permanent by design to ensure long-term document verification capabilities.
+                                            Due to the nature of government procurement processes and legal
+                                            requirements, data stored in ProcuChain is retained in accordance with
+                                            applicable government records retention policies. Blockchain records are
+                                            immutable and permanent by design to ensure long-term document verification
+                                            capabilities.
                                         </p>
                                         <p className="text-muted-foreground text-sm">
-                                            Personal account information may be retained for the duration of your employment with the participating
-                                            government agency, plus any additional period required by law.
+                                            Personal account information may be retained for the duration of your
+                                            employment with the participating government agency, plus any additional
+                                            period required by law.
                                         </p>
                                     </div>
                                 </CardContent>
@@ -293,7 +310,8 @@ export default function Privacy() {
                                         </div>
                                         <h2 className="mb-4 text-xl font-semibold">Privacy Concerns?</h2>
                                         <p className="text-muted-foreground mb-4 text-sm">
-                                            If you have any questions about this Privacy Policy or our data practices, please contact us.
+                                            If you have any questions about this Privacy Policy or our data practices,
+                                            please contact us.
                                         </p>
                                         <a
                                             href="mailto:semilla.leodyver@minsu.edu.ph"
