@@ -1,0 +1,917 @@
+[
+    {
+        "value": "purchase_request",
+        "display_name": "Purchase Request (PR)",
+        "description": "Official purchase request form"
+    },
+    {
+        "value": "ppmp",
+        "display_name": "Project Procurement Management Plan (PPMP)",
+        "description": "Annual project procurement plan"
+    },
+    {
+        "value": "app",
+        "display_name": "Annual Investment Plan (AIP)",
+        "description": "Consolidated annual investment plan"
+    },
+    {
+        "value": "certificate_of_funds",
+        "display_name": "Certificate of Availability of Funds (CAF)",
+        "description": "Certificate of Availability of Funds (CAF)"
+    },
+    {
+        "value": "approved_budget_contract",
+        "display_name": "Approved Budget for the Contract (ABC)",
+        "description": "Approved Budget for the Contract (ABC)"
+    },
+    {
+        "value": "technical_specifications",
+        "display_name": "Technical Specifications",
+        "description": "Detailed technical requirements"
+    },
+    {
+        "value": "terms_of_reference",
+        "display_name": "Terms of Reference (TOR)",
+        "description": "Terms of Reference (TOR)"
+    },
+    {
+        "value": "market_research",
+        "display_name": "Market Research/Price Quotations",
+        "description": "Market Research/Price Quotations"
+    },
+    {
+        "value": "sangguniang_bayan_resolution",
+        "display_name": "Sangguniang Bayan Resolution",
+        "description": "Sangguniang Bayan Resolution"
+    },
+    {
+        "value": "environmental_compliance_certificate",
+        "display_name": "Environmental Compliance Certificate (ECC)",
+        "description": "Environmental Compliance Certificate (ECC)"
+    },
+    {
+        "value": "program_of_work",
+        "display_name": "Program of Work (POW)",
+        "description": "Program of Work (POW)"
+    },
+    {
+        "value": "end_user_request",
+        "display_name": "End-User Request Letter",
+        "description": "Request letter from end-user office detailing specific requirements and justification"
+    },
+    {
+        "value": "office_endorsement",
+        "display_name": "Office Endorsement",
+        "description": "Endorsement letter from requesting office head approving the procurement request"
+    },
+    {
+        "value": "budget_allocation",
+        "display_name": "Budget Allocation Document",
+        "description": "Budget allocation document showing line item and appropriation for the procurement"
+    },
+    {
+        "value": "project_proposal",
+        "display_name": "Project Proposal",
+        "description": "Detailed project proposal document outlining objectives, scope, and expected outcomes"
+    },
+    {
+        "value": "approval_documents",
+        "display_name": "Approval Documents",
+        "description": "Department head approval, Sanggunian resolution for infrastructure, or higher authority approval for large amounts"
+    },
+    {
+        "value": "pre_procurement_agenda",
+        "display_name": "Pre-Procurement Conference Agenda",
+        "description": "Pre-Procurement Conference Agenda"
+    },
+    {
+        "value": "pre_procurement_attendance",
+        "display_name": "Pre-Procurement Conference Attendance Sheet",
+        "description": "Attendance record for pre-procurement conference"
+    },
+    {
+        "value": "pre_procurement_minutes",
+        "display_name": "Pre-Procurement Conference Minutes",
+        "description": "Minutes from pre-procurement conference"
+    },
+    {
+        "value": "pre_procurement_presentation",
+        "display_name": "Pre-Procurement Presentation Materials",
+        "description": "Pre-Procurement Presentation Materials"
+    },
+    {
+        "value": "pre_procurement_qa_log",
+        "display_name": "Questions and Clarifications Log",
+        "description": "Questions and Clarifications Log"
+    },
+    {
+        "value": "invitation_to_bid",
+        "display_name": "Invitation to Bid (ITB)",
+        "description": "Invitation to Bid (ITB)"
+    },
+    {
+        "value": "bid_data_sheet",
+        "display_name": "Bid Data Sheet (BDS)",
+        "description": "Bid Data Sheet (BDS)"
+    },
+    {
+        "value": "instructions_to_bidders",
+        "display_name": "Instructions to Bidders",
+        "description": "Instructions to Bidders"
+    },
+    {
+        "value": "general_conditions_contract",
+        "display_name": "General Conditions of Contract (GCC)",
+        "description": "General Conditions of Contract (GCC)"
+    },
+    {
+        "value": "special_conditions_contract",
+        "display_name": "Special Conditions of Contract (SCC)",
+        "description": "Special Conditions of Contract (SCC)"
+    },
+    {
+        "value": "bidding_technical_specifications",
+        "display_name": "Technical Specifications",
+        "description": "Technical Specifications"
+    },
+    {
+        "value": "bill_of_quantities",
+        "display_name": "Bill of Quantities (BOQ)",
+        "description": "Itemized quantities and specifications"
+    },
+    {
+        "value": "drawings_plans",
+        "display_name": "Drawings/Plans",
+        "description": "Drawings/Plans"
+    },
+    {
+        "value": "bidding_forms",
+        "display_name": "Bidding Forms and Formats",
+        "description": "Bidding Forms and Formats"
+    },
+    {
+        "value": "bac_resolution_bidding_docs",
+        "display_name": "BAC Resolution Approving Bidding Documents",
+        "description": "BAC Resolution Approving Bidding Documents"
+    },
+    {
+        "value": "philgeps_posting_receipt",
+        "display_name": "PhilGEPS Posting Receipt",
+        "description": "PhilGEPS Posting Receipt"
+    },
+    {
+        "value": "newspaper_advertisement",
+        "display_name": "Newspaper Advertisement/Affidavit of Publication",
+        "description": "Newspaper Advertisement/Affidavit of Publication"
+    },
+    {
+        "value": "website_posting_proof",
+        "display_name": "Website Posting Proof",
+        "description": "Website Posting Proof"
+    },
+    {
+        "value": "pre_bid_agenda",
+        "display_name": "Pre-Bid Conference Agenda",
+        "description": "Pre-Bid Conference Agenda"
+    },
+    {
+        "value": "pre_bid_attendance",
+        "display_name": "Pre-Bid Conference Attendance Sheet",
+        "description": "Attendance record for pre-bid conference"
+    },
+    {
+        "value": "pre_bid_minutes",
+        "display_name": "Pre-Bid Conference Minutes",
+        "description": "Minutes from pre-bid conference"
+    },
+    {
+        "value": "pre_bid_sign_in",
+        "display_name": "Sign-in Sheet for Bidders",
+        "description": "Sign-in Sheet for Bidders"
+    },
+    {
+        "value": "pre_bid_recording",
+        "display_name": "Audio/Video Recording",
+        "description": "Audio/Video Recording"
+    },
+    {
+        "value": "pre_bid_presentation",
+        "display_name": "PowerPoint Presentation",
+        "description": "PowerPoint Presentation"
+    },
+    {
+        "value": "supplemental_bid_bulletin",
+        "display_name": "Supplemental/Bid Bulletin",
+        "description": "Supplemental or amended bidding information"
+    },
+    {
+        "value": "bac_resolution_bid_bulletin",
+        "display_name": "BAC Resolution Approving Bid Bulletin",
+        "description": "BAC Resolution Approving Bid Bulletin"
+    },
+    {
+        "value": "bid_bulletin_philgeps",
+        "display_name": "PhilGEPS Posting Receipt (Bulletin)",
+        "description": "PhilGEPS Posting Receipt (Bulletin)"
+    },
+    {
+        "value": "bid_bulletin_notice",
+        "display_name": "Notice to All Bidders",
+        "description": "Notice to All Bidders"
+    },
+    {
+        "value": "bid_bulletin_website",
+        "display_name": "Website Posting Proof (Bulletin)",
+        "description": "Website Posting Proof (Bulletin)"
+    },
+    {
+        "value": "bid_bulletin_acknowledgments",
+        "display_name": "Acknowledgment Receipts from Bidders",
+        "description": "Acknowledgment Receipts from Bidders"
+    },
+    {
+        "value": "bid_submission_register",
+        "display_name": "Bid Submission Register",
+        "description": "Bid Submission Register"
+    },
+    {
+        "value": "philgeps_platinum_certificate",
+        "display_name": "PhilGEPS Platinum Membership Certificate",
+        "description": "Valid PhilGEPS Platinum Membership Certificate per NGPA Section 52.1"
+    },
+    {
+        "value": "sealed_bid_proposals",
+        "display_name": "Sealed Bid Envelopes",
+        "description": "Sealed Bid Envelopes"
+    },
+    {
+        "value": "abstract_of_bids",
+        "display_name": "Abstract of Bids",
+        "description": "Summary of all submitted bids"
+    },
+    {
+        "value": "bid_opening_minutes",
+        "display_name": "Minutes of Bid Opening",
+        "description": "Minutes of Bid Opening"
+    },
+    {
+        "value": "bid_opening_attendance",
+        "display_name": "Bid Opening Attendance Sheet",
+        "description": "Bid Opening Attendance Sheet"
+    },
+    {
+        "value": "bidders_eligibility_documents",
+        "display_name": "Bidders' Eligibility Documents",
+        "description": "Bidders' Eligibility Documents"
+    },
+    {
+        "value": "bidders_technical_proposals",
+        "display_name": "Bidders' Technical Proposals",
+        "description": "Bidders' Technical Proposals"
+    },
+    {
+        "value": "bidders_financial_proposals",
+        "display_name": "Bidders' Financial Proposals",
+        "description": "Bidders' Financial Proposals"
+    },
+    {
+        "value": "bid_security",
+        "display_name": "Bid Security",
+        "description": "Bid Security"
+    },
+    {
+        "value": "bid_opening_recording",
+        "display_name": "Audio/Video Recording of Bid Opening",
+        "description": "Audio/Video Recording of Bid Opening"
+    },
+    {
+        "value": "bid_document",
+        "display_name": "Bid Document",
+        "description": "Submitted bid documents"
+    },
+    {
+        "value": "twg_resolution",
+        "display_name": "BAC Resolution Creating Technical Working Group (TWG)",
+        "description": "BAC Resolution Creating Technical Working Group (TWG)"
+    },
+    {
+        "value": "preliminary_examination_report",
+        "display_name": "Preliminary Examination Report",
+        "description": "Preliminary Examination Report"
+    },
+    {
+        "value": "technical_evaluation_report",
+        "display_name": "Detailed Technical Evaluation Report",
+        "description": "Detailed Technical Evaluation Report"
+    },
+    {
+        "value": "financial_evaluation_report",
+        "display_name": "Financial Evaluation Report",
+        "description": "Financial Evaluation Report"
+    },
+    {
+        "value": "comparative_bid_analysis",
+        "display_name": "Comparative Bid Analysis",
+        "description": "Comparative Bid Analysis"
+    },
+    {
+        "value": "evaluation_meeting_minutes",
+        "display_name": "Minutes of BAC Evaluation Meetings",
+        "description": "Minutes of BAC Evaluation Meetings"
+    },
+    {
+        "value": "evaluation_supporting_docs",
+        "display_name": "Supporting Evaluation Documents",
+        "description": "Supporting Evaluation Documents"
+    },
+    {
+        "value": "evaluation_clarifications",
+        "display_name": "Notices to Bidders (Clarifications)",
+        "description": "Notices to Bidders (Clarifications)"
+    },
+    {
+        "value": "bac_resolution_evaluation",
+        "display_name": "BAC Resolution on Bid Evaluation Results",
+        "description": "BAC Resolution on Bid Evaluation Results"
+    },
+    {
+        "value": "post_qualification_report",
+        "display_name": "Post-Qualification Report",
+        "description": "Post-qualification assessment report"
+    },
+    {
+        "value": "site_visit_report",
+        "display_name": "Site Visit Report",
+        "description": "Site Visit Report"
+    },
+    {
+        "value": "document_verification_checklist",
+        "display_name": "Document Verification Checklist",
+        "description": "Document Verification Checklist"
+    },
+    {
+        "value": "financial_capacity_assessment",
+        "display_name": "Financial Capacity Assessment",
+        "description": "Financial Capacity Assessment"
+    },
+    {
+        "value": "technical_capacity_assessment",
+        "display_name": "Technical Capacity Assessment",
+        "description": "Technical Capacity Assessment"
+    },
+    {
+        "value": "agency_certifications",
+        "display_name": "Certification from Relevant Agencies",
+        "description": "Certification from Relevant Agencies"
+    },
+    {
+        "value": "site_visit_photos",
+        "display_name": "Site Visit Photos/Videos",
+        "description": "Site Visit Photos/Videos"
+    },
+    {
+        "value": "interview_notes",
+        "display_name": "Interview Notes",
+        "description": "Interview Notes"
+    },
+    {
+        "value": "bac_resolution_post_qualification",
+        "display_name": "BAC Resolution on Post-Qualification",
+        "description": "BAC Resolution on Post-Qualification"
+    },
+    {
+        "value": "post_qualification_notice",
+        "display_name": "Notice to Lowest Bidder of Post-Qualification Result",
+        "description": "Notice to Lowest Bidder of Post-Qualification Result"
+    },
+    {
+        "value": "bac_resolution_award",
+        "display_name": "BAC Resolution Recommending Award",
+        "description": "BAC Resolution Recommending Award"
+    },
+    {
+        "value": "lcrb_notice",
+        "display_name": "Notice of Lowest Calculated and Responsive Bid (LCRB)",
+        "description": "Notice of Lowest Calculated and Responsive Bid (LCRB)"
+    },
+    {
+        "value": "bid_evaluation_package",
+        "display_name": "Complete Bid Evaluation Documentation Package",
+        "description": "Complete Bid Evaluation Documentation Package"
+    },
+    {
+        "value": "transmittal_to_hope",
+        "display_name": "Transmittal Letter to Head of Procuring Entity (HoPE)",
+        "description": "Transmittal Letter to Head of Procuring Entity (HoPE)"
+    },
+    {
+        "value": "award_philgeps_posting",
+        "display_name": "PhilGEPS Posting of Award Recommendation",
+        "description": "PhilGEPS Posting of Award Recommendation"
+    },
+    {
+        "value": "award_website_posting",
+        "display_name": "Posting Proof on LGU Website",
+        "description": "Posting Proof on LGU Website"
+    },
+    {
+        "value": "award_conspicuous_posting",
+        "display_name": "Certificate of Posting on Conspicuous Place",
+        "description": "Certificate of Posting on Conspicuous Place"
+    },
+    {
+        "value": "hope_approval",
+        "display_name": "HoPE Approval of BAC Recommendation",
+        "description": "HoPE Approval of BAC Recommendation"
+    },
+    {
+        "value": "notice_of_award",
+        "display_name": "Notice of Award (NOA)",
+        "description": "Official notice of contract award"
+    },
+    {
+        "value": "noa_receipt_certificate",
+        "display_name": "Certificate of Award Receipt by Winning Bidder",
+        "description": "Certificate of Award Receipt by Winning Bidder"
+    },
+    {
+        "value": "noa_publication",
+        "display_name": "Publication of Notice of Award",
+        "description": "Publication of Notice of Award"
+    },
+    {
+        "value": "notice_to_unsuccessful_bidders",
+        "display_name": "Notice to Unsuccessful Bidders",
+        "description": "Notice to Unsuccessful Bidders"
+    },
+    {
+        "value": "bid_security_return",
+        "display_name": "Return of Bid Securities",
+        "description": "Return of Bid Securities"
+    },
+    {
+        "value": "legal_officer_certificate",
+        "display_name": "Certificate from Municipal Legal Officer",
+        "description": "Certificate from Municipal Legal Officer"
+    },
+    {
+        "value": "performance_bond",
+        "display_name": "Performance Security/Bond",
+        "description": "Performance security bond per NGPA Section 68"
+    },
+    {
+        "value": "performance_securing_declaration",
+        "display_name": "Performance Securing Declaration (PSD)",
+        "description": "Performance Securing Declaration in lieu of bond per NGPA Section 68.2"
+    },
+    {
+        "value": "contract",
+        "display_name": "Contract Agreement",
+        "description": "Signed contract agreement"
+    },
+    {
+        "value": "contract_annexes",
+        "display_name": "Contract Annexes",
+        "description": "Contract Annexes"
+    },
+    {
+        "value": "purchase_order",
+        "display_name": "Purchase Order (PO)",
+        "description": "Official purchase order"
+    },
+    {
+        "value": "job_order",
+        "display_name": "Job Order",
+        "description": "Job Order"
+    },
+    {
+        "value": "contract_sb_resolution",
+        "display_name": "Sangguniang Bayan Resolution (Contract Approval)",
+        "description": "Sangguniang Bayan Resolution (Contract Approval)"
+    },
+    {
+        "value": "contract_caf",
+        "display_name": "Certificate of Availability of Funds (Contract)",
+        "description": "Certificate of Availability of Funds (Contract)"
+    },
+    {
+        "value": "obligation_request",
+        "display_name": "Obligation Request/Allotment",
+        "description": "Obligation Request/Allotment"
+    },
+    {
+        "value": "business_documents",
+        "display_name": "Contractor's/Supplier's Business Documents",
+        "description": "Contractor's/Supplier's Business Documents"
+    },
+    {
+        "value": "insurance_policies",
+        "display_name": "Insurance Policies",
+        "description": "Insurance Policies"
+    },
+    {
+        "value": "contractors_all_risk",
+        "display_name": "Contractor's All Risk (CAR) Insurance",
+        "description": "Contractor's All Risk (CAR) Insurance"
+    },
+    {
+        "value": "warranty_security",
+        "display_name": "Warranty Security",
+        "description": "Warranty Security"
+    },
+    {
+        "value": "contract_receipt",
+        "display_name": "Receipt of Contract Documents by Contractor",
+        "description": "Receipt of Contract Documents by Contractor"
+    },
+    {
+        "value": "notice_to_proceed",
+        "display_name": "Notice to Proceed (NTP)",
+        "description": "Authorization to begin work"
+    },
+    {
+        "value": "ntp_acknowledgment",
+        "display_name": "Acknowledgment of NTP Receipt",
+        "description": "Acknowledgment of NTP Receipt"
+    },
+    {
+        "value": "delivery_schedule",
+        "display_name": "Construction/Delivery Schedule",
+        "description": "Construction/Delivery Schedule"
+    },
+    {
+        "value": "personnel_list",
+        "display_name": "List of Key Personnel",
+        "description": "List of Key Personnel"
+    },
+    {
+        "value": "equipment_list",
+        "display_name": "Equipment List",
+        "description": "Equipment List"
+    },
+    {
+        "value": "mobilization_report",
+        "display_name": "Site Mobilization Report",
+        "description": "Site Mobilization Report"
+    },
+    {
+        "value": "pre_construction_minutes",
+        "display_name": "Pre-Construction Meeting Minutes",
+        "description": "Pre-Construction Meeting Minutes"
+    },
+    {
+        "value": "barangay_endorsement",
+        "display_name": "Barangay Endorsement/Clearance",
+        "description": "Barangay Endorsement/Clearance"
+    },
+    {
+        "value": "construction_permit",
+        "display_name": "Building/Construction Permit",
+        "description": "Building/Construction Permit"
+    },
+    {
+        "value": "safety_plan",
+        "display_name": "Health and Safety Plan",
+        "description": "Health and Safety Plan"
+    },
+    {
+        "value": "progress_reports",
+        "display_name": "Progress Reports",
+        "description": "Progress Reports"
+    },
+    {
+        "value": "monitoring_reports",
+        "display_name": "Monitoring Reports",
+        "description": "Monitoring Reports"
+    },
+    {
+        "value": "site_inspection_reports",
+        "display_name": "Site Inspection Reports",
+        "description": "Site Inspection Reports"
+    },
+    {
+        "value": "delivery_receipts",
+        "display_name": "Delivery Receipts",
+        "description": "Delivery Receipts"
+    },
+    {
+        "value": "inspection_acceptance_report",
+        "display_name": "Inspection and Acceptance Report (IAR)",
+        "description": "Delivery inspection and acceptance"
+    },
+    {
+        "value": "time_extension_request",
+        "display_name": "Time Extension Request",
+        "description": "Time Extension Request"
+    },
+    {
+        "value": "variation_order",
+        "display_name": "Variation Order",
+        "description": "Variation Order"
+    },
+    {
+        "value": "payment_requests",
+        "display_name": "Payment Requests/Progress Billings",
+        "description": "Payment Requests/Progress Billings"
+    },
+    {
+        "value": "disbursement_vouchers",
+        "display_name": "Disbursement Vouchers",
+        "description": "Disbursement Vouchers"
+    },
+    {
+        "value": "communication_logs",
+        "display_name": "Communication Logs",
+        "description": "Communication Logs"
+    },
+    {
+        "value": "work_progress_photos",
+        "display_name": "Photos/Videos of Work in Progress",
+        "description": "Photos/Videos of Work in Progress"
+    },
+    {
+        "value": "materials_testing",
+        "display_name": "Materials Testing Results",
+        "description": "Materials Testing Results"
+    },
+    {
+        "value": "as_built_documentation",
+        "display_name": "As-Built/As-Delivered Documentation",
+        "description": "As-Built/As-Delivered Documentation"
+    },
+    {
+        "value": "certificate_of_completion",
+        "display_name": "Certificate of Completion",
+        "description": "Certificate of project completion"
+    },
+    {
+        "value": "certificate_final_acceptance",
+        "display_name": "Certificate of Final Acceptance",
+        "description": "Certificate of Final Acceptance"
+    },
+    {
+        "value": "final_inspection_report",
+        "display_name": "Final Inspection Report",
+        "description": "Final Inspection Report"
+    },
+    {
+        "value": "final_iar",
+        "display_name": "Final Inspection and Acceptance Report (IAR)",
+        "description": "Final Inspection and Acceptance Report (IAR)"
+    },
+    {
+        "value": "as_built_plans",
+        "display_name": "As-Built Plans/Drawings",
+        "description": "As-Built Plans/Drawings"
+    },
+    {
+        "value": "operations_maintenance_manuals",
+        "display_name": "Operations and Maintenance Manuals",
+        "description": "Operations and Maintenance Manuals"
+    },
+    {
+        "value": "warranty_documents",
+        "display_name": "Warranty Documents",
+        "description": "Warranty Documents"
+    },
+    {
+        "value": "training_certificates",
+        "display_name": "Training Completion Certificates",
+        "description": "Training Completion Certificates"
+    },
+    {
+        "value": "final_progress_report",
+        "display_name": "Final Progress Report",
+        "description": "Final Progress Report"
+    },
+    {
+        "value": "final_payment_request",
+        "display_name": "Final Payment Request",
+        "description": "Final Payment Request"
+    },
+    {
+        "value": "final_billing_statement",
+        "display_name": "Final Billing Statement",
+        "description": "Final Billing Statement"
+    },
+    {
+        "value": "clearance_waiver",
+        "display_name": "Clearance/Waiver",
+        "description": "Clearance/Waiver"
+    },
+    {
+        "value": "liquidated_damages_assessment",
+        "display_name": "Liquidated Damages Assessment",
+        "description": "Liquidated Damages Assessment"
+    },
+    {
+        "value": "final_disbursement_voucher",
+        "display_name": "Final Disbursement Voucher",
+        "description": "Final Disbursement Voucher"
+    },
+    {
+        "value": "turnover_documents",
+        "display_name": "Turnover Documents",
+        "description": "Turnover Documents"
+    },
+    {
+        "value": "project_completion_report",
+        "display_name": "Project Completion Report",
+        "description": "Project Completion Report"
+    },
+    {
+        "value": "property_acknowledgment_receipt",
+        "display_name": "Property Acknowledgment Receipt (PAR)",
+        "description": "Property Acknowledgment Receipt (PAR)"
+    },
+    {
+        "value": "acceptance_turnover_certificate",
+        "display_name": "Certificate of Acceptance and Turnover",
+        "description": "Certificate of Acceptance and Turnover"
+    },
+    {
+        "value": "updated_inventory_records",
+        "display_name": "Updated Inventory Records",
+        "description": "Updated Inventory Records"
+    },
+    {
+        "value": "procurement_documentation_package",
+        "display_name": "Procurement Process Documentation Package",
+        "description": "Procurement Process Documentation Package"
+    },
+    {
+        "value": "performance_evaluation",
+        "display_name": "Supplier/Contractor Performance Evaluation",
+        "description": "Supplier/Contractor Performance Evaluation"
+    },
+    {
+        "value": "post_implementation_review",
+        "display_name": "Post-Implementation Review Report",
+        "description": "Post-Implementation Review Report"
+    },
+    {
+        "value": "coa_audit_documentation",
+        "display_name": "COA Audit Documentation",
+        "description": "COA Audit Documentation"
+    },
+    {
+        "value": "warranty_claim_records",
+        "display_name": "Warranty Claim Records",
+        "description": "Warranty Claim Records"
+    },
+    {
+        "value": "asset_management_records",
+        "display_name": "Updated Asset Management Records",
+        "description": "Updated Asset Management Records"
+    },
+    {
+        "value": "notice_of_request_for_quotation",
+        "display_name": "Notice of Request for Quotation",
+        "description": "Notice of Request for Quotation"
+    },
+    {
+        "value": "request_for_quotation",
+        "display_name": "Request for Quotation (RFQ)",
+        "description": "Request for Quotation (RFQ)"
+    },
+    {
+        "value": "philgeps_bid_notice_abstract",
+        "display_name": "PhilGEPS Bid Notice Abstract",
+        "description": "PhilGEPS Bid Notice Abstract"
+    },
+    {
+        "value": "price_quotation",
+        "display_name": "Price Quotation",
+        "description": "Price Quotation"
+    },
+    {
+        "value": "supplier_canvass_form",
+        "display_name": "Supplier Canvass Form",
+        "description": "Supplier Canvass Form"
+    },
+    {
+        "value": "quotation_comparison_sheet",
+        "display_name": "Quotation Comparison Sheet",
+        "description": "Quotation Comparison Sheet"
+    },
+    {
+        "value": "abstract_of_quotations",
+        "display_name": "Abstract of Quotations",
+        "description": "Abstract of Quotations"
+    },
+    {
+        "value": "certificate_of_acceptance_of_quotation",
+        "display_name": "Certificate of Acceptance of Quotation in Canvass",
+        "description": "Certificate of Acceptance of Quotation in Canvass"
+    },
+    {
+        "value": "philgeps_award_notice_abstract",
+        "display_name": "PhilGEPS Award Notice Abstract",
+        "description": "PhilGEPS Award Notice Abstract"
+    },
+    {
+        "value": "lowest_quotation_certification",
+        "display_name": "Certification of Lowest Quotation",
+        "description": "Certification of Lowest Quotation"
+    },
+    {
+        "value": "ppmp_entry",
+        "display_name": "PPMP Entry",
+        "description": "PPMP Entry"
+    },
+    {
+        "value": "price_survey",
+        "display_name": "Price Survey",
+        "description": "Price Survey"
+    },
+    {
+        "value": "budget_estimate",
+        "display_name": "Budget Estimate",
+        "description": "Approved budget allocation"
+    },
+    {
+        "value": "market_study",
+        "display_name": "Market Study",
+        "description": "Market research and price analysis"
+    },
+    {
+        "value": "procurement_initiation_document",
+        "display_name": "Procurement Initiation Document (PDF)",
+        "description": "Single PDF containing all procurement initiation documents (PPMP, APP, PR, Market Study, ABC Documentation)"
+    },
+    {
+        "value": "bidding_document",
+        "display_name": "Bidding Document",
+        "description": "Official bidding documents"
+    },
+    {
+        "value": "scope_of_work",
+        "display_name": "Scope of Work",
+        "description": "Detailed work scope and requirements"
+    },
+    {
+        "value": "bid_evaluation_report",
+        "display_name": "Bid Evaluation Report",
+        "description": "Detailed bid evaluation and analysis"
+    },
+    {
+        "value": "evaluation_summary",
+        "display_name": "Evaluation Summary",
+        "description": "Summary of bid evaluation"
+    },
+    {
+        "value": "abstract",
+        "display_name": "Abstract",
+        "description": "Abstract of bids"
+    },
+    {
+        "value": "twg_certification",
+        "display_name": "TWG Certification",
+        "description": "Technical Working Group certification"
+    },
+    {
+        "value": "notice_of_post_qualification",
+        "display_name": "Notice of Post-Qualification",
+        "description": "Notice of post-qualification results"
+    },
+    {
+        "value": "bac_resolution",
+        "display_name": "BAC Resolution",
+        "description": "Bids and Awards Committee resolution"
+    },
+    {
+        "value": "progress_billing",
+        "display_name": "Progress Billing",
+        "description": "Progress payment documentation"
+    },
+    {
+        "value": "compliance_report",
+        "display_name": "Compliance Report",
+        "description": "Project compliance monitoring report"
+    },
+    {
+        "value": "philgeps_certificate",
+        "display_name": "PhilGEPS Registration Certificate",
+        "description": "PhilGEPS registration proof"
+    },
+    {
+        "value": "mayors_permit",
+        "display_name": "Mayor's / Business Permit",
+        "description": "Municipal business permit"
+    },
+    {
+        "value": "bir_registration",
+        "display_name": "BIR Certificate of Registration",
+        "description": "Bureau of Internal Revenue registration"
+    },
+    {
+        "value": "tax_clearance",
+        "display_name": "Tax Clearance Certificate",
+        "description": "Tax compliance certificate"
+    },
+    {
+        "value": "unknown",
+        "display_name": "Unknown Document",
+        "description": "Unknown or unspecified document type"
+    }
+]

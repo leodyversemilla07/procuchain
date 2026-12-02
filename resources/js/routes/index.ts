@@ -4,6 +4,7 @@ const route = (url: string): Route => ({ url: () => url });
 
 export const about = route('/about');
 export const contact = route('/contact');
+export const dashboard = route('/dashboard');
 export const home = route('/');
 export const login = route('/login');
 export const team = route('/team');

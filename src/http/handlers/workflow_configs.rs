@@ -1,0 +1,149 @@
+use laravel::auth::Authenticated;
+use laravel::inertia::{self, Page, props};
+use laravel::model::create;
+use laravel::prelude::*;
+use laravel::validation::Valid;
+use serde_json::json;
+
+use crate::models::{ProcurementWorkflowConfig, SettingsPolicy, User};
+use crate::services::workflow;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateWorkflow {
+    #[validate(required, min_items(1), distinct)]
+    stages: Vec<String>,
+    #[validate(distinct)]
+    optional_stages: Option<Vec<String>>,
+}
+
+pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    user.authorize(SettingsPolicy::manage_workflow_config, ()).await?;
+    let configs = ProcurementWorkflowConfig::query().get().await?;
+    let workflows: Vec<_> = workflow::defaults()
+        .iter()
+        .map(|default| {
+            let mode = default["mode"].as_str().unwrap_or_default();
+            let config = configs.iter().find(|config| config.procurement_mode == mode);
+            let stages = config.map(|config| workflow::string_values(&config.stages)).unwrap_or_else(|| workflow::stage_values(mode));
+            json!({
+                "mode": mode,
+                "display_name": default["name"],
+                "description": default["description"],
+                "irr_section": default["irr_section"],
+                "is_alternative_mode": default["is_alternative_mode"],
+                "stage_count": stages.len(),
+                "optional_stage_count": config.map(|config| config.optional_stages.as_ref().map(workflow::string_values).unwrap_or_default().len()).unwrap_or_else(|| workflow::default_optional_stage_values(mode).len()),
+                "required_stage_count": stages.len(),
+                "is_customized": config.is_some(),
+                "updated_at": null,
+                "updated_by": null,
+            })
+        })
+        .collect();
+    Ok(inertia::render("admin/workflow-configs", props! { workflows }))
+}
+
+pub async fn preview(Authenticated(user): Authenticated<User>, Params(mode): Params<String>) -> laravel::Result<Page> {
+    user.authorize(SettingsPolicy::manage_workflow_config, ()).await?;
+    if workflow::mode_definition(&mode).is_none() {
+        return Err(laravel::abort(404));
+    }
+    let workflows: Vec<_> = workflow::active_workflows()
+        .await?
+        .into_iter()
+        .filter(|workflow| workflow["mode"] == mode)
+        .collect();
+    Ok(inertia::render("workflow", props! { workflows }))
+}
+
+pub async fn edit(Authenticated(user): Authenticated<User>, Params(mode): Params<String>) -> laravel::Result<Page> {
+    user.authorize(SettingsPolicy::manage_workflow_config, ()).await?;
+    let Some(definition) = workflow::mode_definition(&mode) else {
+        return Err(laravel::abort(404));
+    };
+    let config = ProcurementWorkflowConfig::query()
+        .filter(ProcurementWorkflowConfig::procurement_mode.eq(&mode))
+        .first()
+        .await?;
+    let current_stages = config
+        .as_ref()
+        .map(|row| workflow::string_values(&row.stages))
+        .unwrap_or_else(|| workflow::stage_values(&mode));
+    let current_optional = config
+        .as_ref()
+        .and_then(|row| row.optional_stages.as_ref())
+        .map(workflow::string_values)
+        .unwrap_or_else(|| workflow::default_optional_stage_values(&mode));
+    let mode_data = json!({"value": mode, "display_name": definition["name"], "description": definition["description"], "irr_section": definition["irr_section"]});
+    let all_stages: Vec<_> = definition["stages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|stage| {
+            json!({
+                "value": stage["id"], "display_name": stage["name"], "description": stage["description"],
+                "phase": stage["phase"], "phase_display_name": stage["phase_display_name"]
+            })
+        })
+        .collect();
+    let default_stages = workflow::default_stage_values(&mode);
+    let default_optional_stages = workflow::default_optional_stage_values(&mode);
+    Ok(inertia::render(
+        "admin/workflow-config-edit",
+        props! {
+            mode => mode_data,
+            currentStages => current_stages,
+            currentOptionalStages => current_optional,
+            defaultStages => default_stages,
+            defaultOptionalStages => default_optional_stages,
+            allStages => all_stages,
+        },
+    ))
+}
+
+pub async fn update_config(
+    Authenticated(user): Authenticated<User>,
+    Params(mode): Params<String>,
+    Valid(input): Valid<UpdateWorkflow>,
+) -> laravel::Result<Redirect> {
+    user.authorize(SettingsPolicy::manage_workflow_config, ()).await?;
+    let allowed = workflow::stage_values(&mode);
+    if allowed.is_empty() || input.stages.iter().any(|stage| !allowed.contains(stage)) {
+        laravel::validation::invalid!(stages => "Choose stages from this procurement workflow.");
+    }
+    let optional = input.optional_stages.unwrap_or_default();
+    if optional.iter().any(|stage| !input.stages.contains(stage)) {
+        laravel::validation::invalid!(optional_stages => "Optional stages must also be selected.");
+    }
+    let definition = workflow::mode_definition(&mode).expect("validated workflow mode");
+    ProcurementWorkflowConfig::update_or_create(
+        ProcurementWorkflowConfig::procurement_mode.eq(&mode),
+        create!(ProcurementWorkflowConfig {
+            display_name: definition["name"].as_str().unwrap_or_default(),
+            description: definition["description"].as_str(),
+            stages: json!(input.stages),
+            optional_stages: json!(optional),
+            updated_by: Some(user.id),
+            is_active: true,
+            ..
+        }),
+    )
+    .await?;
+    Ok(redirect!(index))
+}
+
+pub async fn reset(
+    Authenticated(user): Authenticated<User>,
+    Params(mode): Params<String>,
+) -> laravel::Result<Redirect> {
+    user.authorize(SettingsPolicy::manage_workflow_config, ()).await?;
+    if workflow::mode_definition(&mode).is_none() {
+        return Err(laravel::abort(404));
+    }
+    ProcurementWorkflowConfig::query()
+        .filter(ProcurementWorkflowConfig::procurement_mode.eq(mode))
+        .delete()
+        .await?;
+    Ok(redirect!(index))
+}

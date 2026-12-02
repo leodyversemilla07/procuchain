@@ -36,6 +36,24 @@ async fn multichain(config: Section<MultiChainConfig>) -> laravel::Result<MultiC
 }
 
 impl MultiChain {
+    pub async fn publish(&self, stream: &str, key: &str, data: serde_json::Value) -> laravel::Result<String> {
+        self.call("publish", json!([stream, key, data]))
+            .await?
+            .as_str()
+            .map(str::to_owned)
+            .filter(|txid| !txid.is_empty())
+            .ok_or_else(|| laravel::abort(502))
+    }
+
+    pub async fn publish_multi(&self, stream: &str, items: serde_json::Value) -> laravel::Result<String> {
+        self.call("publishmulti", json!([stream, items]))
+            .await?
+            .as_str()
+            .map(str::to_owned)
+            .filter(|txid| !txid.is_empty())
+            .ok_or_else(|| laravel::abort(502))
+    }
+
     pub async fn new_address(&self) -> laravel::Result<String> {
         self.call("getnewaddress", json!([]))
             .await?

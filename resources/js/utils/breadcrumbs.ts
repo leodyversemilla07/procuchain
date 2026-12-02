@@ -1,7 +1,3 @@
-import admin from '@/routes/admin';
-import bacChairman from '@/routes/bac-chairman';
-import bacSecretariat from '@/routes/bac-secretariat';
-import hope from '@/routes/hope';
 import type { BreadcrumbItem } from '@/types';
 import { UserRole } from '@/types';
 
@@ -47,13 +43,13 @@ interface BreadcrumbConfig {
 export const getDashboardBreadcrumb = (role?: string): BreadcrumbItem => {
     switch (role) {
         case UserRole.BAC_SECRETARIAT:
-            return { title: 'BAC Secretariat Dashboard', href: bacSecretariat.dashboard.url() };
+            return { title: 'BAC Secretariat Dashboard', href: '/bac-secretariat/dashboard' };
         case UserRole.BAC_CHAIRMAN:
-            return { title: 'BAC Chairman Dashboard', href: bacChairman.dashboard.url() };
+            return { title: 'BAC Chairman Dashboard', href: '/bac-chairman/dashboard' };
         case UserRole.HOPE:
-            return { title: 'HOPE Dashboard', href: hope.dashboard.url() };
+            return { title: 'HOPE Dashboard', href: '/hope/dashboard' };
         case UserRole.ADMIN:
-            return { title: 'Admin Dashboard', href: admin.dashboard.url() };
+            return { title: 'Admin Dashboard', href: '/admin/dashboard' };
         default:
             return { title: 'Dashboard', href: '/dashboard' };
     }
@@ -65,13 +61,13 @@ export const getDashboardBreadcrumb = (role?: string): BreadcrumbItem => {
 export const getProcurementsListBreadcrumb = (role?: string): BreadcrumbItem => {
     switch (role) {
         case UserRole.BAC_SECRETARIAT:
-            return { title: 'Procurements', href: bacSecretariat.procurements.index.url() };
+            return { title: 'Procurements', href: '/bac-secretariat/procurements-list' };
         case UserRole.BAC_CHAIRMAN:
-            return { title: 'Procurements', href: bacChairman.procurements.index.url() };
+            return { title: 'Procurements', href: '/bac-chairman/procurements-list' };
         case UserRole.HOPE:
-            return { title: 'Procurements', href: hope.procurements.index.url() };
+            return { title: 'Procurements', href: '/hope/procurements-list' };
         case UserRole.ADMIN:
-            return { title: 'Procurements', href: admin.procurements.index.url() };
+            return { title: 'Procurements', href: '/admin/procurements-list' };
         default:
             return { title: 'Procurements', href: '/procurements-list' };
     }
@@ -87,13 +83,13 @@ export const getProcurementDetailBreadcrumb = (role?: string, pr_number?: string
 
     switch (role) {
         case UserRole.BAC_SECRETARIAT:
-            return { title: 'Procurement Details', href: bacSecretariat.procurements.show.url(pr_number) };
+            return { title: 'Procurement Details', href: `/bac-secretariat/procurements-list/${pr_number}` };
         case UserRole.BAC_CHAIRMAN:
-            return { title: 'Procurement Details', href: bacChairman.procurements.show.url(pr_number) };
+            return { title: 'Procurement Details', href: `/bac-chairman/procurements-list/${pr_number}` };
         case UserRole.HOPE:
-            return { title: 'Procurement Details', href: hope.procurements.show.url(pr_number) };
+            return { title: 'Procurement Details', href: `/hope/procurements-list/${pr_number}` };
         case UserRole.ADMIN:
-            return { title: 'Procurement Details', href: admin.procurements.show.url(pr_number) };
+            return { title: 'Procurement Details', href: `/admin/procurements-list/${pr_number}` };
         default:
             return { title: 'Procurement Details', href: `/procurements-list/${pr_number}` };
     }

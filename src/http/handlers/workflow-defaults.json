@@ -1,0 +1,3795 @@
+[
+    {
+        "mode": "competitive_bidding",
+        "name": "Competitive Bidding",
+        "description": "Open to participation by any eligible bidder through publication, pre-bid conference, eligibility screening, bid opening, evaluation, post-qualification, and award (NGPA IRR Sec. 27)",
+        "irr_section": "Section 27",
+        "is_alternative_mode": false,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "pre_procurement_conference",
+                "name": "Pre-Procurement Conference",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Optional conference to discuss procurement requirements with potential bidders",
+                "optional": true,
+                "repeatable": false,
+                "details": [
+                    "Review of procurement documents",
+                    "Validation of technical specifications",
+                    "Budget adequacy assessment",
+                    "Timeline and milestone setting",
+                    "Readiness confirmation by BAC"
+                ],
+                "required_documents": [
+                    "pre_procurement_agenda",
+                    "pre_procurement_attendance",
+                    "pre_procurement_minutes"
+                ],
+                "optional_documents": [
+                    "pre_procurement_presentation",
+                    "pre_procurement_qa_log"
+                ],
+                "documents": [
+                    "Pre-Procurement Conference Agenda",
+                    "Pre-Procurement Conference Attendance Sheet",
+                    "Pre-Procurement Conference Minutes",
+                    "Pre-Procurement Presentation Materials",
+                    "Questions and Clarifications Log"
+                ]
+            },
+            {
+                "id": "bidding_documents",
+                "name": "Bidding Documents",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Preparation and publication of official bidding documents",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Invitation to Bid (ITB)",
+                    "Instructions to Bidders (IB)",
+                    "Bid Data Sheet (BDS)",
+                    "General and Special Conditions of Contract",
+                    "Technical specifications and drawings",
+                    "Bill of Quantities / Schedule of Requirements"
+                ],
+                "required_documents": [
+                    "invitation_to_bid",
+                    "bid_data_sheet",
+                    "instructions_to_bidders",
+                    "general_conditions_contract",
+                    "special_conditions_contract",
+                    "bidding_technical_specifications",
+                    "bidding_forms",
+                    "bac_resolution_bidding_docs",
+                    "philgeps_posting_receipt",
+                    "website_posting_proof"
+                ],
+                "optional_documents": [
+                    "newspaper_advertisement"
+                ],
+                "documents": [
+                    "Invitation to Bid (ITB)",
+                    "Bid Data Sheet (BDS)",
+                    "Instructions to Bidders",
+                    "General Conditions of Contract (GCC)",
+                    "Special Conditions of Contract (SCC)",
+                    "Technical Specifications",
+                    "Bidding Forms and Formats",
+                    "BAC Resolution Approving Bidding Documents",
+                    "PhilGEPS Posting Receipt",
+                    "Website Posting Proof",
+                    "Newspaper Advertisement/Affidavit of Publication"
+                ]
+            },
+            {
+                "id": "pre_bid_conference",
+                "name": "Pre-Bid Conference",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Conference to clarify bidding requirements and answer bidder questions",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Presentation of procurement requirements",
+                    "Response to bidder queries and clarifications",
+                    "Site visit arrangements (if applicable)",
+                    "Recording of all queries and responses",
+                    "Distribution of conference minutes"
+                ],
+                "required_documents": [
+                    "pre_bid_agenda",
+                    "pre_bid_attendance",
+                    "pre_bid_minutes"
+                ],
+                "optional_documents": [
+                    "pre_bid_recording",
+                    "pre_bid_presentation"
+                ],
+                "documents": [
+                    "Pre-Bid Conference Agenda",
+                    "Pre-Bid Conference Attendance Sheet",
+                    "Pre-Bid Conference Minutes",
+                    "Audio/Video Recording",
+                    "PowerPoint Presentation"
+                ]
+            },
+            {
+                "id": "supplemental_bid_bulletin",
+                "name": "Supplemental Bid Bulletin",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Issuance of supplemental bulletins to modify or clarify bidding documents",
+                "optional": true,
+                "repeatable": true,
+                "details": [
+                    "Clarification of ambiguous specifications",
+                    "Correction of errors in bidding documents",
+                    "Response to written bidder queries",
+                    "Extension of bid submission deadline",
+                    "Amendment to terms and conditions"
+                ],
+                "required_documents": [
+                    "supplemental_bid_bulletin",
+                    "bac_resolution_bid_bulletin",
+                    "bid_bulletin_philgeps",
+                    "bid_bulletin_notice"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Supplemental/Bid Bulletin",
+                    "BAC Resolution Approving Bid Bulletin",
+                    "PhilGEPS Posting Receipt (Bulletin)",
+                    "Notice to All Bidders"
+                ]
+            },
+            {
+                "id": "bid_opening",
+                "name": "Bid Opening",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Public opening of submitted bids",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Verification of sealed bid envelopes",
+                    "Checking of bid security",
+                    "Opening of technical and financial proposals",
+                    "Recording of bid amounts",
+                    "Preliminary examination of bids"
+                ],
+                "required_documents": [
+                    "bid_submission_register",
+                    "sealed_bid_proposals",
+                    "abstract_of_bids",
+                    "bid_opening_minutes",
+                    "bid_opening_attendance",
+                    "bidders_eligibility_documents",
+                    "bidders_technical_proposals",
+                    "bidders_financial_proposals",
+                    "bid_security"
+                ],
+                "optional_documents": [
+                    "bid_opening_recording",
+                    "philgeps_platinum_certificate"
+                ],
+                "documents": [
+                    "Bid Submission Register",
+                    "Sealed Bid Envelopes",
+                    "Abstract of Bids",
+                    "Minutes of Bid Opening",
+                    "Bid Opening Attendance Sheet",
+                    "Bidders' Eligibility Documents",
+                    "Bidders' Technical Proposals",
+                    "Bidders' Financial Proposals",
+                    "Bid Security",
+                    "Audio/Video Recording of Bid Opening",
+                    "PhilGEPS Platinum Membership Certificate"
+                ]
+            },
+            {
+                "id": "bid_evaluation",
+                "name": "Bid Evaluation",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Technical and financial evaluation of submitted bids",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Detailed evaluation against specifications",
+                    "Verification of bid computation",
+                    "Assessment of technical compliance",
+                    "Financial capability evaluation",
+                    "Determination of Lowest Calculated Bid (LCB)"
+                ],
+                "required_documents": [
+                    "twg_resolution",
+                    "preliminary_examination_report",
+                    "technical_evaluation_report",
+                    "financial_evaluation_report",
+                    "comparative_bid_analysis",
+                    "evaluation_meeting_minutes",
+                    "bac_resolution_evaluation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution Creating Technical Working Group (TWG)",
+                    "Preliminary Examination Report",
+                    "Detailed Technical Evaluation Report",
+                    "Financial Evaluation Report",
+                    "Comparative Bid Analysis",
+                    "Minutes of BAC Evaluation Meetings",
+                    "BAC Resolution on Bid Evaluation Results"
+                ]
+            },
+            {
+                "id": "post_qualification",
+                "name": "Post-Qualification",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Verification of winning bidder's qualifications and capacity",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Verification of legal requirements",
+                    "Technical capability assessment",
+                    "Financial capability verification",
+                    "Site inspection (if applicable)",
+                    "Reference checking"
+                ],
+                "required_documents": [
+                    "post_qualification_report",
+                    "site_visit_report",
+                    "document_verification_checklist",
+                    "financial_capacity_assessment",
+                    "technical_capacity_assessment",
+                    "bac_resolution_post_qualification"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Post-Qualification Report",
+                    "Site Visit Report",
+                    "Document Verification Checklist",
+                    "Financial Capacity Assessment",
+                    "Technical Capacity Assessment",
+                    "BAC Resolution on Post-Qualification"
+                ]
+            },
+            {
+                "id": "bac_resolution",
+                "name": "BAC Resolution",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Formal resolution by the Bids and Awards Committee",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Declaration of Lowest Calculated Responsive Bid",
+                    "Recommendation for award",
+                    "Documentation of BAC decision",
+                    "Approval by Head of Procuring Entity",
+                    "Filing of motion for reconsideration period"
+                ],
+                "required_documents": [
+                    "bac_resolution",
+                    "bac_resolution_award",
+                    "lcrb_notice",
+                    "bid_evaluation_package",
+                    "transmittal_to_hope",
+                    "award_philgeps_posting"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution",
+                    "BAC Resolution Recommending Award",
+                    "Notice of Lowest Calculated and Responsive Bid (LCRB)",
+                    "Complete Bid Evaluation Documentation Package",
+                    "Transmittal Letter to Head of Procuring Entity (HoPE)",
+                    "PhilGEPS Posting of Award Recommendation"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "hope_approval",
+                    "notice_of_award",
+                    "noa_receipt_certificate",
+                    "noa_publication",
+                    "notice_to_unsuccessful_bidders"
+                ],
+                "optional_documents": [
+                    "legal_officer_certificate"
+                ],
+                "documents": [
+                    "HoPE Approval of BAC Recommendation",
+                    "Notice of Award (NOA)",
+                    "Certificate of Award Receipt by Winning Bidder",
+                    "Publication of Notice of Award",
+                    "Notice to Unsuccessful Bidders",
+                    "Certificate from Municipal Legal Officer"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "performance_bond",
+                    "contract",
+                    "purchase_order",
+                    "contract_caf",
+                    "obligation_request",
+                    "business_documents",
+                    "contract_receipt"
+                ],
+                "optional_documents": [
+                    "performance_securing_declaration",
+                    "job_order",
+                    "contract_sb_resolution",
+                    "insurance_policies",
+                    "contractors_all_risk",
+                    "warranty_security"
+                ],
+                "documents": [
+                    "Performance Security/Bond",
+                    "Contract Agreement",
+                    "Purchase Order (PO)",
+                    "Certificate of Availability of Funds (Contract)",
+                    "Obligation Request/Allotment",
+                    "Contractor's/Supplier's Business Documents",
+                    "Receipt of Contract Documents by Contractor",
+                    "Performance Securing Declaration (PSD)",
+                    "Job Order",
+                    "Sangguniang Bayan Resolution (Contract Approval)",
+                    "Insurance Policies",
+                    "Contractor's All Risk (CAR) Insurance",
+                    "Warranty Security"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed",
+                    "ntp_acknowledgment",
+                    "delivery_schedule",
+                    "personnel_list",
+                    "pre_construction_minutes",
+                    "safety_plan"
+                ],
+                "optional_documents": [
+                    "equipment_list",
+                    "barangay_endorsement",
+                    "construction_permit"
+                ],
+                "documents": [
+                    "Notice to Proceed (NTP)",
+                    "Acknowledgment of NTP Receipt",
+                    "Construction/Delivery Schedule",
+                    "List of Key Personnel",
+                    "Pre-Construction Meeting Minutes",
+                    "Health and Safety Plan",
+                    "Equipment List",
+                    "Barangay Endorsement/Clearance",
+                    "Building/Construction Permit"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "progress_reports",
+                    "monitoring_reports",
+                    "site_inspection_reports",
+                    "inspection_acceptance_report",
+                    "payment_requests",
+                    "disbursement_vouchers"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Progress Reports",
+                    "Monitoring Reports",
+                    "Site Inspection Reports",
+                    "Inspection and Acceptance Report (IAR)",
+                    "Payment Requests/Progress Billings",
+                    "Disbursement Vouchers"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "certificate_final_acceptance",
+                    "final_inspection_report",
+                    "final_iar",
+                    "final_progress_report",
+                    "final_payment_request",
+                    "final_billing_statement",
+                    "clearance_waiver",
+                    "final_disbursement_voucher",
+                    "turnover_documents",
+                    "project_completion_report",
+                    "updated_inventory_records",
+                    "procurement_documentation_package",
+                    "performance_evaluation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Certificate of Completion",
+                    "Certificate of Final Acceptance",
+                    "Final Inspection Report",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Progress Report",
+                    "Final Payment Request",
+                    "Final Billing Statement",
+                    "Clearance/Waiver",
+                    "Final Disbursement Voucher",
+                    "Turnover Documents",
+                    "Project Completion Report",
+                    "Updated Inventory Records",
+                    "Procurement Process Documentation Package",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [
+                    "post_implementation_review",
+                    "coa_audit_documentation",
+                    "warranty_claim_records",
+                    "asset_management_records"
+                ],
+                "documents": [
+                    "Post-Implementation Review Report",
+                    "COA Audit Documentation",
+                    "Warranty Claim Records",
+                    "Updated Asset Management Records"
+                ]
+            }
+        ]
+    },
+    {
+        "mode": "limited_source_bidding",
+        "name": "Limited Source Bidding",
+        "description": "Direct invitation to pre-selected suppliers with known experience and proven capability for highly specialized goods or services (NGPA IRR Sec. 28)",
+        "irr_section": "Section 28",
+        "is_alternative_mode": false,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "pre_procurement_conference",
+                "name": "Pre-Procurement Conference",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Optional conference to discuss procurement requirements with potential bidders",
+                "optional": true,
+                "repeatable": false,
+                "details": [
+                    "Review of procurement documents",
+                    "Validation of technical specifications",
+                    "Budget adequacy assessment",
+                    "Timeline and milestone setting",
+                    "Readiness confirmation by BAC"
+                ],
+                "required_documents": [
+                    "pre_procurement_agenda",
+                    "pre_procurement_attendance",
+                    "pre_procurement_minutes"
+                ],
+                "optional_documents": [
+                    "pre_procurement_presentation",
+                    "pre_procurement_qa_log"
+                ],
+                "documents": [
+                    "Pre-Procurement Conference Agenda",
+                    "Pre-Procurement Conference Attendance Sheet",
+                    "Pre-Procurement Conference Minutes",
+                    "Pre-Procurement Presentation Materials",
+                    "Questions and Clarifications Log"
+                ]
+            },
+            {
+                "id": "bidding_documents",
+                "name": "Bidding Documents",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Preparation and publication of official bidding documents",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Invitation to Bid (ITB)",
+                    "Instructions to Bidders (IB)",
+                    "Bid Data Sheet (BDS)",
+                    "General and Special Conditions of Contract",
+                    "Technical specifications and drawings",
+                    "Bill of Quantities / Schedule of Requirements"
+                ],
+                "required_documents": [
+                    "invitation_to_bid",
+                    "bid_data_sheet",
+                    "instructions_to_bidders",
+                    "general_conditions_contract",
+                    "special_conditions_contract",
+                    "bidding_technical_specifications",
+                    "bidding_forms",
+                    "bac_resolution_bidding_docs",
+                    "philgeps_posting_receipt",
+                    "website_posting_proof"
+                ],
+                "optional_documents": [
+                    "newspaper_advertisement"
+                ],
+                "documents": [
+                    "Invitation to Bid (ITB)",
+                    "Bid Data Sheet (BDS)",
+                    "Instructions to Bidders",
+                    "General Conditions of Contract (GCC)",
+                    "Special Conditions of Contract (SCC)",
+                    "Technical Specifications",
+                    "Bidding Forms and Formats",
+                    "BAC Resolution Approving Bidding Documents",
+                    "PhilGEPS Posting Receipt",
+                    "Website Posting Proof",
+                    "Newspaper Advertisement/Affidavit of Publication"
+                ]
+            },
+            {
+                "id": "pre_bid_conference",
+                "name": "Pre-Bid Conference",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Conference to clarify bidding requirements and answer bidder questions",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Presentation of procurement requirements",
+                    "Response to bidder queries and clarifications",
+                    "Site visit arrangements (if applicable)",
+                    "Recording of all queries and responses",
+                    "Distribution of conference minutes"
+                ],
+                "required_documents": [
+                    "pre_bid_agenda",
+                    "pre_bid_attendance",
+                    "pre_bid_minutes"
+                ],
+                "optional_documents": [
+                    "pre_bid_recording",
+                    "pre_bid_presentation"
+                ],
+                "documents": [
+                    "Pre-Bid Conference Agenda",
+                    "Pre-Bid Conference Attendance Sheet",
+                    "Pre-Bid Conference Minutes",
+                    "Audio/Video Recording",
+                    "PowerPoint Presentation"
+                ]
+            },
+            {
+                "id": "supplemental_bid_bulletin",
+                "name": "Supplemental Bid Bulletin",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Issuance of supplemental bulletins to modify or clarify bidding documents",
+                "optional": true,
+                "repeatable": true,
+                "details": [
+                    "Clarification of ambiguous specifications",
+                    "Correction of errors in bidding documents",
+                    "Response to written bidder queries",
+                    "Extension of bid submission deadline",
+                    "Amendment to terms and conditions"
+                ],
+                "required_documents": [
+                    "supplemental_bid_bulletin",
+                    "bac_resolution_bid_bulletin",
+                    "bid_bulletin_philgeps",
+                    "bid_bulletin_notice"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Supplemental/Bid Bulletin",
+                    "BAC Resolution Approving Bid Bulletin",
+                    "PhilGEPS Posting Receipt (Bulletin)",
+                    "Notice to All Bidders"
+                ]
+            },
+            {
+                "id": "bid_opening",
+                "name": "Bid Opening",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Public opening of submitted bids",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Verification of sealed bid envelopes",
+                    "Checking of bid security",
+                    "Opening of technical and financial proposals",
+                    "Recording of bid amounts",
+                    "Preliminary examination of bids"
+                ],
+                "required_documents": [
+                    "bid_submission_register",
+                    "sealed_bid_proposals",
+                    "abstract_of_bids",
+                    "bid_opening_minutes",
+                    "bid_opening_attendance",
+                    "bidders_eligibility_documents",
+                    "bidders_technical_proposals",
+                    "bidders_financial_proposals",
+                    "bid_security"
+                ],
+                "optional_documents": [
+                    "bid_opening_recording",
+                    "philgeps_platinum_certificate"
+                ],
+                "documents": [
+                    "Bid Submission Register",
+                    "Sealed Bid Envelopes",
+                    "Abstract of Bids",
+                    "Minutes of Bid Opening",
+                    "Bid Opening Attendance Sheet",
+                    "Bidders' Eligibility Documents",
+                    "Bidders' Technical Proposals",
+                    "Bidders' Financial Proposals",
+                    "Bid Security",
+                    "Audio/Video Recording of Bid Opening",
+                    "PhilGEPS Platinum Membership Certificate"
+                ]
+            },
+            {
+                "id": "bid_evaluation",
+                "name": "Bid Evaluation",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Technical and financial evaluation of submitted bids",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Detailed evaluation against specifications",
+                    "Verification of bid computation",
+                    "Assessment of technical compliance",
+                    "Financial capability evaluation",
+                    "Determination of Lowest Calculated Bid (LCB)"
+                ],
+                "required_documents": [
+                    "twg_resolution",
+                    "preliminary_examination_report",
+                    "technical_evaluation_report",
+                    "financial_evaluation_report",
+                    "comparative_bid_analysis",
+                    "evaluation_meeting_minutes",
+                    "bac_resolution_evaluation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution Creating Technical Working Group (TWG)",
+                    "Preliminary Examination Report",
+                    "Detailed Technical Evaluation Report",
+                    "Financial Evaluation Report",
+                    "Comparative Bid Analysis",
+                    "Minutes of BAC Evaluation Meetings",
+                    "BAC Resolution on Bid Evaluation Results"
+                ]
+            },
+            {
+                "id": "post_qualification",
+                "name": "Post-Qualification",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Verification of winning bidder's qualifications and capacity",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Verification of legal requirements",
+                    "Technical capability assessment",
+                    "Financial capability verification",
+                    "Site inspection (if applicable)",
+                    "Reference checking"
+                ],
+                "required_documents": [
+                    "post_qualification_report",
+                    "site_visit_report",
+                    "document_verification_checklist",
+                    "financial_capacity_assessment",
+                    "technical_capacity_assessment",
+                    "bac_resolution_post_qualification"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Post-Qualification Report",
+                    "Site Visit Report",
+                    "Document Verification Checklist",
+                    "Financial Capacity Assessment",
+                    "Technical Capacity Assessment",
+                    "BAC Resolution on Post-Qualification"
+                ]
+            },
+            {
+                "id": "bac_resolution",
+                "name": "BAC Resolution",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Formal resolution by the Bids and Awards Committee",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Declaration of Lowest Calculated Responsive Bid",
+                    "Recommendation for award",
+                    "Documentation of BAC decision",
+                    "Approval by Head of Procuring Entity",
+                    "Filing of motion for reconsideration period"
+                ],
+                "required_documents": [
+                    "bac_resolution",
+                    "bac_resolution_award",
+                    "lcrb_notice",
+                    "bid_evaluation_package",
+                    "transmittal_to_hope",
+                    "award_philgeps_posting"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution",
+                    "BAC Resolution Recommending Award",
+                    "Notice of Lowest Calculated and Responsive Bid (LCRB)",
+                    "Complete Bid Evaluation Documentation Package",
+                    "Transmittal Letter to Head of Procuring Entity (HoPE)",
+                    "PhilGEPS Posting of Award Recommendation"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "hope_approval",
+                    "notice_of_award",
+                    "noa_receipt_certificate",
+                    "noa_publication",
+                    "notice_to_unsuccessful_bidders"
+                ],
+                "optional_documents": [
+                    "legal_officer_certificate"
+                ],
+                "documents": [
+                    "HoPE Approval of BAC Recommendation",
+                    "Notice of Award (NOA)",
+                    "Certificate of Award Receipt by Winning Bidder",
+                    "Publication of Notice of Award",
+                    "Notice to Unsuccessful Bidders",
+                    "Certificate from Municipal Legal Officer"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "performance_bond",
+                    "contract",
+                    "purchase_order",
+                    "contract_caf",
+                    "obligation_request",
+                    "business_documents",
+                    "contract_receipt"
+                ],
+                "optional_documents": [
+                    "performance_securing_declaration",
+                    "job_order",
+                    "contract_sb_resolution",
+                    "insurance_policies",
+                    "contractors_all_risk",
+                    "warranty_security"
+                ],
+                "documents": [
+                    "Performance Security/Bond",
+                    "Contract Agreement",
+                    "Purchase Order (PO)",
+                    "Certificate of Availability of Funds (Contract)",
+                    "Obligation Request/Allotment",
+                    "Contractor's/Supplier's Business Documents",
+                    "Receipt of Contract Documents by Contractor",
+                    "Performance Securing Declaration (PSD)",
+                    "Job Order",
+                    "Sangguniang Bayan Resolution (Contract Approval)",
+                    "Insurance Policies",
+                    "Contractor's All Risk (CAR) Insurance",
+                    "Warranty Security"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed",
+                    "ntp_acknowledgment",
+                    "delivery_schedule",
+                    "personnel_list",
+                    "pre_construction_minutes",
+                    "safety_plan"
+                ],
+                "optional_documents": [
+                    "equipment_list",
+                    "barangay_endorsement",
+                    "construction_permit"
+                ],
+                "documents": [
+                    "Notice to Proceed (NTP)",
+                    "Acknowledgment of NTP Receipt",
+                    "Construction/Delivery Schedule",
+                    "List of Key Personnel",
+                    "Pre-Construction Meeting Minutes",
+                    "Health and Safety Plan",
+                    "Equipment List",
+                    "Barangay Endorsement/Clearance",
+                    "Building/Construction Permit"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "progress_reports",
+                    "monitoring_reports",
+                    "site_inspection_reports",
+                    "inspection_acceptance_report",
+                    "payment_requests",
+                    "disbursement_vouchers"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Progress Reports",
+                    "Monitoring Reports",
+                    "Site Inspection Reports",
+                    "Inspection and Acceptance Report (IAR)",
+                    "Payment Requests/Progress Billings",
+                    "Disbursement Vouchers"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "certificate_final_acceptance",
+                    "final_inspection_report",
+                    "final_iar",
+                    "final_progress_report",
+                    "final_payment_request",
+                    "final_billing_statement",
+                    "clearance_waiver",
+                    "final_disbursement_voucher",
+                    "turnover_documents",
+                    "project_completion_report",
+                    "updated_inventory_records",
+                    "procurement_documentation_package",
+                    "performance_evaluation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Certificate of Completion",
+                    "Certificate of Final Acceptance",
+                    "Final Inspection Report",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Progress Report",
+                    "Final Payment Request",
+                    "Final Billing Statement",
+                    "Clearance/Waiver",
+                    "Final Disbursement Voucher",
+                    "Turnover Documents",
+                    "Project Completion Report",
+                    "Updated Inventory Records",
+                    "Procurement Process Documentation Package",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [
+                    "post_implementation_review",
+                    "coa_audit_documentation",
+                    "warranty_claim_records",
+                    "asset_management_records"
+                ],
+                "documents": [
+                    "Post-Implementation Review Report",
+                    "COA Audit Documentation",
+                    "Warranty Claim Records",
+                    "Updated Asset Management Records"
+                ]
+            }
+        ]
+    },
+    {
+        "mode": "competitive_dialogue",
+        "name": "Competitive Dialogue",
+        "description": "Two-stage process where Procuring Entity invites dialogue to propose solutions for complex or innovative procurement needs (NGPA IRR Sec. 29)",
+        "irr_section": "Section 29",
+        "is_alternative_mode": false,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "pre_procurement_conference",
+                "name": "Pre-Procurement Conference",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Optional conference to discuss procurement requirements with potential bidders",
+                "optional": true,
+                "repeatable": false,
+                "details": [
+                    "Review of procurement documents",
+                    "Validation of technical specifications",
+                    "Budget adequacy assessment",
+                    "Timeline and milestone setting",
+                    "Readiness confirmation by BAC"
+                ],
+                "required_documents": [
+                    "pre_procurement_agenda",
+                    "pre_procurement_attendance",
+                    "pre_procurement_minutes"
+                ],
+                "optional_documents": [
+                    "pre_procurement_presentation",
+                    "pre_procurement_qa_log"
+                ],
+                "documents": [
+                    "Pre-Procurement Conference Agenda",
+                    "Pre-Procurement Conference Attendance Sheet",
+                    "Pre-Procurement Conference Minutes",
+                    "Pre-Procurement Presentation Materials",
+                    "Questions and Clarifications Log"
+                ]
+            },
+            {
+                "id": "bidding_documents",
+                "name": "Bidding Documents",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Preparation and publication of official bidding documents",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Invitation to Bid (ITB)",
+                    "Instructions to Bidders (IB)",
+                    "Bid Data Sheet (BDS)",
+                    "General and Special Conditions of Contract",
+                    "Technical specifications and drawings",
+                    "Bill of Quantities / Schedule of Requirements"
+                ],
+                "required_documents": [
+                    "invitation_to_bid",
+                    "bid_data_sheet",
+                    "instructions_to_bidders",
+                    "general_conditions_contract",
+                    "special_conditions_contract",
+                    "bidding_technical_specifications",
+                    "bidding_forms",
+                    "bac_resolution_bidding_docs",
+                    "philgeps_posting_receipt",
+                    "website_posting_proof"
+                ],
+                "optional_documents": [
+                    "newspaper_advertisement"
+                ],
+                "documents": [
+                    "Invitation to Bid (ITB)",
+                    "Bid Data Sheet (BDS)",
+                    "Instructions to Bidders",
+                    "General Conditions of Contract (GCC)",
+                    "Special Conditions of Contract (SCC)",
+                    "Technical Specifications",
+                    "Bidding Forms and Formats",
+                    "BAC Resolution Approving Bidding Documents",
+                    "PhilGEPS Posting Receipt",
+                    "Website Posting Proof",
+                    "Newspaper Advertisement/Affidavit of Publication"
+                ]
+            },
+            {
+                "id": "pre_bid_conference",
+                "name": "Pre-Bid Conference",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Conference to clarify bidding requirements and answer bidder questions",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Presentation of procurement requirements",
+                    "Response to bidder queries and clarifications",
+                    "Site visit arrangements (if applicable)",
+                    "Recording of all queries and responses",
+                    "Distribution of conference minutes"
+                ],
+                "required_documents": [
+                    "pre_bid_agenda",
+                    "pre_bid_attendance",
+                    "pre_bid_minutes",
+                    "pre_bid_minutes"
+                ],
+                "optional_documents": [
+                    "pre_bid_recording",
+                    "pre_bid_presentation"
+                ],
+                "documents": [
+                    "Pre-Bid Conference Agenda",
+                    "Pre-Bid Conference Attendance Sheet",
+                    "Pre-Bid Conference Minutes",
+                    "Pre-Bid Conference Minutes",
+                    "Audio/Video Recording",
+                    "PowerPoint Presentation"
+                ]
+            },
+            {
+                "id": "supplemental_bid_bulletin",
+                "name": "Supplemental Bid Bulletin",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Issuance of supplemental bulletins to modify or clarify bidding documents",
+                "optional": true,
+                "repeatable": true,
+                "details": [
+                    "Clarification of ambiguous specifications",
+                    "Correction of errors in bidding documents",
+                    "Response to written bidder queries",
+                    "Extension of bid submission deadline",
+                    "Amendment to terms and conditions"
+                ],
+                "required_documents": [
+                    "supplemental_bid_bulletin",
+                    "bac_resolution_bid_bulletin",
+                    "bid_bulletin_philgeps",
+                    "bid_bulletin_notice"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Supplemental/Bid Bulletin",
+                    "BAC Resolution Approving Bid Bulletin",
+                    "PhilGEPS Posting Receipt (Bulletin)",
+                    "Notice to All Bidders"
+                ]
+            },
+            {
+                "id": "bid_opening",
+                "name": "Bid Opening",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Public opening of submitted bids",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Verification of sealed bid envelopes",
+                    "Checking of bid security",
+                    "Opening of technical and financial proposals",
+                    "Recording of bid amounts",
+                    "Preliminary examination of bids"
+                ],
+                "required_documents": [
+                    "bid_submission_register",
+                    "sealed_bid_proposals",
+                    "abstract_of_bids",
+                    "bid_opening_minutes",
+                    "bid_opening_attendance",
+                    "bidders_eligibility_documents",
+                    "bidders_technical_proposals",
+                    "bidders_financial_proposals",
+                    "bid_security"
+                ],
+                "optional_documents": [
+                    "bid_opening_recording",
+                    "philgeps_platinum_certificate"
+                ],
+                "documents": [
+                    "Bid Submission Register",
+                    "Sealed Bid Envelopes",
+                    "Abstract of Bids",
+                    "Minutes of Bid Opening",
+                    "Bid Opening Attendance Sheet",
+                    "Bidders' Eligibility Documents",
+                    "Bidders' Technical Proposals",
+                    "Bidders' Financial Proposals",
+                    "Bid Security",
+                    "Audio/Video Recording of Bid Opening",
+                    "PhilGEPS Platinum Membership Certificate"
+                ]
+            },
+            {
+                "id": "bid_evaluation",
+                "name": "Bid Evaluation",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Technical and financial evaluation of submitted bids",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Detailed evaluation against specifications",
+                    "Verification of bid computation",
+                    "Assessment of technical compliance",
+                    "Financial capability evaluation",
+                    "Determination of Lowest Calculated Bid (LCB)"
+                ],
+                "required_documents": [
+                    "twg_resolution",
+                    "preliminary_examination_report",
+                    "technical_evaluation_report",
+                    "financial_evaluation_report",
+                    "comparative_bid_analysis",
+                    "evaluation_meeting_minutes",
+                    "bac_resolution_evaluation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution Creating Technical Working Group (TWG)",
+                    "Preliminary Examination Report",
+                    "Detailed Technical Evaluation Report",
+                    "Financial Evaluation Report",
+                    "Comparative Bid Analysis",
+                    "Minutes of BAC Evaluation Meetings",
+                    "BAC Resolution on Bid Evaluation Results"
+                ]
+            },
+            {
+                "id": "post_qualification",
+                "name": "Post-Qualification",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Verification of winning bidder's qualifications and capacity",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Verification of legal requirements",
+                    "Technical capability assessment",
+                    "Financial capability verification",
+                    "Site inspection (if applicable)",
+                    "Reference checking"
+                ],
+                "required_documents": [
+                    "post_qualification_report",
+                    "site_visit_report",
+                    "document_verification_checklist",
+                    "financial_capacity_assessment",
+                    "technical_capacity_assessment",
+                    "bac_resolution_post_qualification"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Post-Qualification Report",
+                    "Site Visit Report",
+                    "Document Verification Checklist",
+                    "Financial Capacity Assessment",
+                    "Technical Capacity Assessment",
+                    "BAC Resolution on Post-Qualification"
+                ]
+            },
+            {
+                "id": "bac_resolution",
+                "name": "BAC Resolution",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Formal resolution by the Bids and Awards Committee",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Declaration of Lowest Calculated Responsive Bid",
+                    "Recommendation for award",
+                    "Documentation of BAC decision",
+                    "Approval by Head of Procuring Entity",
+                    "Filing of motion for reconsideration period"
+                ],
+                "required_documents": [
+                    "bac_resolution",
+                    "bac_resolution_award",
+                    "lcrb_notice",
+                    "bid_evaluation_package",
+                    "transmittal_to_hope",
+                    "award_philgeps_posting"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution",
+                    "BAC Resolution Recommending Award",
+                    "Notice of Lowest Calculated and Responsive Bid (LCRB)",
+                    "Complete Bid Evaluation Documentation Package",
+                    "Transmittal Letter to Head of Procuring Entity (HoPE)",
+                    "PhilGEPS Posting of Award Recommendation"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "hope_approval",
+                    "notice_of_award",
+                    "noa_receipt_certificate",
+                    "noa_publication",
+                    "notice_to_unsuccessful_bidders"
+                ],
+                "optional_documents": [
+                    "legal_officer_certificate"
+                ],
+                "documents": [
+                    "HoPE Approval of BAC Recommendation",
+                    "Notice of Award (NOA)",
+                    "Certificate of Award Receipt by Winning Bidder",
+                    "Publication of Notice of Award",
+                    "Notice to Unsuccessful Bidders",
+                    "Certificate from Municipal Legal Officer"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "performance_bond",
+                    "contract",
+                    "purchase_order",
+                    "contract_caf",
+                    "obligation_request",
+                    "business_documents",
+                    "contract_receipt"
+                ],
+                "optional_documents": [
+                    "performance_securing_declaration",
+                    "job_order",
+                    "contract_sb_resolution",
+                    "insurance_policies",
+                    "contractors_all_risk",
+                    "warranty_security"
+                ],
+                "documents": [
+                    "Performance Security/Bond",
+                    "Contract Agreement",
+                    "Purchase Order (PO)",
+                    "Certificate of Availability of Funds (Contract)",
+                    "Obligation Request/Allotment",
+                    "Contractor's/Supplier's Business Documents",
+                    "Receipt of Contract Documents by Contractor",
+                    "Performance Securing Declaration (PSD)",
+                    "Job Order",
+                    "Sangguniang Bayan Resolution (Contract Approval)",
+                    "Insurance Policies",
+                    "Contractor's All Risk (CAR) Insurance",
+                    "Warranty Security"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed",
+                    "ntp_acknowledgment",
+                    "delivery_schedule",
+                    "personnel_list",
+                    "pre_construction_minutes",
+                    "safety_plan"
+                ],
+                "optional_documents": [
+                    "equipment_list",
+                    "barangay_endorsement",
+                    "construction_permit"
+                ],
+                "documents": [
+                    "Notice to Proceed (NTP)",
+                    "Acknowledgment of NTP Receipt",
+                    "Construction/Delivery Schedule",
+                    "List of Key Personnel",
+                    "Pre-Construction Meeting Minutes",
+                    "Health and Safety Plan",
+                    "Equipment List",
+                    "Barangay Endorsement/Clearance",
+                    "Building/Construction Permit"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "progress_reports",
+                    "monitoring_reports",
+                    "site_inspection_reports",
+                    "inspection_acceptance_report",
+                    "payment_requests",
+                    "disbursement_vouchers"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Progress Reports",
+                    "Monitoring Reports",
+                    "Site Inspection Reports",
+                    "Inspection and Acceptance Report (IAR)",
+                    "Payment Requests/Progress Billings",
+                    "Disbursement Vouchers"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "certificate_final_acceptance",
+                    "final_inspection_report",
+                    "final_iar",
+                    "final_progress_report",
+                    "final_payment_request",
+                    "final_billing_statement",
+                    "clearance_waiver",
+                    "final_disbursement_voucher",
+                    "turnover_documents",
+                    "project_completion_report",
+                    "updated_inventory_records",
+                    "procurement_documentation_package",
+                    "performance_evaluation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Certificate of Completion",
+                    "Certificate of Final Acceptance",
+                    "Final Inspection Report",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Progress Report",
+                    "Final Payment Request",
+                    "Final Billing Statement",
+                    "Clearance/Waiver",
+                    "Final Disbursement Voucher",
+                    "Turnover Documents",
+                    "Project Completion Report",
+                    "Updated Inventory Records",
+                    "Procurement Process Documentation Package",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [
+                    "post_implementation_review",
+                    "coa_audit_documentation",
+                    "warranty_claim_records",
+                    "asset_management_records"
+                ],
+                "documents": [
+                    "Post-Implementation Review Report",
+                    "COA Audit Documentation",
+                    "Warranty Claim Records",
+                    "Updated Asset Management Records"
+                ]
+            }
+        ]
+    },
+    {
+        "mode": "unsolicited_offer_with_bid_matching",
+        "name": "Unsolicited Offer with Bid Matching",
+        "description": "Consideration of unsolicited offers on negotiated basis with bid matching from other bidders (NGPA IRR Sec. 30)",
+        "irr_section": "Section 30",
+        "is_alternative_mode": false,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "pre_procurement_conference",
+                "name": "Pre-Procurement Conference",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Optional conference to discuss procurement requirements with potential bidders",
+                "optional": true,
+                "repeatable": false,
+                "details": [
+                    "Review of procurement documents",
+                    "Validation of technical specifications",
+                    "Budget adequacy assessment",
+                    "Timeline and milestone setting",
+                    "Readiness confirmation by BAC"
+                ],
+                "required_documents": [
+                    "pre_procurement_agenda",
+                    "pre_procurement_attendance",
+                    "pre_procurement_minutes"
+                ],
+                "optional_documents": [
+                    "pre_procurement_presentation",
+                    "pre_procurement_qa_log"
+                ],
+                "documents": [
+                    "Pre-Procurement Conference Agenda",
+                    "Pre-Procurement Conference Attendance Sheet",
+                    "Pre-Procurement Conference Minutes",
+                    "Pre-Procurement Presentation Materials",
+                    "Questions and Clarifications Log"
+                ]
+            },
+            {
+                "id": "bidding_documents",
+                "name": "Bidding Documents",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Preparation and publication of official bidding documents",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Invitation to Bid (ITB)",
+                    "Instructions to Bidders (IB)",
+                    "Bid Data Sheet (BDS)",
+                    "General and Special Conditions of Contract",
+                    "Technical specifications and drawings",
+                    "Bill of Quantities / Schedule of Requirements"
+                ],
+                "required_documents": [
+                    "invitation_to_bid",
+                    "bid_data_sheet",
+                    "instructions_to_bidders",
+                    "general_conditions_contract",
+                    "special_conditions_contract",
+                    "bidding_technical_specifications",
+                    "bidding_forms",
+                    "bac_resolution_bidding_docs",
+                    "philgeps_posting_receipt",
+                    "website_posting_proof"
+                ],
+                "optional_documents": [
+                    "newspaper_advertisement"
+                ],
+                "documents": [
+                    "Invitation to Bid (ITB)",
+                    "Bid Data Sheet (BDS)",
+                    "Instructions to Bidders",
+                    "General Conditions of Contract (GCC)",
+                    "Special Conditions of Contract (SCC)",
+                    "Technical Specifications",
+                    "Bidding Forms and Formats",
+                    "BAC Resolution Approving Bidding Documents",
+                    "PhilGEPS Posting Receipt",
+                    "Website Posting Proof",
+                    "Newspaper Advertisement/Affidavit of Publication"
+                ]
+            },
+            {
+                "id": "bid_opening",
+                "name": "Bid Opening",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Public opening of submitted bids",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Verification of sealed bid envelopes",
+                    "Checking of bid security",
+                    "Opening of technical and financial proposals",
+                    "Recording of bid amounts",
+                    "Preliminary examination of bids"
+                ],
+                "required_documents": [
+                    "bid_submission_register",
+                    "sealed_bid_proposals",
+                    "abstract_of_bids",
+                    "bid_opening_minutes",
+                    "bid_opening_attendance",
+                    "bidders_eligibility_documents",
+                    "bidders_technical_proposals",
+                    "bidders_financial_proposals",
+                    "bid_security"
+                ],
+                "optional_documents": [
+                    "bid_opening_recording",
+                    "philgeps_platinum_certificate"
+                ],
+                "documents": [
+                    "Bid Submission Register",
+                    "Sealed Bid Envelopes",
+                    "Abstract of Bids",
+                    "Minutes of Bid Opening",
+                    "Bid Opening Attendance Sheet",
+                    "Bidders' Eligibility Documents",
+                    "Bidders' Technical Proposals",
+                    "Bidders' Financial Proposals",
+                    "Bid Security",
+                    "Audio/Video Recording of Bid Opening",
+                    "PhilGEPS Platinum Membership Certificate"
+                ]
+            },
+            {
+                "id": "bid_evaluation",
+                "name": "Bid Evaluation",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Technical and financial evaluation of submitted bids",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Detailed evaluation against specifications",
+                    "Verification of bid computation",
+                    "Assessment of technical compliance",
+                    "Financial capability evaluation",
+                    "Determination of Lowest Calculated Bid (LCB)"
+                ],
+                "required_documents": [
+                    "twg_resolution",
+                    "preliminary_examination_report",
+                    "technical_evaluation_report",
+                    "financial_evaluation_report",
+                    "comparative_bid_analysis",
+                    "evaluation_meeting_minutes",
+                    "bac_resolution_evaluation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution Creating Technical Working Group (TWG)",
+                    "Preliminary Examination Report",
+                    "Detailed Technical Evaluation Report",
+                    "Financial Evaluation Report",
+                    "Comparative Bid Analysis",
+                    "Minutes of BAC Evaluation Meetings",
+                    "BAC Resolution on Bid Evaluation Results"
+                ]
+            },
+            {
+                "id": "post_qualification",
+                "name": "Post-Qualification",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Verification of winning bidder's qualifications and capacity",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Verification of legal requirements",
+                    "Technical capability assessment",
+                    "Financial capability verification",
+                    "Site inspection (if applicable)",
+                    "Reference checking"
+                ],
+                "required_documents": [
+                    "post_qualification_report",
+                    "site_visit_report",
+                    "document_verification_checklist",
+                    "financial_capacity_assessment",
+                    "technical_capacity_assessment",
+                    "bac_resolution_post_qualification"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Post-Qualification Report",
+                    "Site Visit Report",
+                    "Document Verification Checklist",
+                    "Financial Capacity Assessment",
+                    "Technical Capacity Assessment",
+                    "BAC Resolution on Post-Qualification"
+                ]
+            },
+            {
+                "id": "bac_resolution",
+                "name": "BAC Resolution",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Formal resolution by the Bids and Awards Committee",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Declaration of Lowest Calculated Responsive Bid",
+                    "Recommendation for award",
+                    "Documentation of BAC decision",
+                    "Approval by Head of Procuring Entity",
+                    "Filing of motion for reconsideration period"
+                ],
+                "required_documents": [
+                    "bac_resolution"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "hope_approval",
+                    "notice_of_award",
+                    "noa_receipt_certificate",
+                    "noa_publication",
+                    "notice_to_unsuccessful_bidders"
+                ],
+                "optional_documents": [
+                    "legal_officer_certificate"
+                ],
+                "documents": [
+                    "HoPE Approval of BAC Recommendation",
+                    "Notice of Award (NOA)",
+                    "Certificate of Award Receipt by Winning Bidder",
+                    "Publication of Notice of Award",
+                    "Notice to Unsuccessful Bidders",
+                    "Certificate from Municipal Legal Officer"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "performance_bond",
+                    "contract",
+                    "purchase_order",
+                    "contract_caf",
+                    "obligation_request",
+                    "business_documents",
+                    "contract_receipt"
+                ],
+                "optional_documents": [
+                    "performance_securing_declaration",
+                    "job_order",
+                    "contract_sb_resolution",
+                    "insurance_policies",
+                    "contractors_all_risk",
+                    "warranty_security"
+                ],
+                "documents": [
+                    "Performance Security/Bond",
+                    "Contract Agreement",
+                    "Purchase Order (PO)",
+                    "Certificate of Availability of Funds (Contract)",
+                    "Obligation Request/Allotment",
+                    "Contractor's/Supplier's Business Documents",
+                    "Receipt of Contract Documents by Contractor",
+                    "Performance Securing Declaration (PSD)",
+                    "Job Order",
+                    "Sangguniang Bayan Resolution (Contract Approval)",
+                    "Insurance Policies",
+                    "Contractor's All Risk (CAR) Insurance",
+                    "Warranty Security"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed",
+                    "ntp_acknowledgment",
+                    "delivery_schedule",
+                    "personnel_list",
+                    "pre_construction_minutes",
+                    "safety_plan"
+                ],
+                "optional_documents": [
+                    "equipment_list",
+                    "barangay_endorsement",
+                    "construction_permit"
+                ],
+                "documents": [
+                    "Notice to Proceed (NTP)",
+                    "Acknowledgment of NTP Receipt",
+                    "Construction/Delivery Schedule",
+                    "List of Key Personnel",
+                    "Pre-Construction Meeting Minutes",
+                    "Health and Safety Plan",
+                    "Equipment List",
+                    "Barangay Endorsement/Clearance",
+                    "Building/Construction Permit"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "progress_reports",
+                    "monitoring_reports",
+                    "site_inspection_reports",
+                    "inspection_acceptance_report",
+                    "payment_requests",
+                    "disbursement_vouchers"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Progress Reports",
+                    "Monitoring Reports",
+                    "Site Inspection Reports",
+                    "Inspection and Acceptance Report (IAR)",
+                    "Payment Requests/Progress Billings",
+                    "Disbursement Vouchers"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "certificate_final_acceptance",
+                    "final_inspection_report",
+                    "final_iar",
+                    "final_progress_report",
+                    "final_payment_request",
+                    "final_billing_statement",
+                    "clearance_waiver",
+                    "final_disbursement_voucher",
+                    "turnover_documents",
+                    "project_completion_report",
+                    "updated_inventory_records",
+                    "procurement_documentation_package",
+                    "performance_evaluation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Certificate of Completion",
+                    "Certificate of Final Acceptance",
+                    "Final Inspection Report",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Progress Report",
+                    "Final Payment Request",
+                    "Final Billing Statement",
+                    "Clearance/Waiver",
+                    "Final Disbursement Voucher",
+                    "Turnover Documents",
+                    "Project Completion Report",
+                    "Updated Inventory Records",
+                    "Procurement Process Documentation Package",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [
+                    "post_implementation_review",
+                    "coa_audit_documentation",
+                    "warranty_claim_records",
+                    "asset_management_records"
+                ],
+                "documents": [
+                    "Post-Implementation Review Report",
+                    "COA Audit Documentation",
+                    "Warranty Claim Records",
+                    "Updated Asset Management Records"
+                ]
+            }
+        ]
+    },
+    {
+        "mode": "direct_contracting",
+        "name": "Direct Contracting",
+        "description": "Procurement of proprietary goods, critical components from specific manufacturer, or from exclusive dealer (NGPA IRR Sec. 31)",
+        "irr_section": "Section 31",
+        "is_alternative_mode": true,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "request_for_quotation",
+                "name": "Request for Quotation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Preparation and sending of RFQ to suppliers for alternative procurement modes",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of RFQ documents",
+                    "Selection of suppliers to invite",
+                    "Distribution of RFQ to at least 3 suppliers",
+                    "Supplier inquiries and clarifications",
+                    "Setting of submission deadline"
+                ],
+                "required_documents": [
+                    "request_for_quotation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Request for Quotation (RFQ)"
+                ]
+            },
+            {
+                "id": "bac_resolution",
+                "name": "BAC Resolution",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Formal resolution by the Bids and Awards Committee",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Declaration of Lowest Calculated Responsive Bid",
+                    "Recommendation for award",
+                    "Documentation of BAC decision",
+                    "Approval by Head of Procuring Entity",
+                    "Filing of motion for reconsideration period"
+                ],
+                "required_documents": [
+                    "bac_resolution"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "notice_of_award"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice of Award (NOA)"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "contract",
+                    "purchase_order"
+                ],
+                "optional_documents": [
+                    "job_order"
+                ],
+                "documents": [
+                    "Contract Agreement",
+                    "Purchase Order (PO)",
+                    "Job Order"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice to Proceed (NTP)"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "inspection_acceptance_report",
+                    "progress_reports",
+                    "monitoring_reports"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Inspection and Acceptance Report (IAR)",
+                    "Progress Reports",
+                    "Monitoring Reports"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "certificate_final_acceptance",
+                    "final_iar",
+                    "final_disbursement_voucher",
+                    "project_completion_report"
+                ],
+                "optional_documents": [
+                    "performance_evaluation"
+                ],
+                "documents": [
+                    "Certificate of Completion",
+                    "Certificate of Final Acceptance",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Disbursement Voucher",
+                    "Project Completion Report",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [],
+                "documents": []
+            }
+        ]
+    },
+    {
+        "mode": "direct_acquisition",
+        "name": "Direct Acquisition",
+        "description": "Procurement of CSE not available in PS-DBM, Non-CSE, and services with ABC not exceeding ₱200,000 (NGPA IRR Sec. 32)",
+        "irr_section": "Section 32",
+        "is_alternative_mode": true,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "notice_of_award"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice of Award (NOA)"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "purchase_order"
+                ],
+                "optional_documents": [
+                    "job_order"
+                ],
+                "documents": [
+                    "Purchase Order (PO)",
+                    "Job Order"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice to Proceed (NTP)"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "inspection_acceptance_report"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Inspection and Acceptance Report (IAR)"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "final_iar",
+                    "final_disbursement_voucher"
+                ],
+                "optional_documents": [
+                    "performance_evaluation"
+                ],
+                "documents": [
+                    "Certificate of Completion",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Disbursement Voucher",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [],
+                "documents": []
+            }
+        ]
+    },
+    {
+        "mode": "repeat_order",
+        "name": "Repeat Order",
+        "description": "Procurement from previous winning bidder, ≤25% of original quantity, within 6 months from NTP (NGPA IRR Sec. 33)",
+        "irr_section": "Section 33",
+        "is_alternative_mode": true,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "request_for_quotation",
+                "name": "Request for Quotation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Preparation and sending of RFQ to suppliers for alternative procurement modes",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of RFQ documents",
+                    "Selection of suppliers to invite",
+                    "Distribution of RFQ to at least 3 suppliers",
+                    "Supplier inquiries and clarifications",
+                    "Setting of submission deadline"
+                ],
+                "required_documents": [
+                    "request_for_quotation",
+                    "price_quotation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Request for Quotation (RFQ)",
+                    "Price Quotation"
+                ]
+            },
+            {
+                "id": "bac_resolution",
+                "name": "BAC Resolution",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Formal resolution by the Bids and Awards Committee",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Declaration of Lowest Calculated Responsive Bid",
+                    "Recommendation for award",
+                    "Documentation of BAC decision",
+                    "Approval by Head of Procuring Entity",
+                    "Filing of motion for reconsideration period"
+                ],
+                "required_documents": [
+                    "bac_resolution"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "notice_of_award"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice of Award (NOA)"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "contract",
+                    "purchase_order"
+                ],
+                "optional_documents": [
+                    "job_order"
+                ],
+                "documents": [
+                    "Contract Agreement",
+                    "Purchase Order (PO)",
+                    "Job Order"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice to Proceed (NTP)"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "inspection_acceptance_report",
+                    "progress_reports",
+                    "monitoring_reports"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Inspection and Acceptance Report (IAR)",
+                    "Progress Reports",
+                    "Monitoring Reports"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "certificate_final_acceptance",
+                    "final_iar",
+                    "final_disbursement_voucher",
+                    "project_completion_report"
+                ],
+                "optional_documents": [
+                    "performance_evaluation"
+                ],
+                "documents": [
+                    "Certificate of Completion",
+                    "Certificate of Final Acceptance",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Disbursement Voucher",
+                    "Project Completion Report",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [],
+                "documents": []
+            }
+        ]
+    },
+    {
+        "mode": "small_value_procurement",
+        "name": "Small Value Procurement",
+        "description": "Request for at least 3 price quotations; 1 quotation sufficient if within threshold. Threshold: ₱400,000 for 4th class municipality (NGPA IRR Sec. 34)",
+        "irr_section": "Section 34",
+        "is_alternative_mode": true,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "request_for_quotation",
+                "name": "Request for Quotation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Preparation and sending of RFQ to suppliers for alternative procurement modes",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of RFQ documents",
+                    "Selection of suppliers to invite",
+                    "Distribution of RFQ to at least 3 suppliers",
+                    "Supplier inquiries and clarifications",
+                    "Setting of submission deadline"
+                ],
+                "required_documents": [
+                    "notice_of_request_for_quotation",
+                    "request_for_quotation",
+                    "philgeps_bid_notice_abstract"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice of Request for Quotation",
+                    "Request for Quotation (RFQ)",
+                    "PhilGEPS Bid Notice Abstract"
+                ]
+            },
+            {
+                "id": "abstract_of_quotations",
+                "name": "Abstract of Quotations",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Compilation and evaluation of received quotations from suppliers",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Collection of all quotation submissions",
+                    "Comparison of prices and terms",
+                    "Verification of supplier eligibility",
+                    "Determination of lowest calculated quotation",
+                    "Documentation of evaluation process"
+                ],
+                "required_documents": [
+                    "abstract_of_quotations",
+                    "certificate_of_acceptance_of_quotation",
+                    "philgeps_award_notice_abstract"
+                ],
+                "optional_documents": [
+                    "lowest_quotation_certification"
+                ],
+                "documents": [
+                    "Abstract of Quotations",
+                    "Certificate of Acceptance of Quotation in Canvass",
+                    "PhilGEPS Award Notice Abstract",
+                    "Certification of Lowest Quotation"
+                ]
+            },
+            {
+                "id": "bac_resolution",
+                "name": "BAC Resolution",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Formal resolution by the Bids and Awards Committee",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Declaration of Lowest Calculated Responsive Bid",
+                    "Recommendation for award",
+                    "Documentation of BAC decision",
+                    "Approval by Head of Procuring Entity",
+                    "Filing of motion for reconsideration period"
+                ],
+                "required_documents": [
+                    "bac_resolution"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "notice_of_award"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice of Award (NOA)"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "purchase_order"
+                ],
+                "optional_documents": [
+                    "job_order"
+                ],
+                "documents": [
+                    "Purchase Order (PO)",
+                    "Job Order"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice to Proceed (NTP)"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "delivery_receipts",
+                    "inspection_acceptance_report",
+                    "progress_reports"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Delivery Receipts",
+                    "Inspection and Acceptance Report (IAR)",
+                    "Progress Reports"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "final_iar",
+                    "final_disbursement_voucher",
+                    "project_completion_report"
+                ],
+                "optional_documents": [
+                    "performance_evaluation"
+                ],
+                "documents": [
+                    "Certificate of Completion",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Disbursement Voucher",
+                    "Project Completion Report",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [],
+                "documents": []
+            }
+        ]
+    },
+    {
+        "mode": "negotiated_procurement",
+        "name": "Negotiated Procurement",
+        "description": "Direct negotiation for two failed biddings, emergencies, take-over contracts, agency-to-agency, and other special cases (NGPA IRR Sec. 35)",
+        "irr_section": "Section 35",
+        "is_alternative_mode": true,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "pre_procurement_conference",
+                "name": "Pre-Procurement Conference",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Optional conference to discuss procurement requirements with potential bidders",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Review of procurement documents",
+                    "Validation of technical specifications",
+                    "Budget adequacy assessment",
+                    "Timeline and milestone setting",
+                    "Readiness confirmation by BAC"
+                ],
+                "required_documents": [
+                    "pre_procurement_agenda",
+                    "pre_procurement_attendance",
+                    "pre_procurement_minutes"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Pre-Procurement Conference Agenda",
+                    "Pre-Procurement Conference Attendance Sheet",
+                    "Pre-Procurement Conference Minutes"
+                ]
+            },
+            {
+                "id": "bac_resolution",
+                "name": "BAC Resolution",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Formal resolution by the Bids and Awards Committee",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Declaration of Lowest Calculated Responsive Bid",
+                    "Recommendation for award",
+                    "Documentation of BAC decision",
+                    "Approval by Head of Procuring Entity",
+                    "Filing of motion for reconsideration period"
+                ],
+                "required_documents": [
+                    "bac_resolution"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "notice_of_award"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice of Award (NOA)"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "contract",
+                    "purchase_order"
+                ],
+                "optional_documents": [
+                    "job_order"
+                ],
+                "documents": [
+                    "Contract Agreement",
+                    "Purchase Order (PO)",
+                    "Job Order"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice to Proceed (NTP)"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "inspection_acceptance_report",
+                    "progress_reports",
+                    "monitoring_reports"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Inspection and Acceptance Report (IAR)",
+                    "Progress Reports",
+                    "Monitoring Reports"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "certificate_final_acceptance",
+                    "final_iar",
+                    "final_disbursement_voucher",
+                    "project_completion_report"
+                ],
+                "optional_documents": [
+                    "performance_evaluation"
+                ],
+                "documents": [
+                    "Certificate of Completion",
+                    "Certificate of Final Acceptance",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Disbursement Voucher",
+                    "Project Completion Report",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [],
+                "documents": []
+            }
+        ]
+    },
+    {
+        "mode": "direct_sales",
+        "name": "Direct Sales",
+        "description": "Direct purchase from supplier that satisfactorily delivered Non-CSE to another government agency within 6 months (NGPA IRR Sec. 36)",
+        "irr_section": "Section 36",
+        "is_alternative_mode": true,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "request_for_quotation",
+                "name": "Request for Quotation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Preparation and sending of RFQ to suppliers for alternative procurement modes",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of RFQ documents",
+                    "Selection of suppliers to invite",
+                    "Distribution of RFQ to at least 3 suppliers",
+                    "Supplier inquiries and clarifications",
+                    "Setting of submission deadline"
+                ],
+                "required_documents": [
+                    "request_for_quotation",
+                    "price_quotation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Request for Quotation (RFQ)",
+                    "Price Quotation"
+                ]
+            },
+            {
+                "id": "bac_resolution",
+                "name": "BAC Resolution",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Formal resolution by the Bids and Awards Committee",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Declaration of Lowest Calculated Responsive Bid",
+                    "Recommendation for award",
+                    "Documentation of BAC decision",
+                    "Approval by Head of Procuring Entity",
+                    "Filing of motion for reconsideration period"
+                ],
+                "required_documents": [
+                    "bac_resolution"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "notice_of_award"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice of Award (NOA)"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "contract",
+                    "purchase_order"
+                ],
+                "optional_documents": [
+                    "job_order"
+                ],
+                "documents": [
+                    "Contract Agreement",
+                    "Purchase Order (PO)",
+                    "Job Order"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice to Proceed (NTP)"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "inspection_acceptance_report",
+                    "progress_reports",
+                    "monitoring_reports"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Inspection and Acceptance Report (IAR)",
+                    "Progress Reports",
+                    "Monitoring Reports"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "certificate_final_acceptance",
+                    "final_iar",
+                    "final_disbursement_voucher",
+                    "project_completion_report"
+                ],
+                "optional_documents": [
+                    "performance_evaluation"
+                ],
+                "documents": [
+                    "Certificate of Completion",
+                    "Certificate of Final Acceptance",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Disbursement Voucher",
+                    "Project Completion Report",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [],
+                "documents": []
+            }
+        ]
+    },
+    {
+        "mode": "direct_procurement_for_sti",
+        "name": "Direct Procurement for Science, Technology and Innovation",
+        "description": "Procurement of R&D supplies, materials, equipment, and commissioned products for science, technology and innovation (NGPA IRR Sec. 37)",
+        "irr_section": "Section 37",
+        "is_alternative_mode": true,
+        "stages": [
+            {
+                "id": "procurement_initiation",
+                "name": "Procurement Initiation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Initial stage where procurement requirements are defined and approved",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of Purchase Request (PR)",
+                    "Project Procurement Management Plan (PPMP)",
+                    "Annual Investment Plan (AIP) inclusion",
+                    "Budget allocation and certification",
+                    "Specification preparation and market study"
+                ],
+                "required_documents": [
+                    "procurement_initiation_document"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Procurement Initiation Document (PDF)"
+                ]
+            },
+            {
+                "id": "request_for_quotation",
+                "name": "Request for Quotation",
+                "phase": "pre_procurement",
+                "phase_display_name": "Pre-Procurement",
+                "description": "Preparation and sending of RFQ to suppliers for alternative procurement modes",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation of RFQ documents",
+                    "Selection of suppliers to invite",
+                    "Distribution of RFQ to at least 3 suppliers",
+                    "Supplier inquiries and clarifications",
+                    "Setting of submission deadline"
+                ],
+                "required_documents": [
+                    "request_for_quotation",
+                    "price_quotation"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Request for Quotation (RFQ)",
+                    "Price Quotation"
+                ]
+            },
+            {
+                "id": "bac_resolution",
+                "name": "BAC Resolution",
+                "phase": "procurement",
+                "phase_display_name": "Procurement",
+                "description": "Formal resolution by the Bids and Awards Committee",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Declaration of Lowest Calculated Responsive Bid",
+                    "Recommendation for award",
+                    "Documentation of BAC decision",
+                    "Approval by Head of Procuring Entity",
+                    "Filing of motion for reconsideration period"
+                ],
+                "required_documents": [
+                    "bac_resolution",
+                    "bac_resolution_award",
+                    "lcrb_notice",
+                    "bid_evaluation_package",
+                    "transmittal_to_hope",
+                    "award_philgeps_posting"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "BAC Resolution",
+                    "BAC Resolution Recommending Award",
+                    "Notice of Lowest Calculated and Responsive Bid (LCRB)",
+                    "Complete Bid Evaluation Documentation Package",
+                    "Transmittal Letter to Head of Procuring Entity (HoPE)",
+                    "PhilGEPS Posting of Award Recommendation"
+                ]
+            },
+            {
+                "id": "notice_of_award",
+                "name": "Notice of Award",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Official notification of contract award to winning bidder",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Preparation and signing of NOA",
+                    "Notification to winning bidder",
+                    "Posting on PhilGEPS and agency website",
+                    "Notice to unsuccessful bidders",
+                    "Setting deadline for contract signing"
+                ],
+                "required_documents": [
+                    "hope_approval",
+                    "notice_of_award",
+                    "noa_receipt_certificate",
+                    "noa_publication",
+                    "notice_to_unsuccessful_bidders"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "HoPE Approval of BAC Recommendation",
+                    "Notice of Award (NOA)",
+                    "Certificate of Award Receipt by Winning Bidder",
+                    "Publication of Notice of Award",
+                    "Notice to Unsuccessful Bidders"
+                ]
+            },
+            {
+                "id": "performance_bond_contract_and_po",
+                "name": "Performance Bond, Contract and PO",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Submission of performance bond, contract signing, and purchase order issuance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Submission of performance security",
+                    "Verification of bond authenticity",
+                    "Contract preparation and notarization",
+                    "Purchase order issuance",
+                    "PhilGEPS award notice posting"
+                ],
+                "required_documents": [
+                    "performance_bond",
+                    "contract",
+                    "purchase_order",
+                    "contract_caf",
+                    "obligation_request",
+                    "business_documents",
+                    "contract_receipt"
+                ],
+                "optional_documents": [
+                    "job_order"
+                ],
+                "documents": [
+                    "Performance Security/Bond",
+                    "Contract Agreement",
+                    "Purchase Order (PO)",
+                    "Certificate of Availability of Funds (Contract)",
+                    "Obligation Request/Allotment",
+                    "Contractor's/Supplier's Business Documents",
+                    "Receipt of Contract Documents by Contractor",
+                    "Job Order"
+                ]
+            },
+            {
+                "id": "notice_to_proceed",
+                "name": "Notice to Proceed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Authorization for contractor to begin work",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Issuance of NTP to winning bidder",
+                    "Setting of contract effectivity date",
+                    "Coordination with end-user unit",
+                    "Mobilization preparation",
+                    "Timeline confirmation"
+                ],
+                "required_documents": [
+                    "notice_to_proceed",
+                    "ntp_acknowledgment",
+                    "delivery_schedule",
+                    "personnel_list",
+                    "pre_construction_minutes",
+                    "safety_plan"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Notice to Proceed (NTP)",
+                    "Acknowledgment of NTP Receipt",
+                    "Construction/Delivery Schedule",
+                    "List of Key Personnel",
+                    "Pre-Construction Meeting Minutes",
+                    "Health and Safety Plan"
+                ]
+            },
+            {
+                "id": "monitoring",
+                "name": "Monitoring",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Active monitoring of contract implementation",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Progress tracking and reporting",
+                    "Quality assurance inspections",
+                    "Delivery verification",
+                    "Issue resolution and documentation",
+                    "Milestone and payment processing"
+                ],
+                "required_documents": [
+                    "progress_reports",
+                    "monitoring_reports",
+                    "site_inspection_reports",
+                    "inspection_acceptance_report",
+                    "payment_requests",
+                    "disbursement_vouchers"
+                ],
+                "optional_documents": [],
+                "documents": [
+                    "Progress Reports",
+                    "Monitoring Reports",
+                    "Site Inspection Reports",
+                    "Inspection and Acceptance Report (IAR)",
+                    "Payment Requests/Progress Billings",
+                    "Disbursement Vouchers"
+                ]
+            },
+            {
+                "id": "completion",
+                "name": "Completion",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Final stage of contract completion and acceptance",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "Final inspection and acceptance",
+                    "Preparation of completion report",
+                    "Final payment processing",
+                    "Performance evaluation",
+                    "Contract closeout documentation"
+                ],
+                "required_documents": [
+                    "certificate_of_completion",
+                    "certificate_final_acceptance",
+                    "final_inspection_report",
+                    "final_iar",
+                    "final_progress_report",
+                    "final_payment_request",
+                    "final_billing_statement",
+                    "clearance_waiver",
+                    "final_disbursement_voucher",
+                    "turnover_documents",
+                    "project_completion_report",
+                    "updated_inventory_records",
+                    "procurement_documentation_package",
+                    "performance_evaluation"
+                ],
+                "optional_documents": [
+                    "performance_evaluation"
+                ],
+                "documents": [
+                    "Certificate of Completion",
+                    "Certificate of Final Acceptance",
+                    "Final Inspection Report",
+                    "Final Inspection and Acceptance Report (IAR)",
+                    "Final Progress Report",
+                    "Final Payment Request",
+                    "Final Billing Statement",
+                    "Clearance/Waiver",
+                    "Final Disbursement Voucher",
+                    "Turnover Documents",
+                    "Project Completion Report",
+                    "Updated Inventory Records",
+                    "Procurement Process Documentation Package",
+                    "Supplier/Contractor Performance Evaluation",
+                    "Supplier/Contractor Performance Evaluation"
+                ]
+            },
+            {
+                "id": "completed",
+                "name": "Completed",
+                "phase": "post_procurement",
+                "phase_display_name": "Post-Procurement",
+                "description": "Procurement process fully completed",
+                "optional": false,
+                "repeatable": false,
+                "details": [
+                    "All deliverables received and accepted",
+                    "All payments processed",
+                    "Contract formally closed",
+                    "Documentation archived",
+                    "Performance bond released (if applicable)"
+                ],
+                "required_documents": [],
+                "optional_documents": [],
+                "documents": []
+            }
+        ]
+    }
+]

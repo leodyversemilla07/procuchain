@@ -1,24 +1,10 @@
 import Footer from '@/components/footer';
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
-import { about, home, login } from '@/routes';
-import { dashboard as adminDashboard } from '@/routes/admin';
-import { dashboard as bacChairmanDashboard } from '@/routes/bac-chairman';
-import { dashboard as bacSecretariatDashboard } from '@/routes/bac-secretariat';
-import { dashboard as hopeDashboard } from '@/routes/hope';
+import { about, dashboard, login } from '@/routes';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Database, FileText, Lock, Shield } from 'lucide-react';
-
-const getDashboardRouteByRole = (role: string): string => {
-    const routes: Record<string, () => string> = {
-        hope: hopeDashboard.url,
-        bac_secretariat: bacSecretariatDashboard.url,
-        bac_chairman: bacChairmanDashboard.url,
-        admin: adminDashboard.url,
-    };
-    return (routes[role] || home.url)();
-};
 
 export default function Home() {
     const page = usePage<SharedData>();
@@ -81,15 +67,7 @@ export default function Home() {
                                 <Button
                                     size="lg"
                                     className="w-full sm:w-auto"
-                                    render={
-                                        <Link
-                                            href={
-                                                auth.user
-                                                    ? getDashboardRouteByRole(auth.role || auth.user.role)
-                                                    : login.url()
-                                            }
-                                        />
-                                    }
+                                    render={<Link href={auth.user ? dashboard.url() : login.url()} />}
                                 >
                                     Get Started
                                 </Button>

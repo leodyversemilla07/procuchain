@@ -1,2 +1,14 @@
 pub mod auth;
+pub mod blockchain_jobs;
+pub mod dashboard;
 pub mod invitations;
+pub mod procurement_delivery_details;
+pub mod procurement_documents;
+pub mod procurement_initiation;
+pub mod procurement_stage_actions;
+pub mod procurement_stage_decisions;
+pub mod procurement_stage_repetitions;
+pub mod procurements;
+pub mod stage_document_configs;
+pub mod workflow;
+pub mod workflow_configs;

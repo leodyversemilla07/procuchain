@@ -1,7 +1,12 @@
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, invitations};
+use crate::http::handlers::{
+    auth, blockchain_jobs, dashboard, invitations, procurement_delivery_details, procurement_documents,
+    procurement_initiation, procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions,
+    procurements, stage_document_configs, workflow, workflow_configs,
+};
 use laravel::auth::Authenticate;
+use laravel::http::middleware::LimitUploads;
 
 pub fn routes(route: &mut Router) {
     route.inertia("/", "home");
@@ -10,12 +15,111 @@ pub fn routes(route: &mut Router) {
     route.inertia("/contact", "contact");
     route.inertia("/privacy", "privacy");
     route.inertia("/terms", "terms");
+    route.get("/workflow", workflow::show);
     route.get("/invitation/{token}", invitations::show);
     route.post("/invitation/{token}/accept", invitations::accept);
     auth::guest_routes(route);
 
     route.middleware(Authenticate).group(|route| {
+        route.get("/dashboard", dashboard::show);
+        route.get("/admin/workflow-config", workflow_configs::index);
+        route.get("/admin/workflow-config/{mode}/edit", workflow_configs::edit);
+        route.get("/admin/workflow-config/{mode}/preview", workflow_configs::preview);
+        route.put("/admin/workflow-config/{mode}", workflow_configs::update_config);
+        route.post("/admin/workflow-config/{mode}/reset", workflow_configs::reset);
+        route.get("/admin/stage-documents", stage_document_configs::index);
+        route.get(
+            "/admin/stage-documents/{mode}/{stage}/edit",
+            stage_document_configs::edit,
+        );
+        route.put(
+            "/admin/stage-documents/{mode}/{stage}",
+            stage_document_configs::update_config,
+        );
+        route.post(
+            "/admin/stage-documents/{mode}/{stage}/reset",
+            stage_document_configs::reset,
+        );
         route.post("/logout", auth::logout);
+        route.get("/bac-secretariat/procurement-initiation", procurement_initiation::show);
+        route.get("/bac-secretariat/procurements-list", procurements::index);
+        route.get("/bac-secretariat/procurements-list/{pr_number}", procurements::show);
+        route.get(
+            "/bac-secretariat/procurement/{pr_number}/{stage}",
+            procurement_documents::show,
+        );
+        route.get(
+            "/bac-secretariat/pre-procurement/{pr_number}/{stage}",
+            procurement_documents::show,
+        );
+        route.get(
+            "/bac-secretariat/post-procurement/{pr_number}/{stage}",
+            procurement_documents::show,
+        );
+        route
+            .post(
+                "/bac-secretariat/procurement/{pr_number}/{stage}/upload-document",
+                procurement_documents::store,
+            )
+            .middleware(LimitUploads::megabytes(55));
+        route
+            .post(
+                "/bac-secretariat/pre-procurement/{pr_number}/{stage}/upload-document",
+                procurement_documents::store,
+            )
+            .middleware(LimitUploads::megabytes(55));
+        route
+            .post(
+                "/bac-secretariat/post-procurement/{pr_number}/{stage}/upload-document",
+                procurement_documents::store,
+            )
+            .middleware(LimitUploads::megabytes(55));
+        route.post(
+            "/bac-secretariat/procurement/{pr_number}/{stage}/complete",
+            procurement_stage_actions::complete,
+        );
+        route.post(
+            "/bac-secretariat/pre-procurement/{pr_number}/{stage}/complete",
+            procurement_stage_actions::complete,
+        );
+        route.post(
+            "/bac-secretariat/post-procurement/{pr_number}/{stage}/complete",
+            procurement_stage_actions::complete,
+        );
+        route.post(
+            "/bac-secretariat/procurement/{pr_number}/{stage}/skip",
+            procurement_stage_actions::skip,
+        );
+        route.post(
+            "/bac-secretariat/pre-procurement/{pr_number}/{stage}/skip",
+            procurement_stage_actions::skip,
+        );
+        route.post(
+            "/bac-secretariat/post-procurement/{pr_number}/{stage}/skip",
+            procurement_stage_actions::skip,
+        );
+        route.post(
+            "/bac-secretariat/procurement/{pr_number}/{stage}/repeat",
+            procurement_stage_repetitions::store,
+        );
+        route.post(
+            "/bac-secretariat/post-procurement/{pr_number}/delivery-details",
+            procurement_delivery_details::store,
+        );
+        route.post(
+            "/bac-secretariat/publish-pre-procurement-conference-decision",
+            procurement_stage_decisions::pre_procurement_conference,
+        );
+        route.post(
+            "/bac-secretariat/publish-pre-bid-conference-decision",
+            procurement_stage_decisions::pre_bid_conference,
+        );
+        route.post(
+            "/bac-secretariat/publish-supplemental-bid-bulletin-decision",
+            procurement_stage_decisions::supplemental_bid_bulletin,
+        );
+        route.post("/bac-secretariat/initiate-procurement", procurement_initiation::store);
+        route.get("/blockchain-job/{job_id}/status", blockchain_jobs::status);
     });
 
     route.fallback(async || laravel::abort(404));

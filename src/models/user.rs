@@ -1,4 +1,4 @@
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Authenticatable, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
@@ -19,6 +19,19 @@ pub struct User {
     pub remember_token: Option<RememberToken>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+pub struct SettingsPolicy;
+
+#[policy]
+impl SettingsPolicy {
+    pub fn manage_workflow_config(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
+
+    pub fn manage_stage_document_config(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
 }
 
 impl From<&User> for Address {

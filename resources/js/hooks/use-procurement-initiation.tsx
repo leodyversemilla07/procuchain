@@ -1,5 +1,3 @@
-import { initiate } from '@/actions/App/Http/Controllers/Procurement/ProcurementInitiationController';
-import { index as procurementListIndex } from '@/actions/App/Http/Controllers/ProcurementListController';
 import { useBlockchainJob } from '@/hooks/use-blockchain-job';
 import type { BreadcrumbItem } from '@/types';
 import { FUNDING_SOURCES, MUNICIPAL_OFFICES } from '@/types/constants';
@@ -362,7 +360,7 @@ export function useProcurementInitiation({
         formData.append('prepared_by', data.prepared_by);
 
         try {
-            await submitAndPoll(initiate().url, formData);
+            await submitAndPoll('/bac-secretariat/initiate-procurement', formData);
 
             localStorage.removeItem(DRAFT_STORAGE_KEY);
             setHasDraft(false);
@@ -373,7 +371,7 @@ export function useProcurementInitiation({
             });
 
             setTimeout(() => {
-                router.visit(procurementListIndex['/bac-secretariat/procurements-list'].url(), {
+                router.visit('/bac-secretariat/procurements-list', {
                     preserveState: false,
                     replace: true,
                 });

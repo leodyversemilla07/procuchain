@@ -4,7 +4,6 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
 import { useBlockchainJob } from '@/hooks/use-blockchain-job';
-import { index as procurementsListIndex } from '@/routes/bac-secretariat/procurements';
 import { router } from '@inertiajs/react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import React, { useState } from 'react';
@@ -39,7 +38,7 @@ export function PreProcurementDialog({ open, onOpenChange, pr_number, procuremen
         }
 
         if (!held) {
-            router.visit(procurementsListIndex.url());
+            router.visit('/bac-secretariat/procurements-list');
         }
 
         setConferenceHeld(undefined);

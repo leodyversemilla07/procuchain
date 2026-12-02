@@ -1,0 +1,294 @@
+use app::jobs::{publish_procurement::PublishProcurement, publish_procurement_document::PublishProcurementDocument};
+use app::models::{Procurement, ProcurementDocument, User};
+use laravel::http::client::Attachment;
+use laravel::model::update;
+use laravel::{queue, storage, testing::prelude::*};
+use serde_json::json;
+
+fn initiation_payload(pr_number: &str) -> serde_json::Value {
+    json!({
+        "pr_number": pr_number,
+        "app_reference": "AIP-2026-001",
+        "title": "Office supplies",
+        "description": "Office Supplies and Materials",
+        "other_description": "",
+        "abc_amount": "100000.00",
+        "funding_source": "General Fund",
+        "other_funding_source": "",
+        "category": "goods",
+        "procurement_mode": "competitive_bidding",
+        "negotiated_procurement_type": "",
+        "office": "Municipal Hall",
+        "end_user": "",
+        "other_end_user": "",
+        "prepared_by": "BAC Secretariat",
+    })
+}
+
+async fn secretariat() -> laravel::Result<User> {
+    let mut user = User::factory().create().await?;
+    update!(user {
+        role: Some("bac_secretariat".to_owned())
+    })
+    .await?;
+    Ok(user)
+}
+
+async fn create_procurement(app: &Application, user: &User, pr_number: &str) -> laravel::Result<Procurement> {
+    app.post("/bac-secretariat/initiate-procurement")
+        .acting_as(user)
+        .json(initiation_payload(pr_number))
+        .await
+        .assert_status(202);
+    Procurement::query()
+        .filter(Procurement::pr_number.eq(pr_number))
+        .first_or_fail()
+        .await
+}
+
+fn pdf_attachment() -> Attachment {
+    Attachment::from_data(b"%PDF-1.4\nProcuChain test document\n%%EOF".to_vec(), "initiation.pdf")
+}
+
+fn pdf_attachment_of_size(size: usize) -> Attachment {
+    let mut bytes = vec![b'x'; size];
+    bytes[..8].copy_from_slice(b"%PDF-1.4");
+    bytes[size - 5..].copy_from_slice(b"%%EOF");
+    Attachment::from_data(bytes, "large-initiation.pdf")
+}
+
+#[laravel::test]
+async fn secretariat_can_open_a_configured_procurement_stage(app: Application) -> laravel::Result<()> {
+    let user = secretariat().await?;
+    let _queue = queue::fake();
+    create_procurement(&app, &user, "PR-2026-001-0201").await?;
+
+    app.get("/bac-secretariat/procurement/PR-2026-001-0201/procurement_initiation")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("bac-secretariat/stage-upload")
+        .equals(
+            "documentGuide.required_documents.0.value",
+            "procurement_initiation_document",
+        )
+        .equals("procurement.stage_value", "procurement_initiation");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn php_phase_routes_render_the_matching_procurement_stages(app: Application) -> laravel::Result<()> {
+    let user = secretariat().await?;
+    let _queue = queue::fake();
+    create_procurement(&app, &user, "PR-2026-001-0210").await?;
+
+    app.get("/bac-secretariat/pre-procurement/PR-2026-001-0210/pre_procurement_conference")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("documentGuide.phase", "pre-procurement");
+    app.get("/bac-secretariat/post-procurement/PR-2026-001-0210/notice_to_proceed")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("documentGuide.phase", "post-procurement");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn valid_stage_upload_is_saved_and_queued_for_multichain(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let user = secretariat().await?;
+    let queue = queue::fake();
+    let procurement = create_procurement(&app, &user, "PR-2026-001-0202").await?;
+
+    app.post("/bac-secretariat/procurement/PR-2026-001-0202/procurement_initiation/upload-document")
+        .acting_as(&user)
+        .from("/bac-secretariat/procurement/PR-2026-001-0202/procurement_initiation")
+        .attach("document_file", pdf_attachment())
+        .form([
+            ("document_type", "procurement_initiation_document"),
+            ("description", "Combined initiation documents"),
+        ])
+        .await
+        .assert_redirect();
+
+    let document = ProcurementDocument::query()
+        .filter(ProcurementDocument::procurement_id.eq(procurement.id))
+        .first_or_fail()
+        .await?;
+    assert_eq!(document.blockchain_write_status, "pending");
+    assert_eq!(document.document_type, "procurement_initiation_document");
+    assert_eq!(
+        document.file_size,
+        b"%PDF-1.4\nProcuChain test document\n%%EOF".len() as i64
+    );
+    assert!(disk.exists(&document.storage_path).await?);
+    queue.assert_pushed_where::<PublishProcurementDocument>(|job| {
+        job.procurement.pr_number == "PR-2026-001-0202"
+            && job.document.document_type == "procurement_initiation_document"
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn document_job_publishes_file_data_and_document_metadata_to_multichain(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let user = secretariat().await?;
+    let queue = queue::fake();
+    let procurement = create_procurement(&app, &user, "PR-2026-001-0205").await?;
+    app.post("/bac-secretariat/procurement/PR-2026-001-0205/procurement_initiation/upload-document")
+        .acting_as(&user)
+        .from("/bac-secretariat/procurement/PR-2026-001-0205/procurement_initiation")
+        .attach("document_file", pdf_attachment())
+        .form([("document_type", "procurement_initiation_document")])
+        .await
+        .assert_redirect();
+    let document = ProcurementDocument::query()
+        .filter(ProcurementDocument::procurement_id.eq(procurement.id))
+        .first_or_fail()
+        .await?;
+    queue.assert_pushed::<PublishProcurementDocument>();
+
+    let http = laravel::http::client::fake().with(
+        "127.0.0.1:4786/",
+        laravel::http::client::sequence()
+            .push(json!({ "result": "file-data-txid", "error": null }))
+            .push(json!({ "result": "document-txid", "error": null }))
+            .push(json!({ "result": "status-txid", "error": null }))
+            .push(json!({ "result": "event-txid", "error": null })),
+    );
+    app.job(PublishProcurementDocument {
+        procurement: procurement.clone(),
+        document: document.clone(),
+    })
+    .await
+    .assert_succeeded();
+
+    let published = ProcurementDocument::query()
+        .filter(ProcurementDocument::id.eq(document.id))
+        .first_or_fail()
+        .await?;
+    assert_eq!(published.blockchain_write_status, "done");
+    assert_eq!(published.txid.as_deref(), Some("file-data-txid"));
+    assert!(!disk.exists(&document.storage_path).await?);
+    let published_procurement = Procurement::query()
+        .filter(Procurement::id.eq(procurement.id))
+        .first_or_fail()
+        .await?;
+    assert_eq!(published_procurement.documents_count, 1);
+    http.assert_sent_count(4);
+    http.assert_sent(|request| {
+        request.data()["method"] == "publishmulti" && request.data()["params"][0] == "File.data"
+    });
+    http.assert_sent(|request| {
+        request.data()["method"] == "publish" && request.data()["params"][0] == "procurement.documents"
+    });
+    http.assert_sent(|request| {
+        request.data()["method"] == "publish" && request.data()["params"][0] == "procurement.status"
+    });
+    http.assert_sent(|request| {
+        request.data()["method"] == "publish" && request.data()["params"][0] == "procurement.events"
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn large_document_is_chunked_before_multichain_publication(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = secretariat().await?;
+    let queue = queue::fake();
+    let procurement = create_procurement(&app, &user, "PR-2026-001-0206").await?;
+    app.post("/bac-secretariat/procurement/PR-2026-001-0206/procurement_initiation/upload-document")
+        .acting_as(&user)
+        .from("/bac-secretariat/procurement/PR-2026-001-0206/procurement_initiation")
+        .attach("document_file", pdf_attachment_of_size(1_600_000))
+        .form([("document_type", "procurement_initiation_document")])
+        .await
+        .assert_redirect();
+    let document = ProcurementDocument::query()
+        .filter(ProcurementDocument::procurement_id.eq(procurement.id))
+        .first_or_fail()
+        .await?;
+    queue.assert_pushed::<PublishProcurementDocument>();
+
+    let http = laravel::http::client::fake().with(
+        "127.0.0.1:4786/",
+        laravel::http::client::sequence()
+            .push(json!({ "result": "chunk-1-txid", "error": null }))
+            .push(json!({ "result": "chunk-2-txid", "error": null }))
+            .push(json!({ "result": "file-metadata-txid", "error": null }))
+            .push(json!({ "result": "document-txid", "error": null }))
+            .push(json!({ "result": "status-txid", "error": null }))
+            .push(json!({ "result": "event-txid", "error": null })),
+    );
+    app.job(PublishProcurementDocument { procurement, document })
+        .await
+        .assert_succeeded();
+
+    http.assert_sent_count(6);
+    http.assert_sent(|request| {
+        request.data()["method"] == "publishmulti" && request.data()["params"][0] == "File.chunks"
+    });
+    http.assert_sent(|request| request.data()["method"] == "publish" && request.data()["params"][0] == "File.metadata");
+    http.assert_sent(|request| {
+        request.data()["method"] == "publish" && request.data()["params"][0] == "procurement.documents"
+    });
+    http.assert_sent(|request| {
+        request.data()["method"] == "publish" && request.data()["params"][0] == "procurement.status"
+    });
+    http.assert_sent(|request| {
+        request.data()["method"] == "publish" && request.data()["params"][0] == "procurement.events"
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_the_procurement_owner_can_upload_stage_documents(app: Application) -> laravel::Result<()> {
+    let user = secretariat().await?;
+    let other = secretariat().await?;
+    let _queue = queue::fake();
+    create_procurement(&app, &user, "PR-2026-001-0203").await?;
+
+    app.post("/bac-secretariat/procurement/PR-2026-001-0203/procurement_initiation/upload-document")
+        .acting_as(&other)
+        .attach("document_file", pdf_attachment())
+        .form([("document_type", "procurement_initiation_document")])
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn stage_upload_rejects_document_types_outside_the_configured_stage(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let user = secretariat().await?;
+    let queue = queue::fake();
+    create_procurement(&app, &user, "PR-2026-001-0204").await?;
+
+    app.post("/bac-secretariat/procurement/PR-2026-001-0204/procurement_initiation/upload-document")
+        .acting_as(&user)
+        .from("/bac-secretariat/procurement/PR-2026-001-0204/procurement_initiation")
+        .attach("document_file", pdf_attachment())
+        .form([("document_type", "pre_procurement_agenda")])
+        .await
+        .assert_redirect_back_with_errors(&["document_type"]);
+
+    queue.assert_pushed_where::<PublishProcurement>(|_| true);
+    assert_eq!(
+        ProcurementDocument::query().count().await?,
+        0,
+        "invalid document stage values are not persisted",
+    );
+
+    Ok(())
+}

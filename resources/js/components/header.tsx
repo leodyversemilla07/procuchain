@@ -1,24 +1,10 @@
 import { useAppearance } from '@/hooks/use-appearance';
-import { about, contact, home, login, workflow } from '@/routes';
-import { dashboard as adminDashboard } from '@/routes/admin';
-import { dashboard as bacChairmanDashboard } from '@/routes/bac-chairman';
-import { dashboard as bacSecretariatDashboard } from '@/routes/bac-secretariat';
-import { dashboard as hopeDashboard } from '@/routes/hope';
+import { about, contact, dashboard, home, login, workflow } from '@/routes';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { Menu, Monitor, Moon, Sun, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import AppLogoIcon from './app-logo-icon';
-
-const getDashboardRouteByRole = (role: string): string => {
-    const routes: Record<string, () => string> = {
-        hope: hopeDashboard.url,
-        bac_secretariat: bacSecretariatDashboard.url,
-        bac_chairman: bacChairmanDashboard.url,
-        admin: adminDashboard.url,
-    };
-    return (routes[role] || home.url)();
-};
 
 export default function Header() {
     const page = usePage<SharedData>();
@@ -98,7 +84,7 @@ export default function Header() {
                         <div className="hidden lg:block">
                             {auth.user ? (
                                 <Link
-                                    href={getDashboardRouteByRole(auth.role || auth.user.role)}
+                                    href={dashboard.url()}
                                     className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-3 py-2 text-sm font-medium transition-colors sm:px-4"
                                 >
                                     Dashboard
@@ -196,7 +182,7 @@ export default function Header() {
 
                                 {auth.user ? (
                                     <Link
-                                        href={getDashboardRouteByRole(auth.role || auth.user.role)}
+                                        href={dashboard.url()}
                                         onClick={() => setMobileMenuOpen(false)}
                                         className="bg-primary text-primary-foreground hover:bg-primary/90 block w-full rounded-lg px-4 py-3 text-center text-sm font-medium"
                                     >
