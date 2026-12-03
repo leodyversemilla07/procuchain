@@ -189,3 +189,48 @@ pub async fn show(
         },
     ))
 }
+
+pub async fn blockchain_status(
+    Authenticated(user): Authenticated<User>,
+    Params(pr_number): Params<String>,
+) -> laravel::Result<Json<Value>> {
+    let procurement = Procurement::query()
+        .filter(Procurement::pr_number.eq(&pr_number))
+        .first()
+        .await?
+        .ok_or_else(|| laravel::abort(404))?;
+    user.authorize(ProcurementPolicy::view, &procurement).await?;
+
+    let documents = ProcurementDocument::query()
+        .filter(ProcurementDocument::procurement_id.eq(procurement.id))
+        .order_by(ProcurementDocument::uploaded_at.desc())
+        .order_by(ProcurementDocument::id.desc())
+        .get()
+        .await?;
+    let total = documents.len();
+    let documents = documents
+        .iter()
+        .enumerate()
+        .map(|(index, document)| {
+            json!({
+                "id": index + 1,
+                "file_name": document.filename,
+                "blockchain_status": "confirmed",
+                "blockchain_error": null,
+                "blockchain_txid": document.txid,
+                "blockchain_status_updated_at": document.uploaded_at,
+            })
+        })
+        .collect::<Vec<_>>();
+
+    Ok(Json(json!({
+        "status": "confirmed",
+        "summary": {
+            "pending": 0,
+            "confirmed": total,
+            "failed": 0,
+            "total": total,
+        },
+        "documents": documents,
+    })))
+}

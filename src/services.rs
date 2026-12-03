@@ -1,5 +1,6 @@
 pub mod account_lockout_notifications;
 pub mod audit_logs;
+pub mod blockchain_network;
 pub mod blockchain_sync;
 pub mod dashboard_analytics;
 pub mod login_logs;

@@ -2,6 +2,7 @@ pub mod audit_logs;
 pub mod auth;
 pub mod blockchain_explorer;
 pub mod blockchain_jobs;
+pub mod blockchain_network;
 pub mod blockchain_sync;
 pub mod blocked_ips;
 pub mod dashboard;

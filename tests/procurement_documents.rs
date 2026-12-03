@@ -1,7 +1,7 @@
 use app::jobs::{publish_procurement::PublishProcurement, publish_procurement_document::PublishProcurementDocument};
 use app::models::{Procurement, ProcurementDocument, User};
 use laravel::http::client::Attachment;
-use laravel::model::update;
+use laravel::model::{create, update};
 use laravel::{queue, storage, testing::prelude::*};
 use serde_json::json;
 
@@ -44,6 +44,47 @@ async fn create_procurement(app: &Application, user: &User, pr_number: &str) -> 
         .filter(Procurement::pr_number.eq(pr_number))
         .first_or_fail()
         .await
+}
+
+#[laravel::test]
+async fn procurement_blockchain_status_lists_confirmed_document_transactions(app: Application) -> laravel::Result<()> {
+    let user = secretariat().await?;
+    let _queue = queue::fake();
+    let procurement = create_procurement(&app, &user, "PR-2026-001-0199").await?;
+    create!(ProcurementDocument {
+        procurement_id: procurement.id,
+        document_type: "procurement_plan",
+        stage: "procurement_initiation",
+        filename: "plan.pdf",
+        file_key: "PR-2026-001-0199/procurement_plan.pdf",
+        storage_path: "procurements/plan.pdf",
+        mime_type: Some("application/pdf".to_owned()),
+        file_size: 128,
+        hash: "document-hash",
+        uploaded_by: "BAC Secretariat",
+        txid: Some("document-txid".to_owned()),
+        uploaded_at: laravel::now().timestamp(),
+        ..
+    })
+    .await?;
+
+    app.get("/procurements/PR-2026-001-0199/blockchain-status")
+        .acting_as(&user)
+        .await
+        .assert_json_path("status", "confirmed")
+        .assert_json_path("summary.pending", 0)
+        .assert_json_path("summary.confirmed", 1)
+        .assert_json_path("summary.total", 1)
+        .assert_json_path("documents.0.file_name", "plan.pdf")
+        .assert_json_path("documents.0.blockchain_txid", "document-txid");
+
+    let other_user = User::factory().create().await?;
+    app.get("/procurements/PR-2026-001-0199/blockchain-status")
+        .acting_as(&other_user)
+        .await
+        .assert_forbidden();
+
+    Ok(())
 }
 
 fn pdf_attachment() -> Attachment {

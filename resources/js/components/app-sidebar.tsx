@@ -5,7 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { usePermissions } from '@/hooks/use-permissions';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BarChart3, Blocks, FileText, LayoutGrid, Mail, ScrollText, Shield, Table2, Upload } from 'lucide-react';
+import { BarChart3, Blocks, FileText, LayoutGrid, Mail, Network, ScrollText, Shield, Table2, Upload } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const getNavItemsByRole = (role: string, permissions: ReturnType<typeof usePermissions>): NavItem[] => {
@@ -48,6 +48,7 @@ const getNavItemsByRole = (role: string, permissions: ReturnType<typeof usePermi
         items.push({ title: 'Login Logs', href: '/admin/login-logs', icon: ScrollText });
         items.push({ title: 'Audit Log', href: '/admin/audit-log', icon: ScrollText });
         items.push({ title: 'Blockchain Explorer', href: '/admin/blockchain-explorer', icon: Blocks });
+        items.push({ title: 'Blockchain Network', href: '/admin/network', icon: Network });
         items.push({ title: 'Workflow Config', href: '/admin/workflow-config', icon: FileText });
         items.push({ title: 'Stage Documents', href: '/admin/stage-documents', icon: FileText });
     }

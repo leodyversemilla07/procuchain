@@ -1,12 +1,12 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit_logs, auth, blockchain_explorer, blockchain_jobs, blockchain_sync, blocked_ips, dashboard,
-    document_downloads, email_verification, invitations, locked_accounts, login_logs, notifications, pdf_viewer,
-    procurement_archives, procurement_corrections, procurement_delivery_details, procurement_document_corrections,
-    procurement_documents, procurement_initiation, procurement_stage_actions, procurement_stage_decisions,
-    procurement_stage_repetitions, procurement_verification, procurements, reports, settings, stage_document_configs,
-    two_factor, user_invitations, users, workflow, workflow_configs,
+    audit_logs, auth, blockchain_explorer, blockchain_jobs, blockchain_network, blockchain_sync, blocked_ips,
+    dashboard, document_downloads, email_verification, invitations, locked_accounts, login_logs, notifications,
+    pdf_viewer, procurement_archives, procurement_corrections, procurement_delivery_details,
+    procurement_document_corrections, procurement_documents, procurement_initiation, procurement_stage_actions,
+    procurement_stage_decisions, procurement_stage_repetitions, procurement_verification, procurements, reports,
+    settings, stage_document_configs, two_factor, user_invitations, users, workflow, workflow_configs,
 };
 use laravel::auth::Authenticate;
 use laravel::http::middleware::{LimitUploads, Throttle};
@@ -56,6 +56,8 @@ pub fn routes(route: &mut Router) {
             .post("/admin/sync-blockchain", blockchain_sync::store)
             .middleware(Throttle::per_minute(5).bucket("sync-blockchain"));
         route.get("/admin/blockchain-explorer", blockchain_explorer::index);
+        route.get("/admin/network", blockchain_network::index);
+        route.get("/admin/network/data", blockchain_network::data);
         route
             .get("/admin/blockchain-explorer/block", blockchain_explorer::block)
             .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
@@ -247,6 +249,10 @@ pub fn routes(route: &mut Router) {
         route.post(
             "/documents/verify/{*file_key}",
             procurement_verification::verify_document_by_file_key,
+        );
+        route.get(
+            "/procurements/{pr_number}/blockchain-status",
+            procurements::blockchain_status,
         );
         route.get("/procurements/{pr_number}/corrections", procurement_corrections::show);
         route.post("/procurements/{pr_number}/corrections", procurement_corrections::store);
