@@ -25,8 +25,8 @@ pub use procurement_stage::ProcurementStage;
 pub use procurement_workflow_config::ProcurementWorkflowConfig;
 pub use stage_document_config::StageDocumentConfig;
 pub use user::{
-    AccountLockPolicy, BlockchainExplorerPolicy, BlockedIpPolicy, LoginLogPolicy, SettingsPolicy, User, UserFactory,
-    UserManagementPolicy,
+    AccountLockPolicy, BlockchainExplorerPolicy, BlockedIpPolicy, LoginLogPolicy, ReportsPolicy, SettingsPolicy, User,
+    UserFactory, UserManagementPolicy,
 };
 pub use user_invitation::{UserInvitation, UserInvitationPolicy};
 pub use user_login_log::UserLoginLog;

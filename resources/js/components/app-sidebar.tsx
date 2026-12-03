@@ -5,7 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { usePermissions } from '@/hooks/use-permissions';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Blocks, FileText, LayoutGrid, Mail, ScrollText, Shield, Table2, Upload } from 'lucide-react';
+import { BarChart3, Blocks, FileText, LayoutGrid, Mail, ScrollText, Shield, Table2, Upload } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const getNavItemsByRole = (role: string, permissions: ReturnType<typeof usePermissions>): NavItem[] => {
@@ -21,6 +21,12 @@ const getNavItemsByRole = (role: string, permissions: ReturnType<typeof usePermi
         bac_chairman: '/bac-chairman/procurements-list',
         hope: '/hope/procurements-list',
     };
+    const reportsUrl: Record<string, string> = {
+        admin: '/admin/reports',
+        bac_secretariat: '/bac-secretariat/reports',
+        bac_chairman: '/bac-chairman/reports',
+        hope: '/hope/reports',
+    };
     const items: NavItem[] = [];
 
     if (permissions.hasPermission(`view ${role.replaceAll('_', '-') } dashboard`)) {
@@ -28,6 +34,9 @@ const getNavItemsByRole = (role: string, permissions: ReturnType<typeof usePermi
     }
     if (permissions.hasPermission('view procurement') && procurementsUrl[role]) {
         items.push({ title: 'Procurement List', href: procurementsUrl[role], icon: Table2 });
+    }
+    if (permissions.hasPermission('view procurement') && reportsUrl[role]) {
+        items.push({ title: 'Reports', href: reportsUrl[role], icon: BarChart3 });
     }
     if (role === 'bac_secretariat' && permissions.can.manageProcurement) {
         items.push({ title: 'Procurement Initiation', href: '/bac-secretariat/procurement-initiation', icon: Upload });

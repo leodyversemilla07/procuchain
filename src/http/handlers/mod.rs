@@ -21,6 +21,7 @@ pub mod procurement_stage_decisions;
 pub mod procurement_stage_repetitions;
 pub mod procurement_verification;
 pub mod procurements;
+pub mod reports;
 pub mod settings;
 pub mod stage_document_configs;
 pub mod two_factor;

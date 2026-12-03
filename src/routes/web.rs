@@ -5,8 +5,8 @@ use crate::http::handlers::{
     email_verification, invitations, locked_accounts, login_logs, pdf_viewer, procurement_archives,
     procurement_corrections, procurement_delivery_details, procurement_document_corrections, procurement_documents,
     procurement_initiation, procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions,
-    procurement_verification, procurements, settings, stage_document_configs, two_factor, user_invitations, users,
-    workflow, workflow_configs,
+    procurement_verification, procurements, reports, settings, stage_document_configs, two_factor, user_invitations,
+    users, workflow, workflow_configs,
 };
 use laravel::auth::Authenticate;
 use laravel::http::middleware::{LimitUploads, Throttle};
@@ -88,6 +88,46 @@ pub fn routes(route: &mut Router) {
         route.post("/admin/users/{user}/reset-password", users::reset_password);
         route.get("/admin/accounts/locked", locked_accounts::index);
         route.get("/admin/audit-log", audit_logs::index);
+        route.get("/admin/reports", reports::index);
+        route
+            .post("/admin/reports/generate", reports::generate)
+            .middleware(Throttle::per_minute(10).bucket("reports-generate"));
+        route
+            .post("/admin/reports/export", reports::export)
+            .middleware(Throttle::per_minute(10).bucket("reports-export"));
+        route
+            .post("/admin/reports/search", reports::search)
+            .middleware(Throttle::per_minute(30).bucket("reports-search"));
+        route.get("/bac-chairman/reports", reports::index);
+        route
+            .post("/bac-chairman/reports/generate", reports::generate)
+            .middleware(Throttle::per_minute(10).bucket("reports-generate"));
+        route
+            .post("/bac-chairman/reports/export", reports::export)
+            .middleware(Throttle::per_minute(10).bucket("reports-export"));
+        route
+            .post("/bac-chairman/reports/search", reports::search)
+            .middleware(Throttle::per_minute(30).bucket("reports-search"));
+        route.get("/bac-secretariat/reports", reports::index);
+        route
+            .post("/bac-secretariat/reports/generate", reports::generate)
+            .middleware(Throttle::per_minute(10).bucket("reports-generate"));
+        route
+            .post("/bac-secretariat/reports/export", reports::export)
+            .middleware(Throttle::per_minute(10).bucket("reports-export"));
+        route
+            .post("/bac-secretariat/reports/search", reports::search)
+            .middleware(Throttle::per_minute(30).bucket("reports-search"));
+        route.get("/hope/reports", reports::index);
+        route
+            .post("/hope/reports/generate", reports::generate)
+            .middleware(Throttle::per_minute(10).bucket("reports-generate"));
+        route
+            .post("/hope/reports/export", reports::export)
+            .middleware(Throttle::per_minute(10).bucket("reports-export"));
+        route
+            .post("/hope/reports/search", reports::search)
+            .middleware(Throttle::per_minute(30).bucket("reports-search"));
         route.get("/admin/login-logs", login_logs::index);
         route.get("/admin/login-logs/recent", login_logs::recent);
         route.get("/admin/login-logs/statistics", login_logs::statistics);

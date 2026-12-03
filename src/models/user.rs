@@ -123,6 +123,26 @@ impl BlockchainExplorerPolicy {
     }
 }
 
+pub struct ReportsPolicy;
+
+#[policy]
+impl ReportsPolicy {
+    pub fn view(user: &User) -> bool {
+        matches!(
+            user.role.as_deref(),
+            Some("admin" | "bac_secretariat" | "bac_chairman" | "hope")
+        )
+    }
+
+    pub fn generate(user: &User) -> bool {
+        matches!(user.role.as_deref(), Some("admin" | "bac_secretariat"))
+    }
+
+    pub fn export(user: &User) -> bool {
+        Self::view(user)
+    }
+}
+
 impl From<&User> for Address {
     fn from(user: &User) -> Self {
         Address::new(&user.email).with_name(&user.name)

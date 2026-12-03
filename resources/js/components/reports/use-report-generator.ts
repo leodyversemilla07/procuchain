@@ -1,7 +1,6 @@
-import { exportMethod, generate } from '@/actions/App/Http/Controllers/ReportController';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
-import { csrfHeaders, downloadBlob, resolveRouteFn, type ReportData, type ReportFilters } from './report-utils';
+import { csrfHeaders, downloadBlob, reportBasePath, type ReportData, type ReportFilters } from './report-utils';
 
 export function useReportGenerator() {
     const [filters, setFilters] = useState<ReportFilters>({
@@ -14,9 +13,6 @@ export function useReportGenerator() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const generateUrl = useMemo(() => resolveRouteFn(generate), []);
-    const exportUrl = useMemo(() => resolveRouteFn(exportMethod), []);
-
     const handleFilterChange = (key: keyof ReportFilters, value: string | number | undefined) => {
         setFilters((prev) => ({ ...prev, [key]: value }));
     };
@@ -26,7 +22,7 @@ export function useReportGenerator() {
         setError(null);
 
         try {
-            const response = await fetch(generateUrl(), {
+            const response = await fetch(`${reportBasePath()}/generate`, {
                 method: 'POST',
                 headers: csrfHeaders(),
                 credentials: 'same-origin',
@@ -57,11 +53,9 @@ export function useReportGenerator() {
 
     const exportReport = async (format: 'json' | 'csv' | 'pdf') => {
         try {
-            await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-
             const headers = format === 'pdf' ? csrfHeaders({ Accept: 'application/pdf' }) : csrfHeaders();
 
-            const response = await fetch(exportUrl(), {
+            const response = await fetch(`${reportBasePath()}/export`, {
                 method: 'POST',
                 headers,
                 credentials: 'same-origin',

@@ -24,17 +24,14 @@ export interface ReportData {
         by_stage: Record<string, number>;
         by_mode: Record<string, number>;
         by_category: Record<string, number>;
-        total_abc_amount: number;
+        total_abc_amount: number | string;
     };
     time_series: Array<{ date?: string; month?: string; count: number }>;
     data: Array<Record<string, unknown>>;
 }
 
-export function resolveRouteFn(routeMap: Record<string, { url: () => string }>): () => string {
-    const prefix = window.location.pathname.replace(/\/reports.*/, '/reports');
-    const key = Object.keys(routeMap).find((k) => k.startsWith(prefix));
-    const routeFn = key ? routeMap[key] : Object.values(routeMap)[0];
-    return () => routeFn.url();
+export function reportBasePath(): string {
+    return window.location.pathname.replace(/\/reports(?:\/.*)?$/, '/reports');
 }
 
 export function downloadBlob(content: Blob | string, filename: string, mimeType: string) {
