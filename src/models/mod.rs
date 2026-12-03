@@ -34,7 +34,7 @@ pub use push_subscription::PushSubscription;
 pub use stage_document_config::StageDocumentConfig;
 pub use user::{
     AccountLockPolicy, BlockchainExplorerPolicy, BlockchainNetworkPolicy, BlockchainSyncPolicy, BlockedIpPolicy,
-    LoginLogPolicy, ReportsPolicy, SettingsPolicy, User, UserFactory, UserManagementPolicy,
+    LoginLogPolicy, ReportsPolicy, SettingsPolicy, SharedLedgerPolicy, User, UserFactory, UserManagementPolicy,
 };
 pub use user_invitation::{UserInvitation, UserInvitationPolicy};
 pub use user_login_log::UserLoginLog;

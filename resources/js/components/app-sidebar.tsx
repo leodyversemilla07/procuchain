@@ -5,7 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { usePermissions } from '@/hooks/use-permissions';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BarChart3, Blocks, FileText, LayoutGrid, Mail, Network, ScrollText, Shield, Table2, Upload } from 'lucide-react';
+import { BarChart3, Blocks, BookOpen, FileText, LayoutGrid, Mail, Network, ScrollText, Shield, Table2, Upload } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const getNavItemsByRole = (role: string, permissions: ReturnType<typeof usePermissions>): NavItem[] => {
@@ -49,8 +49,12 @@ const getNavItemsByRole = (role: string, permissions: ReturnType<typeof usePermi
         items.push({ title: 'Audit Log', href: '/admin/audit-log', icon: ScrollText });
         items.push({ title: 'Blockchain Explorer', href: '/admin/blockchain-explorer', icon: Blocks });
         items.push({ title: 'Blockchain Network', href: '/admin/network', icon: Network });
+        items.push({ title: 'Shared Ledger', href: '/admin/shared-ledger', icon: BookOpen });
         items.push({ title: 'Workflow Config', href: '/admin/workflow-config', icon: FileText });
         items.push({ title: 'Stage Documents', href: '/admin/stage-documents', icon: FileText });
+    } else if (role === 'bac_secretariat' || role === 'bac_chairman' || role === 'hope') {
+        const prefix = role.replaceAll('_', '-');
+        items.push({ title: 'Shared Ledger', href: `/${prefix}/shared-ledger`, icon: BookOpen });
     }
 
     return items;

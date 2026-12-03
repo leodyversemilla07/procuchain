@@ -1,0 +1,169 @@
+use app::models::User;
+use laravel::http::client::{self, Request};
+use laravel::model::update;
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+const NODES: &str = r#"[
+    {"id":"admin","name":"Primary Node","role":"Administrator","ip":"10.0.0.1","private_ip":"10.0.0.1","p2p_port":6835,"rpc_port":6834},
+    {"id":"bac-secretariat","name":"BAC Secretariat","role":"Secretariat","ip":"10.0.0.2","private_ip":"10.0.0.2","p2p_port":6835,"rpc_port":6835}
+]"#;
+
+fn shared_ledger_app() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("MULTICHAIN_RPC_HOST", "127.0.0.1"),
+            ("MULTICHAIN_RPC_PORT", "4786"),
+            ("MULTICHAIN_RPC_USERNAME", "test-user"),
+            ("MULTICHAIN_RPC_PASSWORD", "test-password"),
+            ("MULTICHAIN_CHAIN_NAME", "testchain"),
+            ("MULTICHAIN_NETWORK_NODES_JSON", NODES),
+        ])
+        .create()
+}
+
+async fn admin() -> laravel::Result<User> {
+    let mut user = User::factory().create().await?;
+    update!(user {
+        role: Some("admin".to_owned()),
+    })
+    .await?;
+    Ok(user)
+}
+
+fn ledger_rpc() -> client::HttpFake {
+    client::fake()
+        .with("127.0.0.1:4786/", |request: &Request| {
+            match request.data()["method"].as_str().unwrap_or_default() {
+                "liststreamkeyitems" => json!({ "result": [], "error": null }),
+                method => panic!("Unexpected primary RPC method: {method}"),
+            }
+        })
+        .with("10.0.0.1:6834/", |request: &Request| {
+            let result = match request.data()["method"].as_str().unwrap_or_default() {
+                "getinfo" => json!({ "blocks": 12, "chainname": "testchain" }),
+                "liststreamitems" => {
+                    if request.data()["params"][0] == "procurement.events" {
+                        json!([{
+                            "txid": "event-txid-001",
+                            "keys": ["PR-2026-001"],
+                            "blocktime": 1_730_000_000,
+                            "data": {
+                                "json": {
+                                    "pr_number": "PR-2026-001",
+                                    "procurement_title": "Office Supplies",
+                                    "event_type": "stage_completed",
+                                    "details": "Procurement initiation completed",
+                                    "user_address": "1abc",
+                                    "timestamp": "2024-11-01T10:00:00Z"
+                                }
+                            }
+                        }])
+                    } else {
+                        json!([])
+                    }
+                }
+                method => panic!("Unexpected node RPC method: {method}"),
+            };
+            json!({ "result": result, "error": null })
+        })
+        .with("10.0.0.2:6835/", |request: &Request| {
+            let result = match request.data()["method"].as_str().unwrap_or_default() {
+                "getinfo" => json!({ "blocks": 12, "chainname": "testchain" }),
+                "liststreamitems" => json!([]),
+                method => panic!("Unexpected secretariat RPC method: {method}"),
+            };
+            json!({ "result": result, "error": null })
+        })
+}
+
+#[laravel::test(app = shared_ledger_app)]
+async fn shared_ledger_requires_the_role_for_its_route(app: Application) -> laravel::Result<()> {
+    app.get("/admin/shared-ledger").await.assert_redirect_to("/login");
+
+    let mut user = User::factory().create().await?;
+    update!(user {
+        role: Some("bac_secretariat".to_owned()),
+    })
+    .await?;
+
+    app.get("/admin/shared-ledger")
+        .acting_as(&user)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test(app = shared_ledger_app)]
+async fn administrators_can_filter_and_view_shared_ledger_transactions(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let _http = ledger_rpc();
+
+    app.get("/admin/shared-ledger?node=admin&pr_number=PR-2026-001&stream=procurement.events")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("shared-ledger")
+        .equals("selected_node", "admin")
+        .equals("pagination.total", 1)
+        .equals("entries.0.pr_number", "PR-2026-001")
+        .equals("entries.0.action", "stage_completed")
+        .equals("entries.0.txid", "event-txid-001")
+        .equals("entries.0.stream_display", "Events")
+        .satisfies("stream_totals", |totals: serde_json::Value| {
+            totals["procurement.events"] == 1
+        })
+        .missing("entries.0.sortable_timestamp");
+
+    Ok(())
+}
+
+#[laravel::test(app = shared_ledger_app)]
+async fn procurement_roles_view_their_configured_node_by_default(app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    update!(user {
+        role: Some("bac_secretariat".to_owned()),
+    })
+    .await?;
+    let _http = ledger_rpc();
+
+    app.get("/bac-secretariat/shared-ledger")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("shared-ledger")
+        .equals("selected_node", "bac-secretariat");
+
+    Ok(())
+}
+
+#[laravel::test(app = shared_ledger_app)]
+async fn shared_ledger_shows_purge_warning_without_returning_purged_node_entries(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = admin().await?;
+    let _http = client::fake().with("127.0.0.1:4786/", |request: &Request| {
+        let result = match request.data()["params"][1].as_str().unwrap_or_default() {
+            "node_admin_full_purge" => json!([{
+                "blocktime": 1_730_000_100,
+                "data": { "json": { "reason": "test purge" } }
+            }]),
+            "node_admin_resync" | "node_bac-secretariat_full_purge" | "node_bac-secretariat_resync" => json!([]),
+            key => panic!("Unexpected purge key: {key}"),
+        };
+        json!({ "result": result, "error": null })
+    });
+
+    app.get("/admin/shared-ledger?node=admin")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("shared-ledger")
+        .equals("pagination.total", 0)
+        .equals("node_purge_state.is_purged", true)
+        .equals("node_purge_state.purge_reason", "test purge")
+        .equals("available_nodes.0.is_purged", true);
+
+    Ok(())
+}

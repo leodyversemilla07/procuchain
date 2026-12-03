@@ -76,8 +76,24 @@ impl MultiChain {
         key: &str,
         count: usize,
     ) -> laravel::Result<Vec<serde_json::Value>> {
+        self.list_stream_key_items_from(stream, key, false, count, 0, true)
+            .await
+    }
+
+    pub async fn list_stream_key_items_from(
+        &self,
+        stream: &str,
+        key: &str,
+        verbose: bool,
+        count: usize,
+        start: i64,
+        local_ordering: bool,
+    ) -> laravel::Result<Vec<serde_json::Value>> {
         let items = self
-            .call("liststreamkeyitems", json!([stream, key, false, count, 0, true]))
+            .call(
+                "liststreamkeyitems",
+                json!([stream, key, verbose, count, start, local_ordering]),
+            )
             .await?;
         serde_json::from_value(items).map_err(|_| laravel::abort(502))
     }

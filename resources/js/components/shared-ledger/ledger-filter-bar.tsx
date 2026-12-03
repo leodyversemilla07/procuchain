@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import type { NodeOption, StreamOption } from '@/types/blockchain';
+import type { LedgerEntry, NodeOption, StreamOption } from '@/types/blockchain';
 import { format } from 'date-fns';
 import { ArrowDownUp, CalendarIcon, Download, FilterX, ScrollText, Server, ServerCrash } from 'lucide-react';
 import React from 'react';
@@ -15,7 +15,7 @@ import { STREAM_CONFIG } from './stream-config';
 interface LedgerFilterBarProps {
     available_streams: StreamOption[];
     available_nodes: NodeOption[];
-    entriesCount: number;
+    entries: LedgerEntry[];
     buildQuery: (overrides?: Record<string, string | undefined>) => Record<string, string>;
     navigate: (query: Record<string, string>) => void;
     setIsFiltering: (value: boolean) => void;
@@ -42,7 +42,7 @@ export function LedgerFilterBar({
     setDateRange,
     available_streams,
     available_nodes,
-    entriesCount,
+    entries,
     buildQuery,
     navigate,
     setIsFiltering,
@@ -51,18 +51,7 @@ export function LedgerFilterBar({
 }: LedgerFilterBarProps) {
     const selectedStreamLabel = stream && stream !== 'all' ? (STREAM_CONFIG[stream]?.label ?? stream) : 'All streams';
 
-    const handleExport = (
-        entries: Array<{
-            formatted_timestamp: string;
-            stream_display: string;
-            pr_number: string;
-            action: string;
-            summary: string;
-            actor_address: string;
-            txid: string;
-            procurement_title?: string;
-        }>,
-    ) => {
+    const handleExport = (entries: LedgerEntry[]) => {
         const headers = ['Timestamp', 'Stream', 'PR Number', 'Action', 'Summary', 'Actor', 'TX ID', 'Procurement Title'];
         const rows = entries.map((e) => [
             e.formatted_timestamp,
@@ -212,7 +201,7 @@ export function LedgerFilterBar({
                     </Button>
                 )}
                 <div className="ml-auto">
-                    <Button variant="outline" onClick={() => handleExport([])} disabled={entriesCount === 0}>
+                    <Button variant="outline" onClick={() => handleExport(entries)} disabled={entries.length === 0}>
                         <Download />
                         Export CSV
                     </Button>

@@ -6,7 +6,7 @@ use crate::http::handlers::{
     pdf_viewer, procurement_archives, procurement_corrections, procurement_delivery_details,
     procurement_document_corrections, procurement_documents, procurement_initiation, procurement_stage_actions,
     procurement_stage_decisions, procurement_stage_repetitions, procurement_verification, procurements, reports,
-    settings, stage_document_configs, two_factor, user_invitations, users, workflow, workflow_configs,
+    settings, shared_ledger, stage_document_configs, two_factor, user_invitations, users, workflow, workflow_configs,
 };
 use laravel::auth::Authenticate;
 use laravel::http::middleware::{LimitUploads, Throttle};
@@ -51,6 +51,10 @@ pub fn routes(route: &mut Router) {
         route.get("/notifications", notifications::index);
         route.post("/notifications/{id}/mark-as-read", notifications::mark_as_read);
         route.post("/notifications/mark-all-as-read", notifications::mark_all_as_read);
+        route.get("/admin/shared-ledger", shared_ledger::admin);
+        route.get("/bac-secretariat/shared-ledger", shared_ledger::bac_secretariat);
+        route.get("/bac-chairman/shared-ledger", shared_ledger::bac_chairman);
+        route.get("/hope/shared-ledger", shared_ledger::hope);
         route.get("/admin/dashboard", dashboard::admin);
         route
             .post("/admin/sync-blockchain", blockchain_sync::store)

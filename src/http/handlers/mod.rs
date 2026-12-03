@@ -26,6 +26,7 @@ pub mod procurement_verification;
 pub mod procurements;
 pub mod reports;
 pub mod settings;
+pub mod shared_ledger;
 pub mod stage_document_configs;
 pub mod two_factor;
 pub mod user_invitations;

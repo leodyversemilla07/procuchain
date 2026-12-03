@@ -141,6 +141,18 @@ impl BlockchainNetworkPolicy {
     }
 }
 
+pub struct SharedLedgerPolicy;
+
+#[policy]
+impl SharedLedgerPolicy {
+    pub fn view(user: &User) -> bool {
+        matches!(
+            user.role.as_deref(),
+            Some("admin" | "bac_secretariat" | "bac_chairman" | "hope")
+        )
+    }
+}
+
 pub struct ReportsPolicy;
 
 #[policy]
