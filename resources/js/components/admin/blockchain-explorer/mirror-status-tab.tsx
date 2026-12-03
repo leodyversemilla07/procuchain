@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Link } from '@inertiajs/react';
 import { CheckCircle2, Database, RefreshCw, Shield, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -112,8 +113,8 @@ export function MirrorStatusTab() {
                         Mirror Health
                     </CardTitle>
                     <CardDescription>
-                        The procurement mirror caches blockchain data in MySQL for fast queries. Health measures how well the mirror matches the
-                        blockchain source of truth.
+                        The procurement mirror stores blockchain records in PostgreSQL for fast queries. Health summarizes the recorded mirror
+                        state and unresolved integrity findings.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -130,16 +131,16 @@ export function MirrorStatusTab() {
                         </div>
                         <div className="flex flex-col gap-2">
                             <p className="text-muted-foreground text-sm">Last Sync</p>
-                            <p className="text-sm font-medium">{status.last_sync ? new Date(status.last_sync).toLocaleString() : 'Never'}</p>
+                            <p className="text-sm font-medium">{status.last_sync ? new Date(status.last_sync).toLocaleString() : 'Not recorded'}</p>
                         </div>
                         <div className="flex flex-col gap-2">
                             <p className="text-muted-foreground text-sm">Last Verified</p>
-                            <p className="text-sm font-medium">{status.last_verified ? new Date(status.last_verified).toLocaleString() : 'Never'}</p>
+                            <p className="text-sm font-medium">{status.last_verified ? new Date(status.last_verified).toLocaleString() : 'Not recorded'}</p>
                         </div>
                         <div className="flex flex-col gap-2">
                             <p className="text-muted-foreground text-sm">Last Audit Run</p>
                             <p className="text-sm font-medium">
-                                {status.last_audit_run ? new Date(status.last_audit_run).toLocaleString() : 'Never'}
+                                {status.last_audit_run ? new Date(status.last_audit_run).toLocaleString() : 'Not recorded'}
                             </p>
                         </div>
                         <div className="flex flex-col gap-2">
@@ -190,7 +191,7 @@ export function MirrorStatusTab() {
                     {!status.stream_counts || Object.keys(status.stream_counts).length === 0 ? (
                         <div className="text-muted-foreground flex flex-col items-center justify-center py-8">
                             <Database className="mb-2" />
-                            <p>No mirror records yet. Run `php artisan blockchain:sync` to populate.</p>
+                            <p>No mirror records yet. Run `laravel blockchain:sync` to populate.</p>
                         </div>
                     ) : (
                         <Table>
@@ -289,22 +290,20 @@ export function MirrorStatusTab() {
             {/* Quick Actions */}
             <Card>
                 <CardHeader>
-                    <CardTitle>Quick Actions</CardTitle>
-                    <CardDescription>Manual sync and verification commands</CardDescription>
+                    <CardTitle>Available Actions</CardTitle>
+                    <CardDescription>Laravel for Rust commands and integrity review</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="flex flex-col gap-2 text-sm">
                         <div className="flex items-center gap-2">
-                            <code className="bg-muted rounded px-2 py-1">php artisan blockchain:sync</code>
-                            <span className="text-muted-foreground">— Full rebuild from blockchain</span>
+                            <code className="bg-muted rounded px-2 py-1">laravel blockchain:sync</code>
+                            <span className="text-muted-foreground">Synchronize normalized records from MultiChain</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <code className="bg-muted rounded px-2 py-1">php artisan blockchain:audit</code>
-                            <span className="text-muted-foreground">— Verify mirror integrity</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <code className="bg-muted rounded px-2 py-1">{'php artisan blockchain:repair {pr-number}'}</code>
-                            <span className="text-muted-foreground">— Repair specific PR from chain (e.g. PR-2025-001)</span>
+                            <Link className="text-primary underline-offset-4 hover:underline" href="/admin/integrity-breaches">
+                                Review integrity breaches
+                            </Link>
+                            <span className="text-muted-foreground">Repair supported pending findings or review manual cases</span>
                         </div>
                     </div>
                 </CardContent>

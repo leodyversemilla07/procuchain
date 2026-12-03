@@ -1,4 +1,15 @@
 import { HeroCard } from '@/components/hero-card';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { StatsGrid } from '@/components/stats-grid';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -80,6 +91,8 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
     const [stream, setStream] = useState(filters.stream ?? '');
     const [status, setStatus] = useState(filters.status ?? 'pending');
     const [prNumber, setPrNumber] = useState(filters.pr_number ?? '');
+    const [repairPrOpen, setRepairPrOpen] = useState(false);
+    const [repairingPr, setRepairingPr] = useState(false);
 
     const applyFilters = () => {
         const query: Record<string, string> = {};
@@ -97,6 +110,20 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
         setPrNumber('');
         router.get('/admin/integrity-breaches', { status: 'pending' }, { preserveState: true, replace: true });
     };
+
+    const repairPr = () => {
+        router.post(
+            '/admin/integrity-breaches/repair-pr',
+            { pr_number: prNumber },
+            {
+                preserveScroll: true,
+                onStart: () => setRepairingPr(true),
+                onFinish: () => setRepairingPr(false),
+            },
+        );
+    };
+
+    const canRepairPr = status === 'pending' && /^PR-\\d{4}-\\d{3}(-\\d{4})?$/.test(prNumber);
 
     return (
         <AppLayout
@@ -196,6 +223,36 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                         <Button variant="outline" onClick={clearFilters}>
                             Clear
                         </Button>
+                        {canRepairPr && (
+                            <AlertDialog open={repairPrOpen} onOpenChange={setRepairPrOpen}>
+                                <AlertDialogTrigger
+                                    render={<Button variant="destructive" disabled={repairingPr} />}
+                                    nativeButton={false}
+                                >
+                                    {repairingPr ? 'Repairing…' : `Repair PR ${prNumber}`}
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Repair PR {prNumber} from MultiChain?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            The Rust app will sync records from the blockchain and mark only verified,
+                                            resolved violations as restored. Other violation types will require manual
+                                            review.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction
+                                            onClick={repairPr}
+                                            disabled={repairingPr}
+                                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                        >
+                                            Repair PR
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        )}
                     </CardContent>
                 </Card>
                 <Card>

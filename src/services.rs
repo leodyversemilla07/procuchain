@@ -3,6 +3,7 @@ pub mod audit_logs;
 pub mod blockchain_network;
 pub mod blockchain_sync;
 pub mod dashboard_analytics;
+pub mod integrity_repairs;
 pub mod login_logs;
 pub mod multichain;
 pub mod notification_preferences;

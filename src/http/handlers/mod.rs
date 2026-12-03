@@ -9,6 +9,7 @@ pub mod dashboard;
 pub mod document_downloads;
 pub mod email_verification;
 pub mod integrity_breaches;
+pub mod integrity_repairs;
 pub mod invitations;
 pub mod locked_accounts;
 pub mod login_logs;

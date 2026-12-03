@@ -3,8 +3,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, FileSearch } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowLeft, FileSearch, Wrench } from 'lucide-react';
+import { useState } from 'react';
 
 interface IntegrityAuditLog {
     id: number;
@@ -43,7 +44,21 @@ function JsonPanel({ title, value }: { title: string; value: unknown }) {
     );
 }
 
-export default function IntegrityAuditLogDetail({ log }: { log: IntegrityAuditLog }) {
+export default function IntegrityAuditLogDetail({ log, canRepair }: { log: IntegrityAuditLog; canRepair: boolean }) {
+    const [repairing, setRepairing] = useState(false);
+
+    const repair = () => {
+        router.post(
+            `/admin/integrity-audit-logs/${log.id}/repair`,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setRepairing(true),
+                onFinish: () => setRepairing(false),
+            },
+        );
+    };
+
     return (
         <AppLayout
             breadcrumbs={[
@@ -59,12 +74,25 @@ export default function IntegrityAuditLogDetail({ log }: { log: IntegrityAuditLo
                     title={`Integrity Audit Entry #${log.id}`}
                     description={`${log.violation_type.replaceAll('_', ' ')} for ${log.stream_key} in ${log.stream}.`}
                     actions={
-                        <Button variant="outline" render={<Link href="/admin/integrity-audit-logs" />}>
-                            <ArrowLeft />
-                            Back to audit logs
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            {canRepair && log.recovery_status === 'pending' && (
+                                <Button variant="destructive" onClick={repair} disabled={repairing}>
+                                    <Wrench />
+                                    {repairing ? 'Repairing…' : 'Repair from Blockchain'}
+                                </Button>
+                            )}
+                            <Button variant="outline" render={<Link href="/admin/integrity-audit-logs" />}>
+                                <ArrowLeft />
+                                Back to audit logs
+                            </Button>
+                        </div>
                     }
                 />
+                {log.recovery_status === 'pending' && !canRepair && (
+                    <p className="text-muted-foreground text-sm">
+                        This violation type needs manual review; automatic repair is not available.
+                    </p>
+                )}
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">Record details</CardTitle>

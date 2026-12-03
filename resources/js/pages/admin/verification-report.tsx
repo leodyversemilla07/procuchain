@@ -274,6 +274,19 @@ export default function VerificationReportPage({ runId, report }: PageProps) {
                                                 />
                                                 <Snapshot title="Database Snapshot" value={violation.mirror_snapshot} />
                                             </div>
+                                            <div>
+                                                <Button
+                                                    variant="outline"
+                                                    nativeButton={false}
+                                                    render={
+                                                        <Link
+                                                            href={`/admin/integrity-audit-logs/detail/${violation.id}`}
+                                                        />
+                                                    }
+                                                >
+                                                    Review audit record
+                                                </Button>
+                                            </div>
                                         </div>
                                     </details>
                                 ))}

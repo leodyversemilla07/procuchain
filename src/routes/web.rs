@@ -2,11 +2,12 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     audit_logs, auth, blockchain_explorer, blockchain_jobs, blockchain_network, blockchain_sync, blocked_ips,
-    dashboard, document_downloads, email_verification, integrity_breaches, invitations, locked_accounts, login_logs,
-    notifications, pdf_viewer, procurement_archives, procurement_corrections, procurement_delivery_details,
-    procurement_document_corrections, procurement_documents, procurement_initiation, procurement_stage_actions,
-    procurement_stage_decisions, procurement_stage_repetitions, procurement_verification, procurements, reports,
-    settings, shared_ledger, stage_document_configs, two_factor, user_invitations, users, workflow, workflow_configs,
+    dashboard, document_downloads, email_verification, integrity_breaches, integrity_repairs, invitations,
+    locked_accounts, login_logs, notifications, pdf_viewer, procurement_archives, procurement_corrections,
+    procurement_delivery_details, procurement_document_corrections, procurement_documents, procurement_initiation,
+    procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions, procurement_verification,
+    procurements, reports, settings, shared_ledger, stage_document_configs, two_factor, user_invitations, users,
+    workflow, workflow_configs,
 };
 use laravel::auth::Authenticate;
 use laravel::http::middleware::{LimitUploads, Throttle};
@@ -56,7 +57,20 @@ pub fn routes(route: &mut Router) {
         route.get("/bac-chairman/shared-ledger", shared_ledger::bac_chairman);
         route.get("/hope/shared-ledger", shared_ledger::hope);
         route.get("/admin/dashboard", dashboard::admin);
+        route.get(
+            "/admin/integrity-breaches/mirror-status",
+            integrity_breaches::mirror_status,
+        );
         route.get("/admin/integrity-breaches", integrity_breaches::index);
+        route
+            .post("/admin/integrity-breaches/repair-pr", integrity_repairs::repair_pr)
+            .middleware(Throttle::per_minute(5).bucket("integrity-repair-pr"));
+        route
+            .post("/admin/integrity-breaches/{id}/repair", integrity_repairs::store)
+            .middleware(Throttle::per_minute(5).bucket("integrity-repair"));
+        route
+            .post("/admin/integrity-audit-logs/{id}/repair", integrity_repairs::store)
+            .middleware(Throttle::per_minute(5).bucket("integrity-repair"));
         route.get("/admin/integrity-breaches/detail/{id}", integrity_breaches::show);
         route.get("/admin/integrity-audit-logs", integrity_breaches::audit_index);
         route.get(

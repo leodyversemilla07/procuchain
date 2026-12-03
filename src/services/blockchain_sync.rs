@@ -27,14 +27,22 @@ pub struct SyncCounts {
 }
 
 pub async fn sync_all(multichain: &MultiChain) -> laravel::Result<SyncCounts> {
-    let procurements = sync_metadata(multichain).await?;
-    let stages = sync_stages(multichain).await?;
-    let documents = sync_documents(multichain).await?;
-    let events = sync_events(multichain).await?;
-    let corrections = sync_document_corrections(multichain).await?;
-    let archives = sync_archives(multichain).await?;
-    let metadata_corrections = sync_metadata_corrections(multichain).await?;
-    let files = sync_files(multichain).await?;
+    sync(multichain, None).await
+}
+
+pub async fn sync_pr(multichain: &MultiChain, pr_number: &str) -> laravel::Result<SyncCounts> {
+    sync(multichain, Some(pr_number)).await
+}
+
+async fn sync(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Result<SyncCounts> {
+    let procurements = sync_metadata(multichain, pr_number).await?;
+    let stages = sync_stages(multichain, pr_number).await?;
+    let documents = sync_documents(multichain, pr_number).await?;
+    let events = sync_events(multichain, pr_number).await?;
+    let corrections = sync_document_corrections(multichain, pr_number).await?;
+    let archives = sync_archives(multichain, pr_number).await?;
+    let metadata_corrections = sync_metadata_corrections(multichain, pr_number).await?;
+    let files = sync_files(multichain, pr_number).await?;
 
     Ok(SyncCounts {
         procurements,
@@ -48,10 +56,13 @@ pub async fn sync_all(multichain: &MultiChain) -> laravel::Result<SyncCounts> {
     })
 }
 
-async fn sync_metadata(multichain: &MultiChain) -> laravel::Result<usize> {
+async fn sync_metadata(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Result<usize> {
     let mut count = 0;
     for item in stream_items(multichain, "procurement.metadata").await? {
         let Some(data) = item_data(&item) else { continue };
+        if !matches_pr(&item, &data, pr_number) {
+            continue;
+        }
         let Some(pr_number) = text(&data, "pr_number") else {
             continue;
         };
@@ -138,10 +149,13 @@ async fn sync_metadata(multichain: &MultiChain) -> laravel::Result<usize> {
     Ok(count)
 }
 
-async fn sync_stages(multichain: &MultiChain) -> laravel::Result<usize> {
+async fn sync_stages(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Result<usize> {
     let mut count = 0;
     for item in stream_items(multichain, "procurement.status").await? {
         let Some(data) = item_data(&item) else { continue };
+        if !matches_pr(&item, &data, pr_number) {
+            continue;
+        }
         let Some(pr_number) = text(&data, "pr_number") else {
             continue;
         };
@@ -212,10 +226,13 @@ async fn sync_stages(multichain: &MultiChain) -> laravel::Result<usize> {
     Ok(count)
 }
 
-async fn sync_documents(multichain: &MultiChain) -> laravel::Result<usize> {
+async fn sync_documents(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Result<usize> {
     let mut count = 0;
     for item in stream_items(multichain, "procurement.documents").await? {
         let Some(data) = item_data(&item) else { continue };
+        if !matches_pr(&item, &data, pr_number) {
+            continue;
+        }
         let Some(pr_number) = text(&data, "pr_number") else {
             continue;
         };
@@ -299,10 +316,13 @@ async fn sync_documents(multichain: &MultiChain) -> laravel::Result<usize> {
     Ok(count)
 }
 
-async fn sync_events(multichain: &MultiChain) -> laravel::Result<usize> {
+async fn sync_events(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Result<usize> {
     let mut count = 0;
     for item in stream_items(multichain, "procurement.events").await? {
         let Some(data) = item_data(&item) else { continue };
+        if !matches_pr(&item, &data, pr_number) {
+            continue;
+        }
         let Some(pr_number) = text(&data, "pr_number") else {
             continue;
         };
@@ -368,10 +388,13 @@ async fn sync_events(multichain: &MultiChain) -> laravel::Result<usize> {
     Ok(count)
 }
 
-async fn sync_document_corrections(multichain: &MultiChain) -> laravel::Result<usize> {
+async fn sync_document_corrections(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Result<usize> {
     let mut count = 0;
     for item in stream_items(multichain, "procurement.corrections").await? {
         let Some(data) = item_data(&item) else { continue };
+        if !matches_pr(&item, &data, pr_number) {
+            continue;
+        }
         let Some(pr_number) = text(&data, "pr_number") else {
             continue;
         };
@@ -434,10 +457,13 @@ async fn sync_document_corrections(multichain: &MultiChain) -> laravel::Result<u
     Ok(count)
 }
 
-async fn sync_archives(multichain: &MultiChain) -> laravel::Result<usize> {
+async fn sync_archives(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Result<usize> {
     let mut count = 0;
     for item in stream_items(multichain, "procurement.archive").await? {
         let Some(data) = item_data(&item) else { continue };
+        if !matches_pr(&item, &data, pr_number) {
+            continue;
+        }
         let pr_number = text(&data, "pr_number").or_else(|| item["keys"][0].as_str().map(str::to_owned));
         let Some(pr_number) = pr_number else { continue };
         let Some(txid) = text(&item, "txid") else { continue };
@@ -487,10 +513,13 @@ async fn sync_archives(multichain: &MultiChain) -> laravel::Result<usize> {
     Ok(count)
 }
 
-async fn sync_metadata_corrections(multichain: &MultiChain) -> laravel::Result<usize> {
+async fn sync_metadata_corrections(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Result<usize> {
     let mut count = 0;
     for item in stream_items(multichain, "procurement.metadata.corrections").await? {
         let Some(data) = item_data(&item) else { continue };
+        if !matches_pr(&item, &data, pr_number) {
+            continue;
+        }
         let Some(pr_number) = text(&data, "pr_number") else {
             continue;
         };
@@ -553,10 +582,13 @@ async fn sync_metadata_corrections(multichain: &MultiChain) -> laravel::Result<u
     Ok(count)
 }
 
-async fn sync_files(multichain: &MultiChain) -> laravel::Result<usize> {
+async fn sync_files(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Result<usize> {
     let mut count = 0;
     for item in stream_items(multichain, "File.metadata").await? {
         let Some(data) = item_data(&item) else { continue };
+        if !matches_pr(&item, &data, pr_number) {
+            continue;
+        }
         let Some(file_key) = text(&data, "file_key") else {
             continue;
         };
@@ -661,6 +693,18 @@ fn file_data_hash(
         "{:x}",
         Sha256::digest(serde_json::to_vec(&payload).expect("file metadata is serializable"))
     )
+}
+
+fn matches_pr(item: &Value, data: &Value, pr_number: Option<&str>) -> bool {
+    let Some(pr_number) = pr_number else { return true };
+    let record_pr = text(data, "pr_number");
+    let item_key = item["keys"]
+        .as_array()
+        .and_then(|keys| keys.first())
+        .and_then(Value::as_str);
+    let file_pr = text(data, "file_key").and_then(|file_key| file_key.split('/').next().map(str::to_owned));
+
+    record_pr.as_deref() == Some(pr_number) || item_key == Some(pr_number) || file_pr.as_deref() == Some(pr_number)
 }
 
 async fn stream_items(multichain: &MultiChain, stream: &str) -> laravel::Result<Vec<Value>> {

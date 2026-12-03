@@ -32,9 +32,16 @@ async fn violation(stream_key: &str, recovery_status: &str, severity: &str) -> l
 #[laravel::test]
 async fn integrity_breaches_are_admin_only(app: Application) -> laravel::Result<()> {
     app.get("/admin/integrity-breaches").await.assert_redirect_to("/login");
+    app.get("/admin/integrity-breaches/mirror-status")
+        .await
+        .assert_redirect_to("/login");
 
     let user = User::factory().create().await?;
     app.get("/admin/integrity-breaches")
+        .acting_as(&user)
+        .await
+        .assert_forbidden();
+    app.get("/admin/integrity-breaches/mirror-status")
         .acting_as(&user)
         .await
         .assert_forbidden();
@@ -46,6 +53,38 @@ async fn integrity_breaches_are_admin_only(app: Application) -> laravel::Result<
         .acting_as(&user)
         .await
         .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_can_view_mirror_status_counts(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    violation("PR-2026-010", "pending", "critical").await?;
+    violation("PR-2026-011", "pending", "high").await?;
+    violation("PR-2026-012", "restored", "critical").await?;
+
+    app.get("/admin/integrity-breaches/mirror-status")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_path("total_records", 0)
+        .assert_json_path("unresolved_breaches", 2)
+        .assert_json_path("pending_repairs", 2)
+        .assert_json_path(
+            "stream_counts",
+            json!({
+                "procurement.metadata": 0,
+                "procurement.status": 0,
+                "procurement.documents": 0,
+                "procurement.events": 0,
+                "procurement.corrections": 0,
+                "procurement.archive": 0,
+                "procurement.metadata.corrections": 0,
+                "file.metadata": 0,
+            }),
+        )
+        .assert_json_path("breach_counts.hash_mismatch", 2);
 
     Ok(())
 }
@@ -150,7 +189,8 @@ async fn admins_can_filter_and_open_integrity_audit_records(app: Application) ->
         .assert_inertia()
         .component("admin/integrity-audit-log-detail")
         .equals("log.id", log.id)
-        .equals("log.recovery_status", "pending");
+        .equals("log.recovery_status", "pending")
+        .equals("canRepair", true);
 
     app.get("/admin/integrity-audit-logs/report/run-2026-001")
         .acting_as(&user)
@@ -204,7 +244,8 @@ async fn admins_can_open_breach_details_with_blockchain_data(app: Application) -
         .equals("breach.id", breach.id)
         .equals("breach.database_snapshot.title", "Database title")
         .equals("breach.blockchain_snapshot.title", "Detected chain title")
-        .equals("breach.blockchain_data.title", "Current chain title");
+        .equals("breach.blockchain_data.title", "Current chain title")
+        .equals("canRepair", false);
 
     http.assert_sent_count(1);
 

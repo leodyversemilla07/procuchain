@@ -3,9 +3,13 @@ use std::collections::BTreeMap;
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::models::{IntegrityViolationLog, IntegrityViolationLogPolicy, User};
+use crate::models::{
+    BlockchainFile, IntegrityViolationLog, IntegrityViolationLogPolicy, Procurement, ProcurementArchive,
+    ProcurementDocument, ProcurementDocumentCorrection, ProcurementEvent, ProcurementMetadataCorrection,
+    ProcurementStage, User,
+};
 use crate::services::multichain::MultiChain;
 
 #[laravel::query]
@@ -110,6 +114,57 @@ pub async fn index(
     ))
 }
 
+pub async fn mirror_status(Authenticated(actor): Authenticated<User>) -> laravel::Result<Json<Value>> {
+    actor.authorize(IntegrityViolationLogPolicy::view_any, ()).await?;
+
+    let procurements = Procurement::query().count().await?;
+    let stages = ProcurementStage::query().count().await?;
+    let documents = ProcurementDocument::query().count().await?;
+    let events = ProcurementEvent::query().count().await?;
+    let corrections = ProcurementDocumentCorrection::query().count().await?;
+    let archives = ProcurementArchive::query().count().await?;
+    let metadata_corrections = ProcurementMetadataCorrection::query().count().await?;
+    let files = BlockchainFile::query().count().await?;
+    let total_records =
+        procurements + stages + documents + events + corrections + archives + metadata_corrections + files;
+
+    let pending = IntegrityViolationLog::query().filter(IntegrityViolationLog::recovery_status.eq("pending"));
+    let unresolved_breaches = pending.clone().count().await?;
+    let violation_types = pending.pluck(IntegrityViolationLog::violation_type).await?;
+    let breach_counts = violation_types
+        .into_iter()
+        .fold(BTreeMap::<String, usize>::new(), |mut counts, kind| {
+            *counts.entry(kind).or_default() += 1;
+            counts
+        });
+    let last_audit = IntegrityViolationLog::query()
+        .order_by(IntegrityViolationLog::created_at.desc())
+        .order_by(IntegrityViolationLog::id.desc())
+        .first()
+        .await?;
+    let last_audit_at = last_audit.map(|log| log.created_at);
+
+    Ok(Json(json!({
+        "total_records": total_records,
+        "unresolved_breaches": unresolved_breaches,
+        "last_sync": Option::<String>::None,
+        "last_verified": last_audit_at,
+        "last_audit_run": last_audit_at,
+        "pending_repairs": unresolved_breaches,
+        "stream_counts": {
+            "procurement.metadata": procurements,
+            "procurement.status": stages,
+            "procurement.documents": documents,
+            "procurement.events": events,
+            "procurement.corrections": corrections,
+            "procurement.archive": archives,
+            "procurement.metadata.corrections": metadata_corrections,
+            "file.metadata": files,
+        },
+        "breach_counts": breach_counts,
+    })))
+}
+
 pub async fn show(
     Authenticated(actor): Authenticated<User>,
     multichain: Inject<MultiChain>,
@@ -123,6 +178,7 @@ pub async fn show(
             props! {
                 breachId => id,
                 breach => Option::<serde_json::Value>::None,
+                canRepair => false,
                 error => Some("Breach not found.".to_owned()),
             },
         ));
@@ -148,6 +204,16 @@ pub async fn show(
         None
     };
 
+    let supported_type = matches!(
+        log.violation_type.as_str(),
+        "row_deleted" | "hash_mismatch" | "content_mismatch" | "user_address_tampered"
+    );
+    let has_differences = log
+        .field_differences
+        .as_ref()
+        .and_then(serde_json::Value::as_array)
+        .is_some_and(|differences| !differences.is_empty());
+    let can_repair = supported_type && (log.violation_type == "row_deleted" || has_differences);
     let breach = serde_json::json!({
         "id": log.id,
         "stream": log.stream,
@@ -168,6 +234,7 @@ pub async fn show(
         props! {
             breachId => id,
             breach,
+            canRepair => can_repair,
             error => Option::<String>::None,
         },
     ))
@@ -313,6 +380,19 @@ pub async fn verification_report(
 pub async fn audit_show(Authenticated(actor): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
     actor.authorize(IntegrityViolationLogPolicy::view_any, ()).await?;
     let log = IntegrityViolationLog::find_or_fail(id).await?;
+    let supported_type = matches!(
+        log.violation_type.as_str(),
+        "row_deleted" | "hash_mismatch" | "content_mismatch" | "user_address_tampered"
+    );
+    let has_differences = log
+        .field_differences
+        .as_ref()
+        .and_then(serde_json::Value::as_array)
+        .is_some_and(|differences| !differences.is_empty());
+    let can_repair = supported_type && (log.violation_type == "row_deleted" || has_differences);
 
-    Ok(inertia::render("admin/integrity-audit-log-detail", props! { log }))
+    Ok(inertia::render(
+        "admin/integrity-audit-log-detail",
+        props! { log, canRepair => can_repair },
+    ))
 }

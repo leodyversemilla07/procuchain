@@ -3,9 +3,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import { ArrowLeft, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ShieldAlert, Wrench } from 'lucide-react';
+import { useState } from 'react';
 
 interface FieldDifference {
     field: string;
@@ -31,6 +32,7 @@ interface BreachDetail {
 interface PageProps {
     breachId: number;
     breach: BreachDetail | null;
+    canRepair: boolean;
     error?: string | null;
 }
 
@@ -59,7 +61,23 @@ function SnapshotCard({ title, description, value }: { title: string; descriptio
     );
 }
 
-export default function BreachDetailPage({ breachId, breach, error }: PageProps) {
+export default function BreachDetailPage({ breachId, breach, canRepair, error }: PageProps) {
+    const [repairing, setRepairing] = useState(false);
+
+    const repair = () => {
+        if (!breach) return;
+
+        router.post(
+            `/admin/integrity-breaches/${breach.id}/repair`,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setRepairing(true),
+                onFinish: () => setRepairing(false),
+            },
+        );
+    };
+
     return (
         <AppLayout
             breadcrumbs={[
@@ -82,12 +100,26 @@ export default function BreachDetailPage({ breachId, breach, error }: PageProps)
                     }
                     description={breach ? `${breach.stream_key} · ${breach.stream}` : `Integrity breach #${breachId}`}
                     actions={
-                        <Button variant="outline" render={<Link href="/admin/integrity-breaches" />}>
-                            <ArrowLeft />
-                            Back to breaches
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            {canRepair && breach?.recovery_status === 'pending' && (
+                                <Button variant="destructive" onClick={repair} disabled={repairing}>
+                                    <Wrench />
+                                    {repairing ? 'Repairing…' : 'Repair from Blockchain'}
+                                </Button>
+                            )}
+                            <Button variant="outline" render={<Link href="/admin/integrity-breaches" />}>
+                                <ArrowLeft />
+                                Back to breaches
+                            </Button>
+                        </div>
                     }
                 />
+
+                {breach?.recovery_status === 'pending' && !canRepair && (
+                    <p className="text-muted-foreground text-sm">
+                        This violation type needs manual review; automatic repair is not available.
+                    </p>
+                )}
 
                 {error ? (
                     <Card className="border-destructive">

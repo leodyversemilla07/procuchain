@@ -38,4 +38,8 @@ impl IntegrityViolationLogPolicy {
     pub fn view_any(user: &User) -> bool {
         user.role.as_deref() == Some("admin")
     }
+
+    pub fn repair(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
 }
