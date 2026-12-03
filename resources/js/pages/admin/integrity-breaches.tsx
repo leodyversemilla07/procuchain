@@ -28,10 +28,11 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import { AlertTriangle, FileSearch, ShieldAlert } from 'lucide-react';
-import { useState } from 'react';
+import { AlertTriangle, FileSearch, ShieldAlert, Wrench } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface BreachRecord {
     id: number;
@@ -76,7 +77,10 @@ interface PageProps {
     breachTypes: Record<string, string>;
     streams: Record<string, string>;
     stats: { total: number; unresolved: number; critical: number; high: number };
+    status?: string;
+    error?: string;
     verificationStatus: { status: string };
+    [key: string]: unknown;
 }
 
 const severityVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -87,12 +91,31 @@ const severityVariant: Record<string, 'default' | 'secondary' | 'destructive' | 
 };
 
 export default function IntegrityBreaches({ breaches, filters, breachTypes, streams, stats }: PageProps) {
+    const { status: flashStatus, error: flashError } = usePage<PageProps>().props;
     const [violationType, setViolationType] = useState(filters.violation_type ?? '');
     const [stream, setStream] = useState(filters.stream ?? '');
     const [status, setStatus] = useState(filters.status ?? 'pending');
     const [prNumber, setPrNumber] = useState(filters.pr_number ?? '');
     const [repairPrOpen, setRepairPrOpen] = useState(false);
     const [repairingPr, setRepairingPr] = useState(false);
+    const [repairingBreachId, setRepairingBreachId] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (flashStatus) toast.success(flashStatus);
+        if (flashError) toast.error(flashError);
+    }, [flashStatus, flashError]);
+
+    const repairBreach = (id: number) => {
+        router.post(
+            `/admin/integrity-breaches/${id}/repair`,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setRepairingBreachId(id),
+                onFinish: () => setRepairingBreachId(null),
+            },
+        );
+    };
 
     const applyFilters = () => {
         const query: Record<string, string> = {};
@@ -280,6 +303,7 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                                         <TableHead>Stream / PR</TableHead>
                                         <TableHead>Transaction</TableHead>
                                         <TableHead>Status</TableHead>
+                                        <TableHead className="text-right">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -321,6 +345,61 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                                                 >
                                                     {breach.recovery_status}
                                                 </Badge>
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="flex justify-end gap-2">
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        render={
+                                                            <Link
+                                                                href={`/admin/integrity-breaches/detail/${breach.id}`}
+                                                            />
+                                                        }
+                                                        nativeButton={false}
+                                                    >
+                                                        Details
+                                                    </Button>
+                                                    {breach.recovery_status === 'pending' && (
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger
+                                                                render={
+                                                                    <Button
+                                                                        variant="outline"
+                                                                        size="sm"
+                                                                        disabled={repairingBreachId === breach.id}
+                                                                    />
+                                                                }
+                                                                nativeButton={false}
+                                                            >
+                                                                <Wrench data-icon="inline-start" />
+                                                                {repairingBreachId === breach.id
+                                                                    ? 'Repairing…'
+                                                                    : 'Repair'}
+                                                            </AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader>
+                                                                    <AlertDialogTitle>
+                                                                        Repair breach for {breach.stream_key}?
+                                                                    </AlertDialogTitle>
+                                                                    <AlertDialogDescription>
+                                                                        The application will sync procurement data from
+                                                                        MultiChain and mark this breach restored only if
+                                                                        the integrity check passes.
+                                                                    </AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                    <AlertDialogAction
+                                                                        onClick={() => repairBreach(breach.id)}
+                                                                    >
+                                                                        Repair from blockchain
+                                                                    </AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    )}
+                                                </div>
                                             </TableCell>
                                         </TableRow>
                                     ))}
