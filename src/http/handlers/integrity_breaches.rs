@@ -106,3 +106,107 @@ pub async fn index(
         },
     ))
 }
+
+#[laravel::query]
+pub struct IntegrityAuditFilters {
+    #[validate(one_of(
+        "hash_mismatch",
+        "content_mismatch",
+        "unauthorized_publisher",
+        "row_deleted",
+        "user_address_tampered",
+        "unauthorized_record"
+    ))]
+    violation_type: Option<String>,
+    #[validate(max_length(255))]
+    stream_key: Option<String>,
+    #[validate(max_length(36))]
+    verification_run_id: Option<String>,
+    #[validate(one_of("critical", "high", "medium", "low"))]
+    severity: Option<String>,
+    #[validate(one_of("pending", "restored", "failed", "skipped"))]
+    recovery_status: Option<String>,
+    #[validate(one_of("scheduled", "manual", "read_time"))]
+    source: Option<String>,
+}
+
+pub async fn audit_index(
+    Authenticated(actor): Authenticated<User>,
+    Query(filters): Query<IntegrityAuditFilters>,
+) -> laravel::Result<Page> {
+    actor.authorize(IntegrityViolationLogPolicy::view_any, ()).await?;
+
+    let mut query = IntegrityViolationLog::query();
+    if let Some(violation_type) = filters.violation_type.as_deref() {
+        query = query.filter(IntegrityViolationLog::violation_type.eq(violation_type));
+    }
+    if let Some(stream_key) = filters.stream_key.as_deref() {
+        query = query.filter(IntegrityViolationLog::stream_key.eq(stream_key));
+    }
+    if let Some(run_id) = filters.verification_run_id.as_deref() {
+        query = query.filter(IntegrityViolationLog::verification_run_id.eq(Some(run_id.to_owned())));
+    }
+    if let Some(severity) = filters.severity.as_deref() {
+        query = query.filter(IntegrityViolationLog::severity.eq(severity));
+    }
+    if let Some(status) = filters.recovery_status.as_deref() {
+        query = query.filter(IntegrityViolationLog::recovery_status.eq(status));
+    }
+    if let Some(source) = filters.source.as_deref() {
+        query = query.filter(IntegrityViolationLog::source.eq(source));
+    }
+
+    let logs = query
+        .order_by(IntegrityViolationLog::created_at.desc())
+        .order_by(IntegrityViolationLog::id.desc())
+        .paginate(50)
+        .await?
+        .with_query_string();
+
+    Ok(inertia::render(
+        "admin/integrity-audit-logs",
+        props! {
+            logs,
+            filters => json!({
+                "violation_type": filters.violation_type,
+                "stream_key": filters.stream_key,
+                "verification_run_id": filters.verification_run_id,
+                "severity": filters.severity,
+                "recovery_status": filters.recovery_status,
+                "source": filters.source,
+            }),
+            violationTypes => json!({
+                "hash_mismatch": "Hash Mismatch",
+                "content_mismatch": "Content Mismatch",
+                "unauthorized_publisher": "Unauthorized Publisher",
+                "row_deleted": "Row Deleted",
+                "user_address_tampered": "User Address Tampered",
+                "unauthorized_record": "Unauthorized Record",
+            }),
+            recoveryStatuses => json!({
+                "pending": "Pending",
+                "restored": "Restored",
+                "failed": "Failed",
+                "skipped": "Skipped",
+            }),
+            severityLevels => json!({
+                "critical": "Critical",
+                "high": "High",
+                "medium": "Medium",
+                "low": "Low",
+            }),
+            sources => json!({
+                "scheduled": "Scheduled",
+                "manual": "Manual",
+                "read_time": "Read time",
+            }),
+        },
+    ))
+}
+
+pub async fn audit_show(Authenticated(actor): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
+    actor.authorize(IntegrityViolationLogPolicy::view_any, ()).await?;
+    let log = IntegrityViolationLog::find_or_fail(id).await?;
+
+    Ok(inertia::render("admin/integrity-audit-log-detail", props! { log }))
+}

@@ -48,6 +48,7 @@ const getNavItemsByRole = (role: string, permissions: ReturnType<typeof usePermi
         items.push({ title: 'Login Logs', href: '/admin/login-logs', icon: ScrollText });
         items.push({ title: 'Audit Log', href: '/admin/audit-log', icon: ScrollText });
         items.push({ title: 'Integrity Breaches', href: '/admin/integrity-breaches', icon: ShieldAlert });
+        items.push({ title: 'Integrity Audit Logs', href: '/admin/integrity-audit-logs', icon: ScrollText });
         items.push({ title: 'Blockchain Explorer', href: '/admin/blockchain-explorer', icon: Blocks });
         items.push({ title: 'Blockchain Network', href: '/admin/network', icon: Network });
         items.push({ title: 'Shared Ledger', href: '/admin/shared-ledger', icon: BookOpen });

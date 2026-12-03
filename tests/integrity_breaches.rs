@@ -80,3 +80,44 @@ async fn admins_can_review_pending_integrity_breaches_with_php_page_props(app: A
 
     Ok(())
 }
+
+#[laravel::test]
+async fn admins_can_filter_and_open_integrity_audit_records(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let log = create!(IntegrityViolationLog {
+        stream: "procurement.metadata",
+        stream_key: "PR-2026-004",
+        txid: Some("chain-txid-004".to_owned()),
+        violation_type: "content_mismatch",
+        severity: "critical",
+        field_differences: Some(json!([{
+            "field": "title",
+            "old_value": "changed",
+            "new_value": "on-chain",
+        }])),
+        verification_run_id: Some("run-2026-001".to_owned()),
+        source: "manual",
+        created_at: laravel::now().timestamp(),
+        ..
+    })
+    .await?;
+
+    app.get("/admin/integrity-audit-logs?verification_run_id=run-2026-001&source=manual&severity=critical")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("admin/integrity-audit-logs")
+        .equals("logs.total", 1)
+        .equals("logs.data.0.id", log.id)
+        .equals("logs.data.0.stream_key", "PR-2026-004");
+
+    app.get(format!("/admin/integrity-audit-logs/detail/{}", log.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("admin/integrity-audit-log-detail")
+        .equals("log.id", log.id)
+        .equals("log.recovery_status", "pending");
+
+    Ok(())
+}
