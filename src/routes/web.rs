@@ -91,6 +91,14 @@ pub fn routes(route: &mut Router) {
             .middleware(Throttle::per_minute(6).bucket("password-update"));
         route.get("/settings/email-notification", settings::edit_email_notifications);
         route.patch("/settings/email-notification", settings::update_email_notifications);
+        route.get(
+            "/settings/notification-preferences",
+            settings::edit_notification_preferences,
+        );
+        route.patch(
+            "/settings/notification-preferences",
+            settings::update_notification_preferences,
+        );
         route.inertia("/settings/appearance", "settings/appearance-settings");
         route.get("/bac-secretariat/dashboard", dashboard::bac_secretariat);
         route.get("/bac-chairman/dashboard", dashboard::bac_chairman);

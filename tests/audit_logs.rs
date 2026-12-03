@@ -104,6 +104,23 @@ async fn unlock_actions_notify_users_and_can_be_suppressed_by_preference(app: Ap
         .acting_as(&admin)
         .await
         .assert_redirect();
+
+    let mut event_opted_out = User::factory().create().await?;
+    update!(event_opted_out {
+        account_locked: true,
+        locked_at: Some(laravel::now()),
+        lock_expires_at: Some(laravel::now().plus(2.hours())),
+        notification_preferences: Some(json!({
+            "account_security": { "email": false, "push": true }
+        })),
+    })
+    .await?;
+
+    app.post(format!("/admin/accounts/{}/unlock", event_opted_out.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect();
+
     sent.assert_sent_times::<AccountUnlockedEmail>(1);
 
     Ok(())

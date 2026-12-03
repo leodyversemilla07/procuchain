@@ -126,6 +126,71 @@ pub async fn update_email_notifications(
     Ok(Redirect::back().with("success", "Email notification settings updated successfully."))
 }
 
+pub async fn edit_notification_preferences(Authenticated(user): Authenticated<User>) -> Page {
+    let categories = crate::services::notification_preferences::categories();
+    let notification_preferences =
+        crate::services::notification_preferences::merged(user.notification_preferences.as_ref());
+
+    inertia::render(
+        "settings/notification-preferences-settings",
+        props! {
+            emailNotificationsEnabled => user.email_notifications_enabled,
+            notificationPreferences => notification_preferences,
+            categories,
+            eventTypes => crate::services::notification_preferences::EVENT_TYPES,
+            channels => ["email", "push"],
+        },
+    )
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateNotificationPreferences {
+    email_notifications_enabled: bool,
+    #[validate(required)]
+    notification_preferences: std::collections::HashMap<String, NotificationChannels>,
+}
+
+#[laravel::input]
+#[derive(serde::Serialize)]
+pub struct NotificationChannels {
+    email: bool,
+    push: bool,
+}
+
+pub async fn update_notification_preferences(
+    Authenticated(mut user): Authenticated<User>,
+    Valid(form): Valid<UpdateNotificationPreferences>,
+) -> laravel::Result<Redirect> {
+    let old_values = json!({
+        "email_notifications_enabled": user.email_notifications_enabled,
+        "notification_preferences": crate::services::notification_preferences::merged(user.notification_preferences.as_ref()),
+    });
+    let submitted_preferences = json!(form.notification_preferences);
+    let preferences = crate::services::notification_preferences::filtered_preferences(&submitted_preferences);
+    let new_values = json!({
+        "email_notifications_enabled": form.email_notifications_enabled,
+        "notification_preferences": preferences.clone(),
+    });
+
+    update!(user {
+        email_notifications_enabled: form.email_notifications_enabled,
+        notification_preferences: Some(preferences),
+    })
+    .await?;
+
+    audit_logs::record(
+        "settings.notification_preferences_updated",
+        Some("user"),
+        Some(&user.id.to_string()),
+        Some(old_values),
+        Some(new_values),
+    )
+    .await;
+
+    Ok(Redirect::back().with("success", "Notification preferences updated successfully."))
+}
+
 pub async fn update_password(auth: Auth<User>, Valid(form): Valid<UpdatePassword>) -> laravel::Result<Redirect> {
     auth.update_password(&form.password).await?;
     if let Some(user) = auth.user().await? {

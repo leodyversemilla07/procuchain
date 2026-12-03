@@ -15,6 +15,7 @@ pub struct User {
     pub blockchain_address: Option<String>,
     #[default]
     pub email_notifications_enabled: bool,
+    pub notification_preferences: Option<serde_json::Value>,
     pub email_verified_at: Option<Timestamp>,
     #[default]
     pub account_locked: bool,

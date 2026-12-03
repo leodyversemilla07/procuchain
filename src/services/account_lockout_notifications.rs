@@ -2,9 +2,10 @@ use laravel::prelude::Dates;
 
 use crate::mail::{AccountLockedEmail, AccountUnlockedEmail};
 use crate::models::User;
+use crate::services::notification_preferences;
 
 pub async fn send_locked(user: &User, reason: &str, duration: &str) {
-    if !user.email_notifications_enabled {
+    if !notification_preferences::is_enabled(user, "account_security", "email") {
         return;
     }
 
@@ -22,7 +23,7 @@ pub async fn send_locked(user: &User, reason: &str, duration: &str) {
 }
 
 pub async fn send_unlocked(user: &User, reason: &str, was_auto_unlocked: bool, unlocked_by: &str) {
-    if !user.email_notifications_enabled {
+    if !notification_preferences::is_enabled(user, "account_security", "email") {
         return;
     }
 

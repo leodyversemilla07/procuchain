@@ -71,6 +71,10 @@ const ACTION_LABELS: &[(&str, &str)] = &[
         "Stage document configuration reset to defaults",
     ),
     ("settings.profile_updated", "Profile updated"),
+    (
+        "settings.notification_preferences_updated",
+        "Notification preferences updated",
+    ),
     ("settings.password_changed", "Password changed"),
     ("settings.account_deleted", "Account deleted"),
     ("settings.two_factor_enabled", "Two-factor authentication enabled"),
