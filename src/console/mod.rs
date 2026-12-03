@@ -1,6 +1,7 @@
 mod blockchain_sync;
 mod inspire;
 mod multichain;
+mod workflow_defaults;
 
 use laravel::schedule::{self, Schedule};
 
