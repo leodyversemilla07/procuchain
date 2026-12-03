@@ -1,11 +1,13 @@
 use laravel::auth::{Auth, EmailVerification, MustVerifyEmail};
+use laravel::config::Section;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
-use laravel::model::update;
+use laravel::model::{create, update};
 use laravel::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::models::User;
+use crate::config::services::WebPushConfig;
+use crate::models::{PushSubscription, User};
 use crate::services::audit_logs;
 
 #[laravel::input]
@@ -205,4 +207,118 @@ pub async fn update_password(auth: Auth<User>, Valid(form): Valid<UpdatePassword
     }
 
     Ok(Redirect::back().with("status", "password-updated"))
+}
+
+pub async fn edit_push_notifications(
+    Authenticated(_user): Authenticated<User>,
+    config: Section<WebPushConfig>,
+) -> Page {
+    inertia::render(
+        "settings/push-notification",
+        props! { vapidPublicKey => config.public_key.clone() },
+    )
+}
+
+pub async fn push_subscriptions(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
+    let subscriptions = PushSubscription::query()
+        .filter(PushSubscription::user_id.eq(user.id))
+        .order_by(PushSubscription::created_at.desc())
+        .get()
+        .await?;
+    let subscriptions = subscriptions
+        .iter()
+        .map(|subscription| {
+            json!({
+                "endpoint": subscription.endpoint,
+                "content_encoding": subscription.content_encoding,
+                "created_at": subscription.created_at,
+            })
+        })
+        .collect::<Vec<_>>();
+
+    Ok(Json(json!({
+        "count": subscriptions.len(),
+        "subscriptions": subscriptions,
+    })))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct PushSubscriptionKeys {
+    #[validate(required, max_length(256))]
+    p256dh: String,
+    #[validate(required, max_length(256))]
+    auth: String,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct SubscribePushNotifications {
+    #[validate(required, url("https"), max_length(500))]
+    endpoint: String,
+    #[validate(required)]
+    keys: PushSubscriptionKeys,
+    #[serde(rename = "contentEncoding")]
+    #[validate(max_length(32))]
+    content_encoding: Option<String>,
+}
+
+pub async fn subscribe_push_notifications(
+    Authenticated(user): Authenticated<User>,
+    Valid(form): Valid<SubscribePushNotifications>,
+) -> laravel::Result<Redirect> {
+    let content_encoding = Some(form.content_encoding.unwrap_or_else(|| "aesgcm".to_owned()));
+    let existing = PushSubscription::query()
+        .filter(PushSubscription::endpoint.eq(&form.endpoint))
+        .first()
+        .await?;
+
+    if let Some(mut existing) = existing {
+        if existing.user_id == user.id {
+            return Ok(Redirect::back().with("success", "You are already subscribed to push notifications."));
+        }
+
+        update!(existing {
+            user_id: user.id,
+            public_key: Some(form.keys.p256dh),
+            auth_token: form.keys.auth,
+            content_encoding,
+        })
+        .await?;
+    } else {
+        create!(PushSubscription {
+            user_id: user.id,
+            endpoint: form.endpoint,
+            public_key: Some(form.keys.p256dh),
+            auth_token: form.keys.auth,
+            content_encoding,
+        })
+        .await?;
+    }
+
+    Ok(Redirect::back().with("success", "Successfully subscribed to push notifications!"))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UnsubscribePushNotifications {
+    #[validate(required, url("https"), max_length(500))]
+    endpoint: String,
+}
+
+pub async fn unsubscribe_push_notifications(
+    Authenticated(user): Authenticated<User>,
+    Valid(form): Valid<UnsubscribePushNotifications>,
+) -> laravel::Result<Redirect> {
+    let subscription = PushSubscription::query()
+        .filter(PushSubscription::user_id.eq(user.id) & PushSubscription::endpoint.eq(&form.endpoint))
+        .first()
+        .await?;
+
+    let Some(subscription) = subscription else {
+        return Ok(Redirect::back().with("error", "Push subscription not found."));
+    };
+    subscription.delete().await?;
+
+    Ok(Redirect::back().with("success", "Successfully unsubscribed from push notifications."))
 }

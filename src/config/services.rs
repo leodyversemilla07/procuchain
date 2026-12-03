@@ -8,6 +8,12 @@ pub struct Sentry {
 }
 
 #[derive(Debug, Clone, Section)]
+pub struct WebPushConfig {
+    #[env("VAPID_PUBLIC_KEY")]
+    pub public_key: Option<String>,
+}
+
+#[derive(Debug, Clone, Section)]
 pub struct MultiChainConfig {
     #[env("MULTICHAIN_RPC_HOST", default = "127.0.0.1")]
     pub host: String,

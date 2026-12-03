@@ -22,6 +22,7 @@ pub fn configure() -> ApplicationBuilder {
             ("OTEL_SDK_DISABLED", "true"),
             ("QUEUE_CONNECTION", "sync"),
             ("SEARCH_ENGINE", "database"),
+            ("VAPID_PUBLIC_KEY", "test-public-key"),
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
             ("WORKFLOW_STORE", "memory"),

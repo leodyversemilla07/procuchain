@@ -157,6 +157,19 @@ pub fn routes(route: &mut Router) {
             .middleware(Throttle::per_minute(6).bucket("password-update"));
         route.get("/settings/email-notification", settings::edit_email_notifications);
         route.patch("/settings/email-notification", settings::update_email_notifications);
+        route.get("/settings/push-notification", settings::edit_push_notifications);
+        route.get(
+            "/settings/push-notification/subscriptions",
+            settings::push_subscriptions,
+        );
+        route.post(
+            "/settings/push-notification/subscribe",
+            settings::subscribe_push_notifications,
+        );
+        route.delete(
+            "/settings/push-notification/unsubscribe",
+            settings::unsubscribe_push_notifications,
+        );
         route.get(
             "/settings/notification-preferences",
             settings::edit_notification_preferences,
