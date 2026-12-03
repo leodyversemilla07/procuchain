@@ -6,9 +6,9 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage, usePoll } from '@inertiajs/react';
 import { AlertCircle, Bell, Check, CheckCheck, Clock, Filter, RotateCw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 interface NotificationData {
@@ -57,10 +57,31 @@ function procurementUrl(role: string | undefined, prNumber: string | undefined):
 }
 
 export default function Notifications() {
-    const { auth, notifications, next_cursor, has_more, unread_count, filter } = usePage<Props>().props;
+    const page = usePage<Props>();
+    const { auth, notifications, next_cursor, has_more, unread_count, filter } = page.props;
+    const [notificationItems, setNotificationItems] = useState(notifications);
+    const [unreadCount, setUnreadCount] = useState(unread_count);
     const [loadingMore, setLoadingMore] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const role = auth?.user?.role;
+    const queryString = page.url.split('?')[1]?.split('#')[0] ?? '';
+    const hasCursor = new URLSearchParams(queryString).has('cursor');
+    const { start, stop } = usePoll(
+        30_000,
+        { only: ['notifications', 'unread_count'] },
+        { autoStart: false, keepAlive: false },
+    );
+
+    useEffect(() => setNotificationItems(notifications), [notifications]);
+    useEffect(() => setUnreadCount(unread_count), [unread_count]);
+    useEffect(() => {
+        if (hasCursor) {
+            stop();
+        } else {
+            start();
+        }
+        return () => stop();
+    }, [hasCursor, start, stop]);
 
     const applyFilter = (value: string | null) => {
         if (!value) return;
@@ -81,12 +102,21 @@ export default function Notifications() {
     };
 
     const markAsRead = (id: number, onSuccess?: () => void) => {
+        const previousNotifications = notificationItems;
+        const previousUnreadCount = unreadCount;
+        setNotificationItems((current) =>
+            current.map((notification) =>
+                notification.id === id ? { ...notification, read_at: new Date().toISOString() } : notification,
+            ),
+        );
+        setUnreadCount((current) => Math.max(0, current - 1));
+
         router.post(
             `/notifications/${id}/mark-as-read`,
             {},
             {
                 preserveScroll: true,
-                only: ['unread_count', 'status', 'error'],
+                only: ['notifications', 'unread_count', 'status', 'error'],
                 onSuccess: () => {
                     toast.success('Notification marked as read');
                     if (onSuccess) {
@@ -95,23 +125,39 @@ export default function Notifications() {
                         refreshFirstPage();
                     }
                 },
-                onError: () => toast.error('Failed to mark notification as read'),
+                onError: () => {
+                    setNotificationItems(previousNotifications);
+                    setUnreadCount(previousUnreadCount);
+                    toast.error('Failed to mark notification as read');
+                },
             },
         );
     };
 
     const markAllAsRead = () => {
+        const previousNotifications = notificationItems;
+        const previousUnreadCount = unreadCount;
+        const readAt = new Date().toISOString();
+        setNotificationItems((current) =>
+            current.map((notification) => ({ ...notification, read_at: notification.read_at ?? readAt })),
+        );
+        setUnreadCount(0);
+
         router.post(
             '/notifications/mark-all-as-read',
             {},
             {
                 preserveScroll: true,
-                only: ['unread_count', 'status', 'error'],
+                only: ['notifications', 'unread_count', 'status', 'error'],
                 onSuccess: () => {
                     toast.success('All notifications marked as read');
                     refreshFirstPage();
                 },
-                onError: () => toast.error('Failed to mark notifications as read'),
+                onError: () => {
+                    setNotificationItems(previousNotifications);
+                    setUnreadCount(previousUnreadCount);
+                    toast.error('Failed to mark notifications as read');
+                },
             },
         );
     };
@@ -182,7 +228,7 @@ export default function Notifications() {
                             <Button variant="outline" size="icon" onClick={refresh} aria-label="Refresh notifications">
                                 <RotateCw className={refreshing ? 'animate-spin' : ''} />
                             </Button>
-                            {unread_count > 0 && (
+                            {unreadCount > 0 && (
                                 <Button variant="outline" onClick={markAllAsRead}>
                                     <CheckCheck data-icon="inline-start" />
                                     Mark all as read
@@ -194,12 +240,12 @@ export default function Notifications() {
 
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <AlertCircle className="size-4" />
-                    <span>{unread_count} unread</span>
+                    <span>{unreadCount} unread</span>
                 </div>
 
                 <Card className="overflow-hidden">
                     <CardContent className="p-0">
-                        {notifications.length === 0 ? (
+                        {notificationItems.length === 0 ? (
                             <Empty className="py-16">
                                 <EmptyMedia>
                                     <Bell />
@@ -211,7 +257,7 @@ export default function Notifications() {
                             </Empty>
                         ) : (
                             <div className="divide-y">
-                                {notifications.map((notification) => (
+                                {notificationItems.map((notification) => (
                                     <div
                                         key={notification.id}
                                         className={`group flex items-start gap-4 p-4 sm:p-6 ${notification.read_at ? '' : 'bg-primary/5'}`}
