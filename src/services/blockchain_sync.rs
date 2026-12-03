@@ -13,7 +13,7 @@ use crate::services::multichain::MultiChain;
 
 const ITEM_LIMIT: u64 = 10_000;
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 pub struct SyncCounts {
     procurements: usize,
     stages: usize,
