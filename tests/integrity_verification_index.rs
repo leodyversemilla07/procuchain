@@ -230,19 +230,26 @@ async fn full_verification_records_mirror_mismatches_across_streams(app: Applica
     let counts = integrity_verification::verify_all(&multichain, "manual-run-full", "manual").await?;
 
     assert_eq!(counts.verified, 3);
-    assert_eq!(counts.violations["content_mismatch"], 2);
+    assert_eq!(counts.violations["content_mismatch"], 3);
     assert_eq!(counts.violations["hash_mismatch"], 1);
     let violations = IntegrityViolationLog::query().get().await?;
-    assert_eq!(violations.len(), 3);
+    assert_eq!(violations.len(), 4);
     let status_violation = violations
         .iter()
-        .find(|violation| violation.stream == "procurement.status")
+        .find(|violation| violation.stream == "procurement.status" && violation.violation_type == "content_mismatch")
         .expect("stage mismatch should be recorded");
     assert_eq!(status_violation.stream_key, "PR-2026-010");
     assert_eq!(
         status_violation.field_differences.as_ref().unwrap()[0]["field"],
         "status"
     );
+    assert!(violations.iter().any(|violation| {
+        violation.stream == "procurement.metadata"
+            && violation
+                .field_differences
+                .as_ref()
+                .is_some_and(|differences| differences[0]["field"] == "current_status")
+    }));
     let hash_violation = violations
         .iter()
         .find(|violation| violation.violation_type == "hash_mismatch")

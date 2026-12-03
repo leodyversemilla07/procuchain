@@ -40,7 +40,11 @@ async fn auto_repair_syncs_and_restores_a_verified_procurement_mismatch(app: App
         }
     ]);
     let empty = json!({ "result": [], "error": null });
-    let mut responses = client::sequence().push(json!({ "result": metadata_items, "error": null }));
+    let mut responses = client::sequence().push(json!({ "result": metadata_items.clone(), "error": null }));
+    for _ in 0..7 {
+        responses = responses.push(empty.clone());
+    }
+    responses = responses.push(json!({ "result": metadata_items, "error": null }));
     for _ in 0..7 {
         responses = responses.push(empty.clone());
     }
@@ -76,7 +80,80 @@ async fn auto_repair_syncs_and_restores_a_verified_procurement_mismatch(app: App
         IntegrityViolationLog::query().first_or_fail().await?.recovery_status,
         "restored"
     );
-    http.assert_sent_count(17);
+    http.assert_sent_count(25);
+
+    Ok(())
+}
+
+#[laravel::test(app = multichain_test_app)]
+async fn auto_repair_removes_an_unauthorized_procurement_after_a_complete_chain_read(
+    app: Application,
+) -> laravel::Result<()> {
+    let unauthorized = create!(Procurement {
+        pr_number: "PR-2026-099",
+        title: "Injected procurement",
+        category: "goods",
+        procurement_mode: "competitive_bidding",
+        abc_amount: Decimal::from(125_000),
+        ..
+    })
+    .await?;
+    let chain_item = json!({
+        "txid": "metadata-tx-100",
+        "keys": ["PR-2026-100"],
+        "data": { "json": {
+            "pr_number": "PR-2026-100",
+            "title": "On-chain procurement",
+            "category": "goods",
+            "procurement_mode": "competitive_bidding",
+            "abc_amount": "250000",
+            "status": "draft"
+        }}
+    });
+    let metadata_response = json!({ "result": [chain_item.clone()], "error": null });
+    let empty = json!({ "result": [], "error": null });
+    let mut responses = client::sequence().push(metadata_response.clone());
+    for _ in 0..7 {
+        responses = responses.push(empty.clone());
+    }
+    responses = responses.push(metadata_response.clone());
+    for _ in 0..7 {
+        responses = responses.push(empty.clone());
+    }
+    responses = responses.push(metadata_response);
+    for _ in 0..7 {
+        responses = responses.push(empty.clone());
+    }
+    responses = responses
+        .push(json!({ "result": "unauthorized-recovery-tx", "error": null }))
+        .push(json!({ "result": "deleted-row-recovery-tx", "error": null }));
+    let http = client::fake().with("127.0.0.1:4786/", responses);
+    let multichain = app.resolve::<MultiChain>().await;
+
+    let findings = integrity_verification::verify_all(&multichain, "unauthorized-run", "manual").await?;
+    assert_eq!(findings.violations["unauthorized_record"], 1);
+    assert_eq!(findings.violations["row_deleted"], 1);
+    let repairs = integrity_repairs::restore_run("unauthorized-run", "Integrity admin", &multichain).await?;
+
+    assert_eq!(repairs.restored, 2);
+    assert_eq!(repairs.failed, 0);
+    assert!(Procurement::find(unauthorized.id).await?.is_none());
+    assert_eq!(
+        Procurement::query()
+            .filter(Procurement::pr_number.eq("PR-2026-100"))
+            .count()
+            .await?,
+        1
+    );
+    assert_eq!(
+        IntegrityViolationLog::query()
+            .filter(IntegrityViolationLog::verification_run_id.eq(Some("unauthorized-run".to_owned())))
+            .filter(IntegrityViolationLog::recovery_status.eq("restored"))
+            .count()
+            .await?,
+        2
+    );
+    http.assert_sent_count(26);
 
     Ok(())
 }

@@ -7,7 +7,7 @@ use crate::models::{
     BlockchainFile, IntegrityViolationLog, Procurement, ProcurementArchive, ProcurementDocument,
     ProcurementDocumentCorrection, ProcurementEvent, ProcurementMetadataCorrection, ProcurementStage,
 };
-use crate::services::{blockchain_sync, multichain::MultiChain};
+use crate::services::{blockchain_sync, integrity_verification::BlockchainVerificationIndex, multichain::MultiChain};
 
 pub struct RepairOutcome {
     pub restored: bool,
@@ -31,7 +31,10 @@ pub async fn restore_run(run_id: &str, actor_name: &str, multichain: &MultiChain
     if violations.is_empty() {
         return Ok(RepairCounts::default());
     }
-    if violations.iter().all(|violation| !can_restore(violation)) {
+    if violations
+        .iter()
+        .all(|violation| !can_restore(violation) && violation.violation_type != "unauthorized_record")
+    {
         for violation in &mut violations {
             record_failure(
                 violation,
@@ -43,6 +46,45 @@ pub async fn restore_run(run_id: &str, actor_name: &str, multichain: &MultiChain
             restored: 0,
             failed: violations.len(),
         });
+    }
+
+    let mut index = BlockchainVerificationIndex::default();
+    if let Err(error) = index
+        .load_streams(
+            multichain,
+            &[
+                "procurement.metadata",
+                "procurement.status",
+                "procurement.documents",
+                "procurement.events",
+                "procurement.corrections",
+                "procurement.archive",
+                "procurement.metadata.corrections",
+                "File.metadata",
+            ],
+        )
+        .await
+    {
+        tracing::error!(run_id, %error, "Integrity repair chain index failed to load");
+        for violation in &mut violations {
+            record_failure(
+                violation,
+                "Blockchain verification could not complete; no records were deleted.",
+            )
+            .await?;
+        }
+        return Ok(RepairCounts {
+            restored: 0,
+            failed: violations.len(),
+        });
+    }
+
+    let database_pr_count = Procurement::query().count().await? as usize;
+    let chain_pr_count = index.pr_numbers("procurement.metadata").len();
+    for violation in &violations {
+        if violation.violation_type == "unauthorized_record" {
+            delete_unauthorized_record(violation, &index, database_pr_count, chain_pr_count).await?;
+        }
     }
 
     let sync_counts = match blockchain_sync::sync_all(multichain).await {
@@ -65,7 +107,9 @@ pub async fn restore_run(run_id: &str, actor_name: &str, multichain: &MultiChain
 
     let mut counts = RepairCounts::default();
     for violation in &mut violations {
-        if can_restore(violation) && is_resolved(violation).await? {
+        if (can_restore(violation) || violation.violation_type == "unauthorized_record")
+            && is_resolved(violation).await?
+        {
             record_restoration(violation, actor_name, &sync_counts, multichain).await?;
             counts.restored += 1;
         } else {
@@ -269,6 +313,9 @@ pub async fn is_resolved(violation: &IntegrityViolationLog) -> laravel::Result<b
     if violation.violation_type == "row_deleted" {
         return row_exists(violation).await;
     }
+    if violation.violation_type == "unauthorized_record" {
+        return unauthorized_record_is_absent(violation).await;
+    }
 
     let Some(record) = record_value(violation).await? else {
         return Ok(false);
@@ -290,6 +337,146 @@ pub async fn is_resolved(violation: &IntegrityViolationLog) -> laravel::Result<b
         };
         field_value(&record, field).is_some_and(|actual| values_match(actual, expected))
     }))
+}
+
+async fn delete_unauthorized_record(
+    violation: &IntegrityViolationLog,
+    index: &BlockchainVerificationIndex,
+    database_pr_count: usize,
+    chain_pr_count: usize,
+) -> laravel::Result<()> {
+    if chain_pr_count == 0 || (database_pr_count > 0 && chain_pr_count < (database_pr_count / 2).max(1)) {
+        tracing::warn!(
+            database_pr_count,
+            chain_pr_count,
+            "Integrity repair safety guard skipped unauthorized-record deletion"
+        );
+        return Ok(());
+    }
+
+    let Some(record_id) = violation.record_id else {
+        return Ok(());
+    };
+
+    match violation.stream.as_str() {
+        "procurement.metadata" => {
+            let Some(record) = Procurement::find(record_id).await? else {
+                return Ok(());
+            };
+            if index
+                .pr_numbers("procurement.metadata")
+                .contains(&record.pr_number.as_str())
+            {
+                return Ok(());
+            }
+            record.delete().await?;
+        }
+        "procurement.status" => {
+            if index.txids("procurement.status").is_empty() {
+                return Ok(());
+            }
+            let Some(record) = ProcurementStage::find(record_id).await? else {
+                return Ok(());
+            };
+            if index.has_txid("procurement.status", record.txid.as_deref()) {
+                return Ok(());
+            }
+            record.delete().await?;
+        }
+        "procurement.documents" => {
+            if index.items("procurement.documents").is_empty() {
+                return Ok(());
+            }
+            let Some(record) = ProcurementDocument::find(record_id).await? else {
+                return Ok(());
+            };
+            if index.has_field_value("procurement.documents", "file_key", &record.file_key) {
+                return Ok(());
+            }
+            record.delete().await?;
+        }
+        "procurement.events" => {
+            if index.txids("procurement.events").is_empty() {
+                return Ok(());
+            }
+            let Some(record) = ProcurementEvent::find(record_id).await? else {
+                return Ok(());
+            };
+            if index.has_txid("procurement.events", record.txid.as_deref()) {
+                return Ok(());
+            }
+            record.delete().await?;
+        }
+        "procurement.corrections" => {
+            if index.txids("procurement.corrections").is_empty() {
+                return Ok(());
+            }
+            let Some(record) = ProcurementDocumentCorrection::find(record_id).await? else {
+                return Ok(());
+            };
+            if index.has_txid("procurement.corrections", record.txid.as_deref()) {
+                return Ok(());
+            }
+            record.delete().await?;
+        }
+        "procurement.archive" => {
+            if index.txids("procurement.archive").is_empty() {
+                return Ok(());
+            }
+            let Some(record) = ProcurementArchive::find(record_id).await? else {
+                return Ok(());
+            };
+            if index.has_txid("procurement.archive", record.txid.as_deref()) {
+                return Ok(());
+            }
+            record.delete().await?;
+        }
+        "procurement.metadata.corrections" => {
+            if index.txids("procurement.metadata.corrections").is_empty() {
+                return Ok(());
+            }
+            let Some(record) = ProcurementMetadataCorrection::find(record_id).await? else {
+                return Ok(());
+            };
+            if index.has_txid("procurement.metadata.corrections", record.txid.as_deref()) {
+                return Ok(());
+            }
+            record.delete().await?;
+        }
+        "File.metadata" => {
+            if index.items("File.metadata").is_empty() {
+                return Ok(());
+            }
+            let Some(record) = BlockchainFile::find(record_id).await? else {
+                return Ok(());
+            };
+            if index.has_field_value("File.metadata", "file_key", &record.file_key) {
+                return Ok(());
+            }
+            record.delete().await?;
+        }
+        _ => {}
+    }
+
+    Ok(())
+}
+
+async fn unauthorized_record_is_absent(violation: &IntegrityViolationLog) -> laravel::Result<bool> {
+    let Some(record_id) = violation.record_id else {
+        return Ok(false);
+    };
+
+    Ok(match violation.stream.as_str() {
+        "procurement.metadata" => Procurement::find(record_id).await?.is_none(),
+        "procurement.status" => ProcurementStage::find(record_id).await?.is_none(),
+        "procurement.documents" => ProcurementDocument::find(record_id).await?.is_none(),
+        "procurement.events" => ProcurementEvent::find(record_id).await?.is_none(),
+        "procurement.corrections" => ProcurementDocumentCorrection::find(record_id).await?.is_none(),
+        "procurement.archive" => ProcurementArchive::find(record_id).await?.is_none(),
+        "procurement.metadata.corrections" => ProcurementMetadataCorrection::find(record_id).await?.is_none(),
+        "File.metadata" => BlockchainFile::find(record_id).await?.is_none(),
+        _ => false,
+    })
 }
 
 async fn blockchain_file_hash_is_current(violation: &IntegrityViolationLog) -> laravel::Result<bool> {

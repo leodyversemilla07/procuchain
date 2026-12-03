@@ -179,7 +179,7 @@ async fn verify_procurements_indexed(
     let mirror_pr_numbers: HashSet<_> = procurements.iter().map(|record| record.pr_number.clone()).collect();
     let mut counts = VerificationCounts::default();
 
-    for mut procurement in procurements {
+    for procurement in procurements {
         counts.verified += 1;
 
         let mut mirror = procurement.blockchain_metadata();
@@ -207,8 +207,14 @@ async fn verify_procurements_indexed(
                 field_differences: None,
             })
             .await?;
-            update!(procurement { has_breach: true }).await?;
             count_violation(&mut counts, "unauthorized_record");
+            apply_record_verification(
+                "procurement.metadata",
+                &procurement.pr_number,
+                txid.as_deref(),
+                Some(procurement.id),
+            )
+            .await?;
             continue;
         };
 
@@ -217,8 +223,26 @@ async fn verify_procurements_indexed(
         let Some(chain) = chain else {
             continue;
         };
+        let mut differences = Vec::new();
+        if !index.has_txid("procurement.metadata", procurement.metadata_txid.as_deref()) {
+            record_violation(ViolationData {
+                run_id,
+                source,
+                stream: "procurement.metadata",
+                stream_key: &procurement.pr_number,
+                txid: procurement.metadata_txid.as_deref(),
+                record_id: Some(procurement.id),
+                kind: "unauthorized_record",
+                mirror_snapshot: Some(&mirror),
+                chain_snapshot: None,
+                field_differences: None,
+            })
+            .await?;
+            count_violation(&mut counts, "unauthorized_record");
+        }
+
         let projected = project_payload("procurements", &chain, None);
-        let mut differences = compare_records(&mirror, &projected);
+        differences.extend(compare_records(&mirror, &projected));
         if procurement.metadata_txid.as_deref() != chain_txid {
             differences.push(json!({
                 "field": "txid",
@@ -229,7 +253,13 @@ async fn verify_procurements_indexed(
 
         let (address_differences, differences) = split_user_address(differences);
         if address_differences.is_empty() && differences.is_empty() {
-            continue;
+            resolve_pending_content_mismatches(
+                "procurement.metadata",
+                &procurement.pr_number,
+                procurement.metadata_txid.as_deref(),
+                Some(procurement.id),
+            )
+            .await?;
         }
 
         if !address_differences.is_empty() {
@@ -266,7 +296,13 @@ async fn verify_procurements_indexed(
             .await?;
             count_violation(&mut counts, "content_mismatch");
         }
-        update!(procurement { has_breach: true }).await?;
+        apply_record_verification(
+            "procurement.metadata",
+            &procurement.pr_number,
+            procurement.metadata_txid.as_deref(),
+            Some(procurement.id),
+        )
+        .await?;
     }
 
     let mut reported_pr_numbers = HashSet::new();
@@ -300,6 +336,72 @@ async fn verify_procurements_indexed(
     Ok(counts)
 }
 
+async fn verify_latest_procurement_status(
+    index: &BlockchainVerificationIndex,
+    run_id: &str,
+    source: &str,
+    counts: &mut VerificationCounts,
+) -> laravel::Result<()> {
+    let mut procurements = Procurement::query().get().await?;
+
+    for procurement in &mut procurements {
+        let Some(chain) = index.latest_json_by_pr_number("procurement.status", &procurement.pr_number) else {
+            continue;
+        };
+        let mut differences = Vec::new();
+        for (field, mirror_value) in [
+            ("current_status", procurement.current_status.as_deref()),
+            ("current_stage", procurement.current_stage.as_deref()),
+        ] {
+            let chain_value = &chain[field];
+            if !chain_value.is_null() && !values_match(chain_value, &json!(mirror_value)) {
+                differences.push(json!({
+                    "field": field,
+                    "old_value": chain_value,
+                    "new_value": mirror_value,
+                }));
+            }
+        }
+        let status_txid = procurement.status_txid.as_deref().or(procurement.txid.as_deref());
+        if differences.is_empty() {
+            resolve_pending_content_mismatches(
+                "procurement.metadata",
+                &procurement.pr_number,
+                status_txid,
+                Some(procurement.id),
+            )
+            .await?;
+        } else {
+            let mirror = serde_json::to_value(&*procurement).map_err(|_| laravel::abort(500))?;
+            let differences = Value::Array(differences);
+            record_violation(ViolationData {
+                run_id,
+                source,
+                stream: "procurement.metadata",
+                stream_key: &procurement.pr_number,
+                txid: status_txid,
+                record_id: Some(procurement.id),
+                kind: "content_mismatch",
+                mirror_snapshot: Some(&mirror),
+                chain_snapshot: Some(&chain),
+                field_differences: Some(&differences),
+            })
+            .await?;
+            count_violation(counts, "content_mismatch");
+        }
+
+        apply_record_verification(
+            "procurement.metadata",
+            &procurement.pr_number,
+            status_txid,
+            Some(procurement.id),
+        )
+        .await?;
+    }
+
+    Ok(())
+}
+
 pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> laravel::Result<VerificationCounts> {
     let streams = [
         "procurement.metadata",
@@ -314,6 +416,7 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
     let mut index = BlockchainVerificationIndex::default();
     index.load_streams(multichain, &streams).await?;
     let mut counts = verify_procurements_indexed(&index, run_id, source).await?;
+    verify_latest_procurement_status(&index, run_id, source, &mut counts).await?;
 
     let procurements = Procurement::query().get().await?;
     let procurement_numbers: HashMap<_, _> = procurements
@@ -651,12 +754,31 @@ async fn scan_stream(
             })
             .await?;
             count_violation(counts, "unauthorized_record");
+            apply_record_verification(stream, &record.stream_key, record.txid.as_deref(), Some(record.id)).await?;
             continue;
         };
 
         let Some(chain) = item_json(chain_item) else {
             continue;
         };
+        let chain_txid = chain_item["txid"].as_str().or(record.txid.as_deref());
+        if identity_field != "txid" && !index.has_txid(stream, record.txid.as_deref()) {
+            record_violation(ViolationData {
+                run_id,
+                source,
+                stream,
+                stream_key: &record.stream_key,
+                txid: record.txid.as_deref(),
+                record_id: Some(record.id),
+                kind: "unauthorized_record",
+                mirror_snapshot: Some(&record.snapshot),
+                chain_snapshot: None,
+                field_differences: None,
+            })
+            .await?;
+            count_violation(counts, "unauthorized_record");
+        }
+
         let projected = project_payload(table, &chain, record.procurement_id);
         let (address_differences, differences) = split_user_address(compare_records(&record.snapshot, &projected));
         if table == "Files"
@@ -670,6 +792,8 @@ async fn scan_stream(
                     })
                     .await?;
                 }
+                resolve_pending_hash_mismatches(stream, &record.stream_key, record.txid.as_deref(), Some(record.id))
+                    .await?;
             } else {
                 let hash_differences = json!([{
                     "field": "data_hash",
@@ -681,7 +805,7 @@ async fn scan_stream(
                     source,
                     stream,
                     stream_key: &record.stream_key,
-                    txid: chain_item["txid"].as_str().or(record.txid.as_deref()),
+                    txid: chain_txid,
                     record_id: Some(record.id),
                     kind: "hash_mismatch",
                     mirror_snapshot: Some(&record.snapshot),
@@ -694,7 +818,8 @@ async fn scan_stream(
         }
 
         if address_differences.is_empty() && differences.is_empty() {
-            continue;
+            resolve_pending_content_mismatches(stream, &record.stream_key, record.txid.as_deref(), Some(record.id))
+                .await?;
         }
 
         if !address_differences.is_empty() {
@@ -704,7 +829,7 @@ async fn scan_stream(
                 source,
                 stream,
                 stream_key: &record.stream_key,
-                txid: chain_item["txid"].as_str().or(record.txid.as_deref()),
+                txid: chain_txid,
                 record_id: Some(record.id),
                 kind: "user_address_tampered",
                 mirror_snapshot: Some(&record.snapshot),
@@ -721,7 +846,7 @@ async fn scan_stream(
                 source,
                 stream,
                 stream_key: &record.stream_key,
-                txid: chain_item["txid"].as_str().or(record.txid.as_deref()),
+                txid: chain_txid,
                 record_id: Some(record.id),
                 kind: "content_mismatch",
                 mirror_snapshot: Some(&record.snapshot),
@@ -731,6 +856,8 @@ async fn scan_stream(
             .await?;
             count_violation(counts, "content_mismatch");
         }
+
+        apply_record_verification(stream, &record.stream_key, record.txid.as_deref(), Some(record.id)).await?;
     }
 
     for item in index.items(stream) {
@@ -796,6 +923,202 @@ fn chain_identity(item: &Value, identity_field: &str) -> Option<String> {
 
 fn count_violation(counts: &mut VerificationCounts, kind: &str) {
     *counts.violations.entry(kind.to_owned()).or_default() += 1;
+}
+
+async fn resolve_pending_content_mismatches(
+    stream: &str,
+    stream_key: &str,
+    txid: Option<&str>,
+    record_id: Option<i64>,
+) -> laravel::Result<()> {
+    resolve_pending_violations(
+        stream,
+        stream_key,
+        txid,
+        record_id,
+        "content_mismatch",
+        "Verifier re-ran with blockchain payload projection and found no remaining DB/blockchain mismatch. Marked non-actionable; original audit record retained.",
+    )
+    .await
+}
+
+async fn resolve_pending_hash_mismatches(
+    stream: &str,
+    stream_key: &str,
+    txid: Option<&str>,
+    record_id: Option<i64>,
+) -> laravel::Result<()> {
+    resolve_pending_violations(
+        stream,
+        stream_key,
+        txid,
+        record_id,
+        "hash_mismatch",
+        "Verifier re-ran with canonical blockchain comparison and found the DB record content matches trusted chain data. Local stale hash was refreshed; original audit record retained.",
+    )
+    .await
+}
+
+async fn resolve_pending_violations(
+    stream: &str,
+    stream_key: &str,
+    txid: Option<&str>,
+    record_id: Option<i64>,
+    violation_type: &str,
+    reason: &str,
+) -> laravel::Result<()> {
+    let Some(query) = pending_violation_query(stream, stream_key, txid, record_id) else {
+        return Ok(());
+    };
+    let mut violations = query
+        .filter(IntegrityViolationLog::violation_type.eq(violation_type))
+        .get()
+        .await?;
+
+    for violation in &mut violations {
+        update!(violation {
+            recovery_status: "skipped",
+            recovery_result: Some(json!({ "reason": reason })),
+        })
+        .await?;
+    }
+
+    Ok(())
+}
+
+async fn has_pending_violation(
+    stream: &str,
+    stream_key: &str,
+    txid: Option<&str>,
+    record_id: Option<i64>,
+) -> laravel::Result<bool> {
+    let Some(query) = pending_violation_query(stream, stream_key, txid, record_id) else {
+        return Ok(false);
+    };
+
+    query.exists().await
+}
+
+fn pending_violation_query(
+    stream: &str,
+    stream_key: &str,
+    txid: Option<&str>,
+    record_id: Option<i64>,
+) -> Option<laravel::db::Builder<IntegrityViolationLog>> {
+    let mut query = IntegrityViolationLog::query()
+        .filter(IntegrityViolationLog::recovery_status.eq("pending"))
+        .filter(IntegrityViolationLog::stream.eq(stream))
+        .filter(IntegrityViolationLog::stream_key.eq(stream_key));
+
+    if let Some(txid) = txid.filter(|value| !value.is_empty()) {
+        query = query.filter(IntegrityViolationLog::txid.eq(Some(txid.to_owned())));
+    } else {
+        let record_id = record_id?;
+        query = query.filter(IntegrityViolationLog::record_id.eq(Some(record_id)));
+    }
+
+    Some(query)
+}
+
+async fn apply_record_verification(
+    stream: &str,
+    stream_key: &str,
+    txid: Option<&str>,
+    record_id: Option<i64>,
+) -> laravel::Result<()> {
+    let has_breach = if stream == "procurement.metadata" {
+        IntegrityViolationLog::query()
+            .filter(IntegrityViolationLog::recovery_status.eq("pending"))
+            .filter(IntegrityViolationLog::stream.eq(stream))
+            .filter(IntegrityViolationLog::stream_key.eq(stream_key))
+            .exists()
+            .await?
+    } else {
+        has_pending_violation(stream, stream_key, txid, record_id).await?
+    };
+
+    match stream {
+        "procurement.metadata" => {
+            if let Some(record_id) = record_id
+                && let Some(mut record) = Procurement::find(record_id).await?
+            {
+                update!(record {
+                    has_breach,
+                    is_blockchain_verified: true,
+                })
+                .await?;
+            }
+        }
+        "procurement.status" => {
+            if let Some(record_id) = record_id
+                && let Some(mut record) = ProcurementStage::find(record_id).await?
+            {
+                update!(record {
+                    has_breach,
+                    is_blockchain_verified: true,
+                })
+                .await?;
+            }
+        }
+        "procurement.documents" => {
+            if let Some(record_id) = record_id
+                && let Some(mut record) = ProcurementDocument::find(record_id).await?
+            {
+                update!(record {
+                    has_breach,
+                    is_blockchain_verified: true,
+                })
+                .await?;
+            }
+        }
+        "procurement.events" => {
+            if let Some(record_id) = record_id
+                && let Some(mut record) = ProcurementEvent::find(record_id).await?
+            {
+                update!(record {
+                    has_breach,
+                    is_blockchain_verified: true,
+                })
+                .await?;
+            }
+        }
+        "procurement.archive" => {
+            if let Some(record_id) = record_id
+                && let Some(mut record) = ProcurementArchive::find(record_id).await?
+            {
+                update!(record {
+                    has_breach,
+                    is_blockchain_verified: true,
+                })
+                .await?;
+            }
+        }
+        "procurement.metadata.corrections" => {
+            if let Some(record_id) = record_id
+                && let Some(mut record) = ProcurementMetadataCorrection::find(record_id).await?
+            {
+                update!(record {
+                    has_breach,
+                    is_blockchain_verified: true,
+                })
+                .await?;
+            }
+        }
+        "File.metadata" => {
+            if let Some(record_id) = record_id
+                && let Some(mut record) = BlockchainFile::find(record_id).await?
+            {
+                update!(record {
+                    has_breach,
+                    is_blockchain_verified: true,
+                })
+                .await?;
+            }
+        }
+        _ => {}
+    }
+
+    Ok(())
 }
 
 struct ViolationData<'a> {
@@ -988,6 +1311,12 @@ impl BlockchainVerificationIndex {
 
     pub fn has_txid(&self, stream: &str, txid: Option<&str>) -> bool {
         self.item_by_txid(stream, txid).is_some()
+    }
+
+    pub fn has_field_value(&self, stream: &str, field: &str, value: &str) -> bool {
+        self.items(stream)
+            .iter()
+            .any(|item| item_json(item).is_some_and(|data| data[field].as_str() == Some(value)))
     }
 }
 
