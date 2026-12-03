@@ -6,6 +6,9 @@ use serde_json::json;
 async fn guests_are_redirected_from_settings(app: Application) -> laravel::Result<()> {
     app.get("/settings/profile").await.assert_redirect_to("/login");
     app.get("/settings/password").await.assert_redirect_to("/login");
+    app.get("/settings/email-notification")
+        .await
+        .assert_redirect_to("/login");
     Ok(())
 }
 
@@ -23,6 +26,12 @@ async fn signed_in_users_can_open_profile_and_password_settings(app: Application
         .await
         .assert_inertia()
         .component("settings/password-settings");
+    app.get("/settings/email-notification")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("settings/email-notification")
+        .equals("emailNotificationsEnabled", true);
     app.get("/settings/appearance")
         .acting_as(&user)
         .await
@@ -50,6 +59,20 @@ async fn users_can_update_their_profile_and_email_changes_clear_verification(app
     assert_eq!(updated.email, "updated@example.com");
     assert!(updated.email_verified_at.is_none());
 
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_can_update_their_email_notification_preference(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.patch("/settings/email-notification")
+        .acting_as(&user)
+        .json(json!({"email_notifications_enabled": false}))
+        .await
+        .assert_redirect();
+
+    assert!(!User::find_or_fail(user.id).await?.email_notifications_enabled);
     Ok(())
 }
 

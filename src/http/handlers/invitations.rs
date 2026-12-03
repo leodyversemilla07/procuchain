@@ -8,7 +8,7 @@ use laravel::validation::Valid;
 use serde_json::json;
 
 use crate::models::{User, UserInvitation};
-use crate::services::multichain::MultiChain;
+use crate::services::{audit_logs, multichain::MultiChain};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -107,6 +107,20 @@ pub async fn accept(
     .await?;
 
     auth.login(&user).await?;
+    let mut audit_context =
+        laravel::context::get_hidden::<audit_logs::AuditContext>("audit_context").unwrap_or_default();
+    audit_context.user_id = Some(user.id);
+    audit_context.actor_name = Some(user.name.clone());
+    audit_context.blockchain_address = user.blockchain_address.clone();
+    laravel::context::add_hidden("audit_context", audit_context);
+    audit_logs::record(
+        "auth.invitation_accepted",
+        Some("user"),
+        Some(&user.id.to_string()),
+        None,
+        Some(json!({"email": user.email, "role": user.role})),
+    )
+    .await;
 
     Ok(Redirect::to(user.dashboard_path()).with(
         "status",

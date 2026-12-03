@@ -3,8 +3,10 @@ use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
+use serde_json::json;
 
 use crate::models::{AccountLockPolicy, User};
+use crate::services::{account_lockout_notifications, audit_logs};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -71,9 +73,18 @@ pub async fn lock(
         account_locked: true,
         locked_at: Some(laravel::now()),
         lock_expires_at: Some(laravel::now().plus(duration.hours())),
-        locked_reason: Some(form.reason),
+        locked_reason: Some(form.reason.clone()),
     })
     .await?;
+    account_lockout_notifications::send_locked(&user, &form.reason, &format!("{duration} hours")).await;
+    audit_logs::record(
+        "account.locked",
+        Some("user"),
+        Some(&user.id.to_string()),
+        None,
+        Some(json!({"email": user.email, "reason": form.reason, "duration_hours": duration})),
+    )
+    .await;
     tracing::warn!(
         user_id = id,
         actor_id = actor.id,
@@ -87,7 +98,20 @@ pub async fn lock(
 pub async fn unlock(Authenticated(actor): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
     actor.authorize(AccountLockPolicy::manage, ()).await?;
     let mut user = User::query().find_or_fail(id).await?;
+    let was_locked = user.account_locked;
+    let reason = "Manually unlocked by admin";
     clear_lock(&mut user).await?;
+    if was_locked {
+        account_lockout_notifications::send_unlocked(&user, reason, false, &actor.name).await;
+        audit_logs::record(
+            "account.unlocked",
+            Some("user"),
+            Some(&user.id.to_string()),
+            None,
+            Some(json!({"email": user.email, "reason": reason})),
+        )
+        .await;
+    }
     tracing::info!(user_id = id, actor_id = actor.id, "Admin unlocked a user account");
 
     Ok(Redirect::back().with("status", "Account unlocked and failed login attempts reset."))
@@ -99,11 +123,20 @@ pub async fn reset_attempts(
 ) -> laravel::Result<Redirect> {
     actor.authorize(AccountLockPolicy::manage, ()).await?;
     let mut user = User::query().find_or_fail(id).await?;
+    let previous_attempts = user.failed_login_attempts;
     update!(user {
         failed_login_attempts: 0,
         last_failed_login_at: None,
     })
     .await?;
+    audit_logs::record(
+        "account.attempts_reset",
+        Some("user"),
+        Some(&user.id.to_string()),
+        None,
+        Some(json!({"email": user.email, "previous_attempts": previous_attempts})),
+    )
+    .await;
 
     Ok(Redirect::back().with("status", "Failed login attempts reset."))
 }
@@ -115,6 +148,15 @@ pub async fn bulk_unlock(
     actor.authorize(AccountLockPolicy::manage, ()).await?;
     let selected_ids = existing_account_ids(&form.account_ids).await?;
     let selected_ids: Vec<_> = selected_ids.into_iter().filter(|id| *id != actor.id).collect();
+    let locked_users = if selected_ids.is_empty() {
+        Vec::new()
+    } else {
+        User::query()
+            .filter(User::id.is_in(&selected_ids))
+            .filter(User::account_locked.eq(true))
+            .get()
+            .await?
+    };
 
     db::transaction(async |_| {
         for id in &selected_ids {
@@ -131,6 +173,20 @@ pub async fn bulk_unlock(
         Ok(())
     })
     .await?;
+    for user in &locked_users {
+        account_lockout_notifications::send_unlocked(user, "Bulk unlocked by administrator", false, &actor.name).await;
+    }
+    if !locked_users.is_empty() {
+        let ids: Vec<_> = locked_users.iter().map(|user| user.id).collect();
+        audit_logs::record(
+            "account.bulk_unlocked",
+            Some("user"),
+            None,
+            None,
+            Some(json!({"account_ids": ids, "success_count": locked_users.len()})),
+        )
+        .await;
+    }
 
     Ok(Redirect::back().with("status", format!("{} accounts unlocked.", selected_ids.len())))
 }
@@ -153,6 +209,14 @@ pub async fn bulk_reset_attempts(
         Ok(())
     })
     .await?;
+    audit_logs::record(
+        "account.bulk_attempts_reset",
+        Some("user"),
+        None,
+        None,
+        Some(json!({"account_ids": selected_ids.clone(), "success_count": selected_ids.len()})),
+    )
+    .await;
 
     Ok(Redirect::back().with(
         "status",

@@ -1,5 +1,6 @@
+use app::mail::{AccountLockedEmail, AccountUnlockedEmail};
 use app::models::User;
-use laravel::{model::update, testing::prelude::*};
+use laravel::{mail, model::update, testing::prelude::*};
 
 async fn admin() -> laravel::Result<User> {
     let mut user = User::factory().create().await?;
@@ -13,6 +14,7 @@ async fn admin() -> laravel::Result<User> {
 #[laravel::test]
 async fn three_failed_password_attempts_temporarily_lock_the_account(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
+    let sent = mail::fake();
 
     for _ in 0..3 {
         app.post("/login")
@@ -25,6 +27,7 @@ async fn three_failed_password_attempts_temporarily_lock_the_account(app: Applic
     assert!(locked.account_locked);
     assert_eq!(locked.failed_login_attempts, 3);
     assert!(locked.lock_expires_at.is_some());
+    sent.assert_sent_where::<AccountLockedEmail>(|mail| mail.has_to(&user.email));
 
     app.post("/login")
         .form([("email", user.email.as_str()), ("password", "password")])
@@ -37,6 +40,7 @@ async fn three_failed_password_attempts_temporarily_lock_the_account(app: Applic
 #[laravel::test]
 async fn expired_account_locks_clear_before_login(app: Application) -> laravel::Result<()> {
     let mut user = User::factory().create().await?;
+    let sent = mail::fake();
     update!(user {
         account_locked: true,
         locked_at: Some(laravel::now().minus(31.minutes())),
@@ -56,6 +60,9 @@ async fn expired_account_locks_clear_before_login(app: Application) -> laravel::
     assert!(!unlocked.account_locked);
     assert_eq!(unlocked.failed_login_attempts, 0);
     assert!(unlocked.lock_expires_at.is_none());
+    sent.assert_sent_where::<AccountUnlockedEmail>(|mail| {
+        mail.has_to(&user.email) && mail.mailable().was_auto_unlocked
+    });
 
     Ok(())
 }

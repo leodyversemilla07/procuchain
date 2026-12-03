@@ -11,6 +11,7 @@ use crate::models::{
     Procurement, ProcurementDocument, ProcurementDocumentCorrection, ProcurementMetadataCorrection, ProcurementPolicy,
     User,
 };
+use crate::services::audit_logs;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -217,6 +218,14 @@ pub async fn store(
         blockchain_write_error: None::<String>,
     })
     .await?;
+    audit_logs::record(
+        "procurement.corrected",
+        Some("procurement"),
+        Some(&procurement.pr_number),
+        Some(original_values),
+        Some(corrected_values),
+    )
+    .await;
 
     Ok(Redirect::back().with("status", "Procurement correction submitted successfully."))
 }

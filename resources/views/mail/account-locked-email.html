@@ -1,0 +1,14 @@
+<h1>Your account has been locked</h1>
+
+<p>Hello {{ name }},</p>
+
+<p>Your ProcuChain account has been locked for security reasons.</p>
+
+<ul>
+    <li><strong>Account:</strong> {{ email }}</li>
+    <li><strong>Reason:</strong> {{ reason }}</li>
+    <li><strong>Duration:</strong> {{ duration }}</li>
+    {% if unlock_time %}<li><strong>Automatic unlock:</strong> {{ unlock_time }}</li>{% endif %}
+</ul>
+
+<p>If you believe this lock was placed in error, contact <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>

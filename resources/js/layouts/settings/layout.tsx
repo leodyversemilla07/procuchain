@@ -7,6 +7,7 @@ import { type PropsWithChildren } from 'react';
 const items = [
     { title: 'Profile', href: '/settings/profile' },
     { title: 'Password', href: '/settings/password' },
+    { title: 'Email Notifications', href: '/settings/email-notification' },
     { title: 'Appearance', href: '/settings/appearance' },
 ];
 

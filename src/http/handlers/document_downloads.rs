@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use sha2::{Digest, Sha256};
 
 use crate::models::{DocumentViewLog, Procurement, ProcurementDocument, ProcurementDocumentPolicy, User};
-use crate::services::multichain::MultiChain;
+use crate::services::{audit_logs, multichain::MultiChain};
 
 pub async fn show(
     Authenticated(user): Authenticated<User>,
@@ -48,6 +48,18 @@ pub async fn show(
         ..
     })
     .await?;
+    audit_logs::record(
+        "document.downloaded",
+        Some("document"),
+        Some(&document.id.to_string()),
+        None,
+        Some(serde_json::json!({
+            "file_key": document.file_key,
+            "pr_number": procurement.pr_number,
+            "document_type": document.document_type,
+        })),
+    )
+    .await;
 
     let filename = document.filename.replace(['"', '\r', '\n'], "_");
     Ok(Download::new(&filename, bytes)

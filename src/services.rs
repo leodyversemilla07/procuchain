@@ -1,3 +1,5 @@
+pub mod account_lockout_notifications;
+pub mod audit_logs;
 pub mod login_logs;
 pub mod multichain;
 pub mod workflow;

@@ -37,6 +37,7 @@ const getNavItemsByRole = (role: string, permissions: ReturnType<typeof usePermi
         items.push({ title: 'User Management', href: '/admin/users', icon: Table2 });
         items.push({ title: 'Locked Accounts', href: '/admin/accounts/locked', icon: Shield });
         items.push({ title: 'Login Logs', href: '/admin/login-logs', icon: ScrollText });
+        items.push({ title: 'Audit Log', href: '/admin/audit-log', icon: ScrollText });
         items.push({ title: 'Workflow Config', href: '/admin/workflow-config', icon: FileText });
         items.push({ title: 'Stage Documents', href: '/admin/stage-documents', icon: FileText });
     }

@@ -10,6 +10,7 @@ use crate::jobs::publish_procurement_document_correction::PublishProcurementDocu
 use crate::models::{
     Procurement, ProcurementDocument, ProcurementDocumentCorrection, ProcurementDocumentCorrectionPolicy, User,
 };
+use crate::services::audit_logs;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -113,6 +114,8 @@ pub async fn store(
         ..
     })
     .await?;
+    let pr_number = procurement.pr_number.clone();
+    let correction_reason = input.correction_reason.clone();
     let job_id = PublishProcurementDocumentCorrection {
         procurement,
         correction: correction.clone(),
@@ -126,7 +129,23 @@ pub async fn store(
     .dispatch()
     .await?
     .to_string();
-    update!(correction { job_id: Some(job_id) }).await?;
+    update!(correction {
+        job_id: Some(job_id.clone())
+    })
+    .await?;
+    audit_logs::record(
+        "document.corrected",
+        Some("document"),
+        Some(&document.id.to_string()),
+        Some(serde_json::json!({"hash": document.hash, "txid": txid})),
+        Some(serde_json::json!({
+            "action": action,
+            "reason": correction_reason,
+            "job_id": job_id,
+            "procurement": pr_number,
+        })),
+    )
+    .await;
 
     Ok(Redirect::back().with(
         "status",

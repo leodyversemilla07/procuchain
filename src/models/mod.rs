@@ -1,3 +1,4 @@
+mod audit_log;
 mod blocked_ip;
 mod document_view_log;
 mod procurement;
@@ -12,6 +13,7 @@ mod user;
 mod user_invitation;
 mod user_login_log;
 
+pub use audit_log::{AuditLog, AuditLogPolicy};
 pub use blocked_ip::BlockedIp;
 pub use document_view_log::DocumentViewLog;
 pub use procurement::{Procurement, ProcurementPolicy};

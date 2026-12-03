@@ -1,3 +1,4 @@
+pub mod audit_logs;
 pub mod auth;
 pub mod blockchain_jobs;
 pub mod blocked_ips;

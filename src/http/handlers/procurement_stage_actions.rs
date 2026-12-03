@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::jobs::transition_procurement_stage::TransitionProcurementStage;
 use crate::models::{Procurement, ProcurementDocument, ProcurementPolicy, User};
-use crate::services::workflow;
+use crate::services::{audit_logs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -90,6 +90,14 @@ async fn complete_stage(user: &User, pr_number: &str, stage: &str) -> laravel::R
         user_name: user.name.clone(),
     };
     let job_id = queue_transition(&mut procurement, transition).await?;
+    audit_logs::record(
+        "procurement.stage_completed",
+        Some("procurement"),
+        Some(&procurement.pr_number),
+        None,
+        Some(serde_json::json!({"stage": stage, "job_id": job_id, "document_count": documents.len()})),
+    )
+    .await;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -131,15 +139,14 @@ async fn skip_stage(
             .into());
     }
 
+    let reason = input
+        .reason
+        .unwrap_or_else(|| "Stage marked as optional and skipped by user.".to_owned());
     let transition = TransitionProcurementStage {
         procurement: procurement.clone(),
         stage: stage.to_owned(),
         action: "skip".to_owned(),
-        reason: Some(
-            input
-                .reason
-                .unwrap_or_else(|| "Stage marked as optional and skipped by user.".to_owned()),
-        ),
+        reason: Some(reason.clone()),
         completion_status: None,
         next_stage: None,
         next_stage_status: None,
@@ -148,6 +155,14 @@ async fn skip_stage(
         user_name: user.name.clone(),
     };
     let job_id = queue_transition(&mut procurement, transition).await?;
+    audit_logs::record(
+        "procurement.stage_skipped",
+        Some("procurement"),
+        Some(&procurement.pr_number),
+        None,
+        Some(serde_json::json!({"stage": stage, "reason": reason, "job_id": job_id})),
+    )
+    .await;
 
     Ok((
         StatusCode::ACCEPTED,

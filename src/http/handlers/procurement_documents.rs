@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 
 use crate::jobs::publish_procurement_document::PublishProcurementDocument;
 use crate::models::{Procurement, ProcurementDocument, ProcurementDocumentPolicy, ProcurementPolicy, User};
-use crate::services::workflow;
+use crate::services::{audit_logs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -198,6 +198,20 @@ async fn store_stage(
         blockchain_write_error: None::<String>,
     })
     .await?;
+    audit_logs::record(
+        "procurement.document_uploaded",
+        Some("document"),
+        Some(&document.id.to_string()),
+        None,
+        Some(json!({
+            "pr_number": procurement.pr_number,
+            "stage": stage,
+            "document_type": document.document_type,
+            "hash": document.hash,
+            "job_id": job_id,
+        })),
+    )
+    .await;
 
     Ok((
         StatusCode::ACCEPTED,

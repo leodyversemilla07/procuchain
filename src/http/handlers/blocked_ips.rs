@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::models::{BlockedIp, BlockedIpPolicy, User};
+use crate::services::audit_logs;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -76,6 +77,14 @@ pub async fn store(
         }
     }
 
+    audit_logs::record(
+        "security.ip_blocked",
+        Some("blocked_ip"),
+        Some(&form.ip_address),
+        None,
+        Some(json!({"reason": reason.clone(), "duration": form.duration.as_deref().unwrap_or("permanent")})),
+    )
+    .await;
     tracing::info!(
         ip_address = form.ip_address,
         actor_id = actor.id,
@@ -101,6 +110,14 @@ pub async fn destroy(
     match block {
         Some(mut block) => {
             update!(block { is_active: false }).await?;
+            audit_logs::record(
+                "security.ip_unblocked",
+                Some("blocked_ip"),
+                Some(&form.ip_address),
+                None,
+                None,
+            )
+            .await;
             tracing::info!(
                 ip_address = form.ip_address,
                 actor_id = actor.id,

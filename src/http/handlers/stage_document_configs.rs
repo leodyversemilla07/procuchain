@@ -6,7 +6,7 @@ use laravel::validation::Valid;
 use serde_json::json;
 
 use crate::models::{SettingsPolicy, StageDocumentConfig, User};
-use crate::services::workflow;
+use crate::services::{audit_logs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -147,6 +147,8 @@ pub async fn update_config(
     {
         laravel::validation::invalid!(required_documents => "Choose document types from the available list without duplicates across both groups.");
     }
+    let required_count = required.len();
+    let optional_count = optional.len();
     StageDocumentConfig::update_or_create(
         StageDocumentConfig::procurement_mode.eq(&mode) & StageDocumentConfig::stage.eq(&stage_id),
         create!(StageDocumentConfig {
@@ -159,6 +161,15 @@ pub async fn update_config(
         }),
     )
     .await?;
+    let subject_id = format!("{mode}:{stage_id}");
+    audit_logs::record(
+        "admin.stage_document_config_updated",
+        Some("stage_document_config"),
+        Some(&subject_id),
+        None,
+        Some(json!({"required_count": required_count, "optional_count": optional_count})),
+    )
+    .await;
     Ok(redirect!(index).with("mode", mode))
 }
 
@@ -174,5 +185,14 @@ pub async fn reset(
         .filter(StageDocumentConfig::procurement_mode.eq(&mode) & StageDocumentConfig::stage.eq(&stage_id))
         .delete()
         .await?;
+    let subject_id = format!("{mode}:{stage_id}");
+    audit_logs::record(
+        "admin.stage_document_config_reset",
+        Some("stage_document_config"),
+        Some(&subject_id),
+        None,
+        None,
+    )
+    .await;
     Ok(redirect!(index).with("mode", mode))
 }

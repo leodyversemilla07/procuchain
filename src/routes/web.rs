@@ -1,8 +1,8 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, blockchain_jobs, blocked_ips, dashboard, document_downloads, invitations, locked_accounts, login_logs,
-    pdf_viewer, procurement_archives, procurement_corrections, procurement_delivery_details,
+    audit_logs, auth, blockchain_jobs, blocked_ips, dashboard, document_downloads, invitations, locked_accounts,
+    login_logs, pdf_viewer, procurement_archives, procurement_corrections, procurement_delivery_details,
     procurement_document_corrections, procurement_documents, procurement_initiation, procurement_stage_actions,
     procurement_stage_decisions, procurement_stage_repetitions, procurement_verification, procurements, settings,
     stage_document_configs, user_invitations, users, workflow, workflow_configs,
@@ -42,6 +42,7 @@ pub fn routes(route: &mut Router) {
         route.delete("/admin/users", users::bulk_delete);
         route.post("/admin/users/{user}/reset-password", users::reset_password);
         route.get("/admin/accounts/locked", locked_accounts::index);
+        route.get("/admin/audit-log", audit_logs::index);
         route.get("/admin/login-logs", login_logs::index);
         route.get("/admin/login-logs/recent", login_logs::recent);
         route.get("/admin/login-logs/statistics", login_logs::statistics);
@@ -62,6 +63,8 @@ pub fn routes(route: &mut Router) {
         route.patch("/settings/profile", settings::update_profile);
         route.get("/settings/password", settings::edit_password);
         route.put("/settings/password", settings::update_password);
+        route.get("/settings/email-notification", settings::edit_email_notifications);
+        route.patch("/settings/email-notification", settings::update_email_notifications);
         route.inertia("/settings/appearance", "settings/appearance-settings");
         route.get("/bac-secretariat/dashboard", dashboard::bac_secretariat);
         route.get("/bac-chairman/dashboard", dashboard::bac_chairman);

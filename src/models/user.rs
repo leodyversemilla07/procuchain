@@ -12,6 +12,8 @@ pub struct User {
     pub email: String,
     pub role: Option<String>,
     pub blockchain_address: Option<String>,
+    #[default]
+    pub email_notifications_enabled: bool,
     pub email_verified_at: Option<Timestamp>,
     #[default]
     pub account_locked: bool,

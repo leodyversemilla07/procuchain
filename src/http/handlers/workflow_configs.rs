@@ -6,7 +6,7 @@ use laravel::validation::Valid;
 use serde_json::json;
 
 use crate::models::{ProcurementWorkflowConfig, SettingsPolicy, User};
-use crate::services::workflow;
+use crate::services::{audit_logs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -116,6 +116,8 @@ pub async fn update_config(
     if optional.iter().any(|stage| !input.stages.contains(stage)) {
         laravel::validation::invalid!(optional_stages => "Optional stages must also be selected.");
     }
+    let stage_count = input.stages.len();
+    let optional_stage_count = optional.len();
     let definition = workflow::mode_definition(&mode).expect("validated workflow mode");
     ProcurementWorkflowConfig::update_or_create(
         ProcurementWorkflowConfig::procurement_mode.eq(&mode),
@@ -130,6 +132,14 @@ pub async fn update_config(
         }),
     )
     .await?;
+    audit_logs::record(
+        "admin.workflow_config_updated",
+        Some("workflow_config"),
+        Some(&mode),
+        None,
+        Some(json!({"stages_count": stage_count, "optional_stages_count": optional_stage_count})),
+    )
+    .await;
     Ok(redirect!(index))
 }
 
@@ -142,8 +152,16 @@ pub async fn reset(
         return Err(laravel::abort(404));
     }
     ProcurementWorkflowConfig::query()
-        .filter(ProcurementWorkflowConfig::procurement_mode.eq(mode))
+        .filter(ProcurementWorkflowConfig::procurement_mode.eq(&mode))
         .delete()
         .await?;
+    audit_logs::record(
+        "admin.workflow_config_reset",
+        Some("workflow_config"),
+        Some(&mode),
+        None,
+        None,
+    )
+    .await;
     Ok(redirect!(index))
 }

@@ -10,6 +10,7 @@ use serde_json::json;
 
 use crate::mail::UserInvitationEmail;
 use crate::models::{User, UserInvitation, UserInvitationPolicy};
+use crate::services::audit_logs;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -105,6 +106,14 @@ pub async fn store(
     .await?;
 
     send_invitation(&invitation, &user).await?;
+    audit_logs::record(
+        "admin.invitation_sent",
+        Some("invitation"),
+        Some(&invitation.id.to_string()),
+        None,
+        Some(json!({"email": invitation.email, "role": invitation.role})),
+    )
+    .await;
 
     Ok(Redirect::back().with("success", format!("Invitation sent to {}.", invitation.email)))
 }
@@ -122,6 +131,14 @@ pub async fn resend(Authenticated(user): Authenticated<User>, Params(id): Params
     })
     .await?;
     send_invitation(&invitation, &user).await?;
+    audit_logs::record(
+        "admin.invitation_resent",
+        Some("invitation"),
+        Some(&invitation.id.to_string()),
+        None,
+        None,
+    )
+    .await;
 
     Ok(Redirect::back().with("success", format!("Invitation resent to {}.", invitation.email)))
 }
@@ -139,6 +156,14 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, Params(id): Param
         revoked_by: Some(user.id),
     })
     .await?;
+    audit_logs::record(
+        "admin.invitation_revoked",
+        Some("invitation"),
+        Some(&invitation.id.to_string()),
+        None,
+        None,
+    )
+    .await;
 
     Ok(Redirect::back().with("success", "Invitation revoked successfully."))
 }

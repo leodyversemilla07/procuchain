@@ -1,3 +1,4 @@
+pub mod publish_audit_log;
 pub mod publish_delivery_details;
 pub mod publish_procurement;
 pub mod publish_procurement_correction;

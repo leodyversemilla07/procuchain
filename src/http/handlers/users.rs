@@ -9,7 +9,7 @@ use serde_json::json;
 
 use crate::jobs::publish_user_registration::PublishUserRegistration;
 use crate::models::{User, UserManagementPolicy};
-use crate::services::multichain::MultiChain;
+use crate::services::{audit_logs, multichain::MultiChain};
 
 const ROLES: [&str; 4] = ["admin", "bac_secretariat", "bac_chairman", "hope"];
 
@@ -118,6 +118,14 @@ pub async fn store(
     }
     .dispatch()
     .await?;
+    audit_logs::record(
+        "user.created",
+        Some("user"),
+        Some(&user.id.to_string()),
+        None,
+        Some(json!({"name": user.name, "email": user.email, "role": user.role})),
+    )
+    .await;
 
     tracing::info!(user_id = user.id, actor_id = actor.id, "Admin created a user");
     Ok(Redirect::back().with("status", "User created successfully with blockchain address."))
@@ -131,6 +139,7 @@ pub async fn update(
     actor.authorize(UserManagementPolicy::manage, ()).await?;
     validate_role(&form.role)?;
     let mut user = User::query().find_or_fail(id).await?;
+    let old_values = json!({"name": user.name, "email": user.email, "role": user.role});
     ensure_email_available(&form.email, id).await?;
     ensure_admin_remains(&user, &form.role).await?;
 
@@ -150,6 +159,14 @@ pub async fn update(
         })
         .await?;
     }
+    audit_logs::record(
+        "user.updated",
+        Some("user"),
+        Some(&user.id.to_string()),
+        Some(old_values),
+        Some(json!({"name": user.name, "email": user.email, "role": user.role})),
+    )
+    .await;
 
     tracing::info!(user_id = user.id, actor_id = actor.id, "Admin updated a user");
     Ok(Redirect::back().with("status", "User updated successfully."))
@@ -163,7 +180,16 @@ pub async fn destroy(Authenticated(actor): Authenticated<User>, Params(id): Para
 
     let user = User::query().find_or_fail(id).await?;
     ensure_admin_remains(&user, "deleted").await?;
+    let old_values = json!({"name": user.name, "email": user.email, "role": user.role});
     User::query().filter(User::id.eq(id)).delete().await?;
+    audit_logs::record(
+        "user.deleted",
+        Some("user"),
+        Some(&id.to_string()),
+        Some(old_values),
+        None,
+    )
+    .await;
     tracing::info!(user_id = id, actor_id = actor.id, "Admin deleted a user");
     Ok(Redirect::back().with("status", "User deleted successfully."))
 }
@@ -195,6 +221,7 @@ pub async fn bulk_delete(
     }
 
     let selected_ids: Vec<_> = selected.iter().map(|user| user.id).collect();
+    let deleted_emails: Vec<_> = selected.iter().map(|user| user.email.clone()).collect();
     db::transaction(async |_| {
         for id in selected_ids {
             User::query().filter(User::id.eq(id)).delete().await?;
@@ -204,6 +231,14 @@ pub async fn bulk_delete(
     .await?;
 
     let count = form.user_ids.len();
+    audit_logs::record(
+        "user.bulk_deleted",
+        Some("user"),
+        None,
+        Some(json!({"user_ids": form.user_ids, "emails": deleted_emails})),
+        None,
+    )
+    .await;
     tracing::info!(actor_id = actor.id, count, "Admin bulk-deleted users");
     let message = if count == 1 {
         "User deleted successfully.".to_owned()
@@ -225,6 +260,14 @@ pub async fn reset_password(
     }
     let user = User::query().find_or_fail(id).await?;
     passwords.send_reset_link(&user.email).await?;
+    audit_logs::record(
+        "user.password_reset_sent",
+        Some("user"),
+        Some(&user.id.to_string()),
+        None,
+        Some(json!({"email": user.email, "reason": form.reason})),
+    )
+    .await;
     tracing::info!(
         user_id = id,
         actor_id = actor.id,

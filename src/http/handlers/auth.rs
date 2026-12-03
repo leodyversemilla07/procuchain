@@ -5,9 +5,10 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
+use serde_json::json;
 
 use crate::models::User;
-use crate::services::login_logs;
+use crate::services::{account_lockout_notifications, audit_logs, login_logs};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -82,6 +83,15 @@ pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Resu
                 locked_reason: None,
             })
             .await?;
+            account_lockout_notifications::send_unlocked(user, "Automatic expiration", true, "system").await;
+            audit_logs::record(
+                "account.unlocked",
+                Some("user"),
+                Some(&user.id.to_string()),
+                None,
+                Some(json!({"email": user.email, "reason": "Automatic expiration"})),
+            )
+            .await;
         } else {
             laravel::validation::invalid!(email => "This account is temporarily locked. Try again after the lock period expires.");
         }
@@ -108,6 +118,21 @@ pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Resu
                         locked_reason: Some("Account locked due to multiple failed login attempts".to_owned()),
                     })
                     .await?;
+                    account = User::find_or_fail(account.id).await?;
+                    account_lockout_notifications::send_locked(
+                        &account,
+                        "Account locked due to multiple failed login attempts",
+                        "30 minutes",
+                    )
+                    .await;
+                    audit_logs::record(
+                        "account.locked",
+                        Some("user"),
+                        Some(&account.id.to_string()),
+                        None,
+                        Some(json!({"email": account.email, "reason": account.locked_reason})),
+                    )
+                    .await;
                 }
             }
 
@@ -132,15 +157,27 @@ pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Resu
     if let Err(error) = login_logs::log_success(user.id, form.request()).await {
         tracing::error!(%error, "Failed to record a successful login");
     }
+    laravel::context::add_hidden(
+        "audit_context",
+        audit_logs::AuditContext {
+            user_id: Some(user.id),
+            ip_address: Some(form.request().ip().to_string()),
+            user_agent: form.request().header("user-agent").map(str::to_owned),
+            actor_name: Some(user.name.clone()),
+            blockchain_address: user.blockchain_address.clone(),
+        },
+    );
+    audit_logs::record("auth.login", Some("user"), Some(&user.id.to_string()), None, None).await;
 
     Ok(Redirect::to(user.dashboard_path()))
 }
 
 pub async fn logout(auth: Auth<User>, inertia: inertia::Inertia) -> laravel::Result<Redirect> {
-    if let Some(user) = auth.user().await?
-        && let Err(error) = login_logs::log_logout(user.id).await
-    {
-        tracing::error!(%error, "Failed to record a logout");
+    if let Some(user) = auth.user().await? {
+        if let Err(error) = login_logs::log_logout(user.id).await {
+            tracing::error!(%error, "Failed to record a logout");
+        }
+        audit_logs::record("auth.logout", Some("user"), Some(&user.id.to_string()), None, None).await;
     }
 
     auth.logout().await?;

@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::Valid;
 
 use crate::models::{Procurement, ProcurementArchive, ProcurementPolicy, User};
+use crate::services::audit_logs;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -33,10 +34,11 @@ pub async fn store(
         return Err(laravel::abort(409));
     }
 
+    let reason = input.reason;
     create!(ProcurementArchive {
         procurement_id: procurement.id,
         action: "archive",
-        reason: input.reason,
+        reason: reason.as_deref(),
         user_address: user.blockchain_address.as_deref(),
         user_id: Some(user.id),
         txid: None::<String>,
@@ -49,6 +51,14 @@ pub async fn store(
         ..
     })
     .await?;
+    audit_logs::record(
+        "procurement.archived",
+        Some("procurement"),
+        Some(&procurement.pr_number),
+        None,
+        Some(serde_json::json!({"reason": reason})),
+    )
+    .await;
 
     Ok(Redirect::back().with("status", "Procurement archived successfully."))
 }
@@ -64,6 +74,14 @@ pub async fn destroy(
         .filter(ProcurementArchive::action.eq("archive"))
         .delete()
         .await?;
+    audit_logs::record(
+        "procurement.restored",
+        Some("procurement"),
+        Some(&procurement.pr_number),
+        None,
+        None,
+    )
+    .await;
 
     Ok(Redirect::back().with("status", "Procurement restored successfully."))
 }

@@ -1,3 +1,9 @@
+mod account_locked_email;
+mod account_unlocked_email;
+
+pub use account_locked_email::AccountLockedEmail;
+pub use account_unlocked_email::AccountUnlockedEmail;
+
 use laravel::mail::Mailable;
 use laravel::prelude::*;
 
