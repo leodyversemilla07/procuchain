@@ -1,3 +1,5 @@
+import loginLogs from './admin/login-logs';
+
 type Route = { url: () => string };
 
 export const dashboard: Route = { url: () => '/admin/dashboard' };
@@ -11,4 +13,6 @@ const users = {
     resetPassword: { url: (user: number) => `/admin/users/${user}/reset-password` },
 };
 
-export default { dashboard, users };
+export { loginLogs };
+
+export default { dashboard, users, loginLogs };

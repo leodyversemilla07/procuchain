@@ -204,10 +204,9 @@ export const ModeDistributionCard = ({
                                 dataKey="count"
                                 nameKey="label"
                             />
-                            <ChartLegend
-                                content={<ChartLegendContent nameKey="label" />}
-                                className="flex -translate-y-2 flex-wrap justify-center gap-4 *:flex *:items-center"
-                            />
+                            <div className="flex -translate-y-2 flex-wrap justify-center gap-4 *:flex *:items-center">
+                                <ChartLegend content={<ChartLegendContent nameKey="label" />} />
+                            </div>
                         </PieChart>
                     </ChartContainer>
                 )}

@@ -157,10 +157,9 @@ export const StageDistributionCard = ({
                             dataKey="count"
                             nameKey="stage"
                         />
-                        <ChartLegend
-                            content={<ChartLegendContent nameKey="stage" />}
-                            className="flex -translate-y-2 flex-wrap justify-center gap-4 *:flex *:items-center"
-                        />
+                        <div className="flex -translate-y-2 flex-wrap justify-center gap-4 *:flex *:items-center">
+                            <ChartLegend content={<ChartLegendContent nameKey="stage" />} />
+                        </div>
                     </PieChart>
                 </ChartContainer>
             </CardContent>

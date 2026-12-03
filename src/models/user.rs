@@ -13,6 +13,14 @@ pub struct User {
     pub role: Option<String>,
     pub blockchain_address: Option<String>,
     pub email_verified_at: Option<Timestamp>,
+    #[default]
+    pub account_locked: bool,
+    pub locked_at: Option<Timestamp>,
+    pub lock_expires_at: Option<Timestamp>,
+    #[default]
+    pub failed_login_attempts: i32,
+    pub last_failed_login_at: Option<Timestamp>,
+    pub locked_reason: Option<String>,
     #[serde(skip)]
     pub password: PasswordHash,
     #[serde(skip)]
@@ -30,6 +38,13 @@ impl User {
             Some("admin") => "/admin/dashboard",
             _ => "/",
         }
+    }
+
+    pub fn is_currently_locked(&self) -> bool {
+        self.account_locked
+            && self
+                .lock_expires_at
+                .is_none_or(|expires_at| expires_at > laravel::now().into())
     }
 }
 
@@ -50,6 +65,33 @@ pub struct UserManagementPolicy;
 
 #[policy]
 impl UserManagementPolicy {
+    pub fn manage(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
+}
+
+pub struct AccountLockPolicy;
+
+#[policy]
+impl AccountLockPolicy {
+    pub fn manage(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
+}
+
+pub struct LoginLogPolicy;
+
+#[policy]
+impl LoginLogPolicy {
+    pub fn view(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
+}
+
+pub struct BlockedIpPolicy;
+
+#[policy]
+impl BlockedIpPolicy {
     pub fn manage(user: &User) -> bool {
         user.role.as_deref() == Some("admin")
     }

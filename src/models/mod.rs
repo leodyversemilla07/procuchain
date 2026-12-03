@@ -1,3 +1,4 @@
+mod blocked_ip;
 mod document_view_log;
 mod procurement;
 mod procurement_archive;
@@ -9,7 +10,9 @@ mod procurement_workflow_config;
 mod stage_document_config;
 mod user;
 mod user_invitation;
+mod user_login_log;
 
+pub use blocked_ip::BlockedIp;
 pub use document_view_log::DocumentViewLog;
 pub use procurement::{Procurement, ProcurementPolicy};
 pub use procurement_archive::ProcurementArchive;
@@ -19,5 +22,8 @@ pub use procurement_metadata_correction::ProcurementMetadataCorrection;
 pub use procurement_stage::ProcurementStage;
 pub use procurement_workflow_config::ProcurementWorkflowConfig;
 pub use stage_document_config::StageDocumentConfig;
-pub use user::{SettingsPolicy, User, UserFactory, UserManagementPolicy};
+pub use user::{
+    AccountLockPolicy, BlockedIpPolicy, LoginLogPolicy, SettingsPolicy, User, UserFactory, UserManagementPolicy,
+};
 pub use user_invitation::{UserInvitation, UserInvitationPolicy};
+pub use user_login_log::UserLoginLog;

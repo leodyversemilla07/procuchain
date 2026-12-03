@@ -1,11 +1,11 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, blockchain_jobs, dashboard, document_downloads, invitations, pdf_viewer, procurement_archives,
-    procurement_corrections, procurement_delivery_details, procurement_document_corrections, procurement_documents,
-    procurement_initiation, procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions,
-    procurement_verification, procurements, stage_document_configs, user_invitations, users, workflow,
-    workflow_configs,
+    auth, blockchain_jobs, blocked_ips, dashboard, document_downloads, invitations, locked_accounts, login_logs,
+    pdf_viewer, procurement_archives, procurement_corrections, procurement_delivery_details,
+    procurement_document_corrections, procurement_documents, procurement_initiation, procurement_stage_actions,
+    procurement_stage_decisions, procurement_stage_repetitions, procurement_verification, procurements, settings,
+    stage_document_configs, user_invitations, users, workflow, workflow_configs,
 };
 use laravel::auth::Authenticate;
 use laravel::http::middleware::LimitUploads;
@@ -41,6 +41,28 @@ pub fn routes(route: &mut Router) {
         route.delete("/admin/users/{user}", users::destroy);
         route.delete("/admin/users", users::bulk_delete);
         route.post("/admin/users/{user}/reset-password", users::reset_password);
+        route.get("/admin/accounts/locked", locked_accounts::index);
+        route.get("/admin/login-logs", login_logs::index);
+        route.get("/admin/login-logs/recent", login_logs::recent);
+        route.get("/admin/login-logs/statistics", login_logs::statistics);
+        route.get("/admin/login-logs/suspicious", login_logs::suspicious);
+        route.get("/admin/login-logs/blocked-ips", blocked_ips::index);
+        route.post("/admin/login-logs/block-ip", blocked_ips::store);
+        route.post("/admin/login-logs/unblock-ip", blocked_ips::destroy);
+        route.post("/admin/accounts/{user}/lock", locked_accounts::lock);
+        route.post("/admin/accounts/{user}/unlock", locked_accounts::unlock);
+        route.post("/admin/accounts/{user}/reset-attempts", locked_accounts::reset_attempts);
+        route.post("/admin/accounts/bulk-unlock", locked_accounts::bulk_unlock);
+        route.post(
+            "/admin/accounts/bulk-reset-attempts",
+            locked_accounts::bulk_reset_attempts,
+        );
+        route.get("/settings", settings::edit_profile);
+        route.get("/settings/profile", settings::edit_profile);
+        route.patch("/settings/profile", settings::update_profile);
+        route.get("/settings/password", settings::edit_password);
+        route.put("/settings/password", settings::update_password);
+        route.inertia("/settings/appearance", "settings/appearance-settings");
         route.get("/bac-secretariat/dashboard", dashboard::bac_secretariat);
         route.get("/bac-chairman/dashboard", dashboard::bac_chairman);
         route.get("/bac-chairman/procurements-list", procurements::index);

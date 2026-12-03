@@ -1,11 +1,13 @@
 use laravel::auth::{Auth, Passwords, RedirectIfAuthenticated};
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
+use laravel::model::update;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
 use crate::models::User;
+use crate::services::login_logs;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -54,20 +56,93 @@ pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Resu
 
     rate_limit::check(&key, limit).await??;
 
+    if login_logs::is_ip_blocked(&form.request().ip().to_string()).await? {
+        return Err(laravel::abort_with(
+            403,
+            "Your IP address has been blocked. Please contact the administrator if you believe this is an error.",
+        ));
+    }
+
+    let mut account = User::query().filter(User::email.eq(&form.email)).first().await?;
+
+    if let Some(user) = account.as_mut()
+        && user.account_locked
+    {
+        let lock_expired = user
+            .lock_expires_at
+            .is_some_and(|expires_at| expires_at <= laravel::now().into());
+
+        if lock_expired {
+            update!(user {
+                account_locked: false,
+                locked_at: None,
+                lock_expires_at: None,
+                failed_login_attempts: 0,
+                last_failed_login_at: None,
+                locked_reason: None,
+            })
+            .await?;
+        } else {
+            laravel::validation::invalid!(email => "This account is temporarily locked. Try again after the lock period expires.");
+        }
+    }
+
     let user = match auth.attempt(&form.email, &form.password).remember(form.remember).await {
         Ok(user) => user,
         Err(error) => {
             rate_limit::hit(&key, limit).await?;
+
+            if let Some(account) = account {
+                update!(User::query().filter(User::id.eq(account.id)) {
+                    failed_login_attempts += 1,
+                    last_failed_login_at: Some(laravel::now()),
+                })
+                .await?;
+
+                let mut account = User::find_or_fail(account.id).await?;
+                if account.failed_login_attempts >= 3 {
+                    update!(account {
+                        account_locked: true,
+                        locked_at: Some(laravel::now()),
+                        lock_expires_at: Some(laravel::now().plus(30.minutes())),
+                        locked_reason: Some("Account locked due to multiple failed login attempts".to_owned()),
+                    })
+                    .await?;
+                }
+            }
+
+            if let Err(error) = login_logs::log_failure(Some(&form.email), form.request()).await {
+                tracing::error!(%error, "Failed to record a failed login attempt");
+            }
+
             return Err(error);
         }
     };
 
     rate_limit::clear(&key).await?;
 
+    if user.failed_login_attempts > 0 {
+        update!(User::query().filter(User::id.eq(user.id)) {
+            failed_login_attempts: 0,
+            last_failed_login_at: None,
+        })
+        .await?;
+    }
+
+    if let Err(error) = login_logs::log_success(user.id, form.request()).await {
+        tracing::error!(%error, "Failed to record a successful login");
+    }
+
     Ok(Redirect::to(user.dashboard_path()))
 }
 
 pub async fn logout(auth: Auth<User>, inertia: inertia::Inertia) -> laravel::Result<Redirect> {
+    if let Some(user) = auth.user().await?
+        && let Err(error) = login_logs::log_logout(user.id).await
+    {
+        tracing::error!(%error, "Failed to record a logout");
+    }
+
     auth.logout().await?;
     inertia.clear_history();
 
