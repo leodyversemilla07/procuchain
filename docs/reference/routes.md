@@ -140,7 +140,7 @@ Admin modules include:
 - user invitations
 - login logs and blocked IP management
 - account lockout management
-- blockchain explorer and circuit-breaker reset
+- read-only blockchain explorer
 - workflow configuration
 - stage document configuration
 

@@ -184,12 +184,6 @@ export interface PeerInfo {
     bytesent_per_msg: Record<string, number>;
 }
 
-export interface CircuitBreakerState {
-    is_open: boolean;
-    failures: number;
-    recovery_time: string | null;
-}
-
 export interface QueueMetrics {
     pending_jobs: number;
     failed_jobs_24h: number;
@@ -202,7 +196,6 @@ export interface DocumentMetrics {
 
 export interface HealthStatus {
     status: 'healthy' | 'unhealthy';
-    circuit_breaker: CircuitBreakerState;
     queue: QueueMetrics;
     documents: DocumentMetrics;
     checked_at: string;

@@ -50,7 +50,6 @@ export type {
     BlockInfo,
     BlockchainExplorerData,
     BlockchainOverview,
-    CircuitBreakerState,
     DocumentMetrics,
     ExtendedUser,
     HealthStatus,
