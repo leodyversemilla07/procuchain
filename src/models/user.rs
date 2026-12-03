@@ -110,6 +110,19 @@ impl BlockedIpPolicy {
     }
 }
 
+pub struct BlockchainExplorerPolicy;
+
+#[policy]
+impl BlockchainExplorerPolicy {
+    pub fn view(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
+
+    pub fn view_transactions(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
+}
+
 impl From<&User> for Address {
     fn from(user: &User) -> Self {
         Address::new(&user.email).with_name(&user.name)

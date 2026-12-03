@@ -115,6 +115,58 @@ impl MultiChain {
         self.call("getinfo", json!([])).await
     }
 
+    pub async fn get_blockchain_info(&self) -> laravel::Result<Value> {
+        self.call("getblockchaininfo", json!([])).await
+    }
+
+    pub async fn get_network_info(&self) -> laravel::Result<Value> {
+        self.call("getnetworkinfo", json!([])).await
+    }
+
+    pub async fn get_peer_info(&self) -> laravel::Result<Vec<Value>> {
+        serde_json::from_value(self.call("getpeerinfo", json!([])).await?).map_err(|_| laravel::abort(502))
+    }
+
+    pub async fn get_block(&self, block: Value, verbosity: u8) -> laravel::Result<Value> {
+        self.call("getblock", json!([block, verbosity])).await
+    }
+
+    pub async fn get_raw_transaction(&self, txid: &str, verbose: bool) -> laravel::Result<Value> {
+        self.call("getrawtransaction", json!([txid, verbose])).await
+    }
+
+    pub async fn list_streams(&self) -> laravel::Result<Vec<Value>> {
+        serde_json::from_value(self.call("liststreams", json!(["*", true, 1000, 0])).await?)
+            .map_err(|_| laravel::abort(502))
+    }
+
+    pub async fn list_stream_items(
+        &self,
+        stream: &str,
+        verbose: bool,
+        count: u64,
+        start: i64,
+    ) -> laravel::Result<Vec<Value>> {
+        serde_json::from_value(
+            self.call("liststreamitems", json!([stream, verbose, count, start]))
+                .await?,
+        )
+        .map_err(|_| laravel::abort(502))
+    }
+
+    pub async fn list_addresses(&self) -> laravel::Result<Vec<Value>> {
+        serde_json::from_value(self.call("listaddresses", json!([])).await?).map_err(|_| laravel::abort(502))
+    }
+
+    pub async fn list_address(&self, address: &str) -> laravel::Result<Vec<Value>> {
+        serde_json::from_value(self.call("listaddresses", json!([address, true])).await?)
+            .map_err(|_| laravel::abort(502))
+    }
+
+    pub async fn validate_address_details(&self, address: &str) -> laravel::Result<Value> {
+        self.call("validateaddress", json!([address])).await
+    }
+
     async fn decode_item_data(&self, item: &Value) -> laravel::Result<Vec<u8>> {
         let data = &item["data"];
         let hex_data = if let Some(value) = data.as_str() {

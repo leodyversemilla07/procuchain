@@ -1,11 +1,12 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit_logs, auth, blockchain_jobs, blocked_ips, dashboard, document_downloads, email_verification, invitations,
-    locked_accounts, login_logs, pdf_viewer, procurement_archives, procurement_corrections,
-    procurement_delivery_details, procurement_document_corrections, procurement_documents, procurement_initiation,
-    procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions, procurement_verification,
-    procurements, settings, stage_document_configs, two_factor, user_invitations, users, workflow, workflow_configs,
+    audit_logs, auth, blockchain_explorer, blockchain_jobs, blocked_ips, dashboard, document_downloads,
+    email_verification, invitations, locked_accounts, login_logs, pdf_viewer, procurement_archives,
+    procurement_corrections, procurement_delivery_details, procurement_document_corrections, procurement_documents,
+    procurement_initiation, procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions,
+    procurement_verification, procurements, settings, stage_document_configs, two_factor, user_invitations, users,
+    workflow, workflow_configs,
 };
 use laravel::auth::Authenticate;
 use laravel::http::middleware::{LimitUploads, Throttle};
@@ -48,6 +49,31 @@ pub fn routes(route: &mut Router) {
         route.post("/user/two-factor-recovery-codes", two_factor::regenerate_recovery_codes);
         route.get("/dashboard", dashboard::show);
         route.get("/admin/dashboard", dashboard::admin);
+        route.get("/admin/blockchain-explorer", blockchain_explorer::index);
+        route
+            .get("/admin/blockchain-explorer/block", blockchain_explorer::block)
+            .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
+        route
+            .get(
+                "/admin/blockchain-explorer/transaction",
+                blockchain_explorer::transaction,
+            )
+            .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
+        route
+            .get(
+                "/admin/blockchain-explorer/stream/{stream}/items",
+                blockchain_explorer::stream_items,
+            )
+            .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
+        route
+            .get(
+                "/admin/blockchain-explorer/address/{address}",
+                blockchain_explorer::address,
+            )
+            .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
+        route
+            .get("/admin/blockchain-explorer/search", blockchain_explorer::search)
+            .middleware(Throttle::per_minute(30).bucket("blockchain-explorer-search"));
         route.get("/admin/procurements-list", procurements::index);
         route.get("/admin/procurements-list/{pr_number}", procurements::show);
         route.get("/admin/invitations", user_invitations::index);
