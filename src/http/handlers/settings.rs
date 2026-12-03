@@ -1,4 +1,4 @@
-use laravel::auth::Auth;
+use laravel::auth::{Auth, EmailVerification, MustVerifyEmail};
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
@@ -27,17 +27,25 @@ pub struct UpdatePassword {
     password: Password,
 }
 
-pub async fn edit_profile() -> Page {
-    inertia::render("settings/profile-settings", ())
+pub async fn edit_profile(Authenticated(user): Authenticated<User>) -> Page {
+    inertia::render(
+        "settings/profile-settings",
+        props! {
+            "mustVerifyEmail" => true,
+            "emailVerified" => user.has_verified_email(),
+        },
+    )
 }
 
 pub async fn update_profile(
     Authenticated(mut user): Authenticated<User>,
+    verification: EmailVerification<User>,
     Valid(form): Valid<UpdateProfile>,
 ) -> laravel::Result<Redirect> {
+    let email_changed = user.email != form.email;
     let old_values = json!({"name": user.name, "email": user.email});
     let new_values = json!({"name": form.name, "email": form.email});
-    if user.email == form.email {
+    if !email_changed {
         update!(user {
             name: form.name,
             email: form.email,
@@ -51,6 +59,9 @@ pub async fn update_profile(
         })
         .await?;
     }
+    if email_changed {
+        verification.send_link(&user).await?;
+    }
     audit_logs::record(
         "settings.profile_updated",
         Some("user"),
@@ -61,6 +72,29 @@ pub async fn update_profile(
     .await;
 
     Ok(Redirect::back().with("status", "profile-updated"))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct DeleteAccount {
+    #[validate(required, current_password)]
+    password: Password,
+}
+
+pub async fn destroy_profile(auth: Auth<User>, Valid(_form): Valid<DeleteAccount>) -> laravel::Result<Redirect> {
+    let user = auth.user().await?.or_abort(401)?;
+    audit_logs::record(
+        "settings.account_deleted",
+        Some("user"),
+        Some(&user.id.to_string()),
+        None,
+        None,
+    )
+    .await;
+    auth.logout().await?;
+    User::query().filter(User::id.eq(user.id)).delete().await?;
+
+    Ok(Redirect::to("/"))
 }
 
 pub async fn edit_password() -> Page {

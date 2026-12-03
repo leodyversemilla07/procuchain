@@ -1,14 +1,14 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit_logs, auth, blockchain_jobs, blocked_ips, dashboard, document_downloads, invitations, locked_accounts,
-    login_logs, pdf_viewer, procurement_archives, procurement_corrections, procurement_delivery_details,
-    procurement_document_corrections, procurement_documents, procurement_initiation, procurement_stage_actions,
-    procurement_stage_decisions, procurement_stage_repetitions, procurement_verification, procurements, settings,
-    stage_document_configs, user_invitations, users, workflow, workflow_configs,
+    audit_logs, auth, blockchain_jobs, blocked_ips, dashboard, document_downloads, email_verification, invitations,
+    locked_accounts, login_logs, pdf_viewer, procurement_archives, procurement_corrections,
+    procurement_delivery_details, procurement_document_corrections, procurement_documents, procurement_initiation,
+    procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions, procurement_verification,
+    procurements, settings, stage_document_configs, two_factor, user_invitations, users, workflow, workflow_configs,
 };
 use laravel::auth::Authenticate;
-use laravel::http::middleware::LimitUploads;
+use laravel::http::middleware::{LimitUploads, Throttle};
 
 pub fn routes(route: &mut Router) {
     route.permanent_redirect("/admin", "/admin/dashboard");
@@ -25,8 +25,27 @@ pub fn routes(route: &mut Router) {
     route.get("/invitation/{token}", invitations::show);
     route.post("/invitation/{token}/accept", invitations::accept);
     auth::guest_routes(route);
+    route.get("/two-factor-challenge", two_factor::challenge_page);
+    route
+        .post("/two-factor-challenge", two_factor::verify_challenge)
+        .middleware(Throttle::per_minute(5).bucket("two-factor-challenge"));
 
     route.middleware(Authenticate).group(|route| {
+        route.get("/email/verify", email_verification::notice);
+        route
+            .post("/email/verification-notification", email_verification::resend)
+            .middleware(Throttle::per_minute(6).bucket("verification-resend"));
+        route
+            .get("/email/verify/{id}/{hash}", email_verification::verify)
+            .middleware(Throttle::per_minute(6).bucket("verification-verify"));
+        route.get("/settings/two-factor", two_factor::show);
+        route.post("/user/two-factor-authentication", two_factor::store);
+        route.delete("/user/two-factor-authentication", two_factor::destroy);
+        route.get("/user/two-factor-qr-code", two_factor::qr_code);
+        route.get("/user/two-factor-secret-key", two_factor::secret_key);
+        route.post("/user/confirmed-two-factor-authentication", two_factor::confirm);
+        route.get("/user/two-factor-recovery-codes", two_factor::recovery_codes);
+        route.post("/user/two-factor-recovery-codes", two_factor::regenerate_recovery_codes);
         route.get("/dashboard", dashboard::show);
         route.get("/admin/dashboard", dashboard::admin);
         route.get("/admin/procurements-list", procurements::index);
@@ -58,11 +77,18 @@ pub fn routes(route: &mut Router) {
             "/admin/accounts/bulk-reset-attempts",
             locked_accounts::bulk_reset_attempts,
         );
+        route.get("/user/confirm-password", auth::show_confirm_password);
+        route
+            .post("/user/confirm-password", auth::confirm_password)
+            .middleware(Throttle::per_minute(6).bucket("password-confirm"));
         route.get("/settings", settings::edit_profile);
         route.get("/settings/profile", settings::edit_profile);
         route.patch("/settings/profile", settings::update_profile);
+        route.delete("/settings/profile", settings::destroy_profile);
         route.get("/settings/password", settings::edit_password);
-        route.put("/settings/password", settings::update_password);
+        route
+            .put("/settings/password", settings::update_password)
+            .middleware(Throttle::per_minute(6).bucket("password-update"));
         route.get("/settings/email-notification", settings::edit_email_notifications);
         route.patch("/settings/email-notification", settings::update_email_notifications);
         route.inertia("/settings/appearance", "settings/appearance-settings");

@@ -1,5 +1,6 @@
 use laravel::auth::{Auth, Passwords, RedirectIfAuthenticated};
 use laravel::hash::Password;
+use laravel::http::middleware::Throttle;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
@@ -40,6 +41,13 @@ pub struct ResetPassword {
     password: Password,
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+pub struct ConfirmPassword {
+    #[validate(required, current_password)]
+    password: Password,
+}
+
 #[laravel::query]
 pub struct ResetLink {
     #[default]
@@ -51,7 +59,7 @@ pub async fn show_login() -> Page {
     inertia::render("auth/login", props! { canResetPassword => true })
 }
 
-pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Result<Redirect> {
+pub async fn login(auth: Auth<User>, session: Session, form: ValidRequest<Login>) -> laravel::Result<Redirect> {
     let limit = Limit::per_minute(5);
     let key = format!("login:{}|{}", form.email.to_lowercase(), form.request().ip());
 
@@ -97,9 +105,9 @@ pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Resu
         }
     }
 
-    let user = match auth.attempt(&form.email, &form.password).remember(form.remember).await {
-        Ok(user) => user,
-        Err(error) => {
+    let user = match auth.validate(&form.email, &form.password).await? {
+        Some(user) => user,
+        None => {
             rate_limit::hit(&key, limit).await?;
 
             if let Some(account) = account {
@@ -140,11 +148,19 @@ pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Resu
                 tracing::error!(%error, "Failed to record a failed login attempt");
             }
 
-            return Err(error);
+            laravel::validation::invalid!(email => "These credentials do not match our records.");
         }
     };
 
     rate_limit::clear(&key).await?;
+
+    if user.has_enabled_two_factor() {
+        session.put("login.id", user.id);
+        session.put("login.remember", form.remember);
+        return Ok(Redirect::to("/two-factor-challenge"));
+    }
+
+    auth.login(&user).remember(form.remember).await?;
 
     if user.failed_login_attempts > 0 {
         update!(User::query().filter(User::id.eq(user.id)) {
@@ -229,13 +245,28 @@ pub async fn reset_password(
     Ok(Redirect::to("/login").with("status", "Your password has been reset."))
 }
 
+pub async fn show_confirm_password() -> Page {
+    inertia::render("auth/confirm-password", ())
+}
+
+pub async fn confirm_password(session: Session, Valid(_form): Valid<ConfirmPassword>) -> laravel::Result<Redirect> {
+    let confirmed_at = laravel::now().format("%s").parse::<i64>().unwrap_or_default();
+    session.put("auth.password_confirmed_at", confirmed_at);
+
+    Ok(Redirect::intended(crate::http::handlers::dashboard::show, ()))
+}
+
 pub fn guest_routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", show_login);
         route.post("/login", login);
         route.get("/forgot-password", show_forgot_password);
-        route.post("/forgot-password", send_reset_link);
+        route
+            .post("/forgot-password", send_reset_link)
+            .middleware(Throttle::per_minute(6).bucket("password-reset-link"));
         route.get("/reset-password/{token}", show_reset_password);
-        route.post("/reset-password", reset_password);
+        route
+            .post("/reset-password", reset_password)
+            .middleware(Throttle::per_minute(6).bucket("password-reset"));
     });
 }

@@ -27,8 +27,16 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function TwoFactor({ requiresConfirmation = false, twoFactorEnabled = false }: TwoFactorProps) {
-    const { qrCodeSvg, hasSetupData, manualSetupKey, clearSetupData, fetchSetupData, recoveryCodesList, fetchRecoveryCodes, errors } =
-        useTwoFactorAuth();
+    const {
+        qrCodeSvg,
+        hasSetupData,
+        manualSetupKey,
+        clearSetupData,
+        fetchSetupData,
+        recoveryCodesList,
+        fetchRecoveryCodes,
+        errors,
+    } = useTwoFactorAuth();
     const [showSetupModal, setShowSetupModal] = useState<boolean>(false);
 
     return (
@@ -36,21 +44,33 @@ export default function TwoFactor({ requiresConfirmation = false, twoFactorEnabl
             <Head title="Two-Factor Authentication" />
             <SettingsLayout>
                 <div className="flex flex-col gap-6">
-                    <HeadingSmall title="Two-Factor Authentication" description="Manage your two-factor authentication settings" />
+                    <HeadingSmall
+                        title="Two-Factor Authentication"
+                        description="Manage your two-factor authentication settings"
+                    />
                     {twoFactorEnabled ? (
                         <div className="flex flex-col items-start justify-start gap-4">
                             <Badge variant="default">Enabled</Badge>
                             <p className="text-muted-foreground">
-                                With two-factor authentication enabled, you will be prompted for a secure, random pin during login, which you can
-                                retrieve from the TOTP-supported application on your phone.
+                                With two-factor authentication enabled, you will be prompted for a secure, random pin
+                                during login, which you can retrieve from the TOTP-supported application on your phone.
                             </p>
 
-                            <TwoFactorRecoveryCodes recoveryCodesList={recoveryCodesList} fetchRecoveryCodes={fetchRecoveryCodes} errors={errors} />
+                            <TwoFactorRecoveryCodes
+                                recoveryCodesList={recoveryCodesList}
+                                fetchRecoveryCodes={fetchRecoveryCodes}
+                                errors={errors}
+                            />
 
                             <div className="relative inline">
                                 <Form action={disable()}>
                                     {({ processing }) => (
-                                        <Button variant="destructive" type="submit" disabled={processing} className="gap-2">
+                                        <Button
+                                            variant="destructive"
+                                            type="submit"
+                                            disabled={processing}
+                                            className="gap-2"
+                                        >
                                             {processing ? <Spinner /> : <ShieldBan />}
                                             Disable 2FA
                                         </Button>
@@ -62,8 +82,8 @@ export default function TwoFactor({ requiresConfirmation = false, twoFactorEnabl
                         <div className="flex flex-col items-start justify-start gap-4">
                             <Badge variant="destructive">Disabled</Badge>
                             <p className="text-muted-foreground">
-                                When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be
-                                retrieved from a TOTP-supported application on your phone.
+                                When you enable two-factor authentication, you will be prompted for a secure pin during
+                                login. This pin can be retrieved from a TOTP-supported application on your phone.
                             </p>
 
                             <div>

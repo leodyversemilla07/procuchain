@@ -47,7 +47,10 @@ function TwoFactorSetupStep({
 }) {
     const [copiedText, copy] = useClipboard();
     const IconComponent = copiedText === manualSetupKey ? Check : Copy;
-    const qrCodeDataUrl = useMemo(() => (qrCodeSvg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrCodeSvg)}` : null), [qrCodeSvg]);
+    const qrCodeDataUrl = useMemo(
+        () => (qrCodeSvg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrCodeSvg)}` : null),
+        [qrCodeSvg],
+    );
 
     return (
         <>
@@ -59,7 +62,11 @@ function TwoFactorSetupStep({
                         <div className="border-border dark:bg-background mx-auto aspect-square w-80 rounded-lg border-2 bg-white p-2 shadow-sm">
                             <div className="z-10 flex h-full w-full items-center justify-center">
                                 {qrCodeDataUrl ? (
-                                    <img src={qrCodeDataUrl} alt="Two-factor authentication QR code" className="h-full w-full object-contain" />
+                                    <img
+                                        src={qrCodeDataUrl}
+                                        alt="Two-factor authentication QR code"
+                                        className="h-full w-full object-contain"
+                                    />
                                 ) : (
                                     <Spinner className="text-muted-foreground size-8" />
                                 )}
@@ -78,7 +85,9 @@ function TwoFactorSetupStep({
 
                     <div className="relative flex w-full items-center justify-center">
                         <div className="bg-border absolute inset-0 top-1/2 h-px w-full" />
-                        <span className="bg-card relative px-2 py-1 text-sm">Can&apos;t scan? Enter the code manually</span>
+                        <span className="bg-card relative px-2 py-1 text-sm">
+                            Can&apos;t scan? Enter the code manually
+                        </span>
                     </div>
 
                     <div className="flex w-full gap-2">
@@ -98,7 +107,10 @@ function TwoFactorSetupStep({
                                         className="bg-background text-foreground h-full w-full p-3 outline-none"
                                         aria-label="Two-factor authentication setup key"
                                     />
-                                    <button onClick={() => copy(manualSetupKey)} className="border-border hover:bg-muted border-l px-3">
+                                    <button
+                                        onClick={() => copy(manualSetupKey)}
+                                        className="border-border hover:bg-muted border-l px-3"
+                                    >
                                         <IconComponent className="w-4" />
                                     </button>
                                 </>
@@ -123,7 +135,7 @@ function TwoFactorVerificationStep({ onClose, onBack }: { onClose: () => void; o
 
     return (
         <Form action={confirm()} onSuccess={() => onClose()} resetOnError resetOnSuccess>
-            {({ processing, errors }: { processing: boolean; errors?: { confirmTwoFactorAuthentication?: { code?: string } } }) => (
+            {({ processing, errors }: { processing: boolean; errors?: { code?: string } }) => (
                 <>
                     <div ref={pinInputContainerRef} className="relative flex w-full flex-col gap-3">
                         <div className="flex w-full flex-col items-center gap-3 py-2">
@@ -141,14 +153,24 @@ function TwoFactorVerificationStep({ onClose, onBack }: { onClose: () => void; o
                                     ))}
                                 </InputOTPGroup>
                             </InputOTP>
-                            <InputError message={errors?.confirmTwoFactorAuthentication?.code} />
+                            <InputError message={errors?.code} />
                         </div>
 
                         <div className="flex w-full gap-5">
-                            <Button type="button" variant="outline" className="flex-1" onClick={onBack} disabled={processing}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="flex-1"
+                                onClick={onBack}
+                                disabled={processing}
+                            >
                                 Back
                             </Button>
-                            <Button type="submit" className="flex-1" disabled={processing || code.length < OTP_MAX_LENGTH}>
+                            <Button
+                                type="submit"
+                                className="flex-1"
+                                disabled={processing || code.length < OTP_MAX_LENGTH}
+                            >
                                 Confirm
                             </Button>
                         </div>
@@ -240,7 +262,7 @@ export default function TwoFactorSetupModal({
         }
 
         if (!qrCodeSvg) {
-            fetchSetupData();
+            void fetchSetupData();
         }
     }, [isOpen, qrCodeSvg, fetchSetupData, resetModalState]);
 

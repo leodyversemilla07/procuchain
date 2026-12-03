@@ -1,3 +1,4 @@
+import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -6,12 +7,18 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Profile settings', href: '/settings/profile' }];
 
-export default function ProfileSettings() {
+interface Props {
+    mustVerifyEmail: boolean;
+    emailVerified: boolean;
+}
+
+export default function ProfileSettings({ mustVerifyEmail, emailVerified }: Props) {
     const { auth } = usePage<SharedData>().props;
+    const { status } = usePage<{ status?: string }>().props;
     const user = auth.user;
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
         name: user?.name ?? '',
@@ -33,6 +40,24 @@ export default function ProfileSettings() {
             <SettingsLayout>
                 <section className="flex flex-col gap-6">
                     <HeadingSmall title="Profile information" description="Update your name and email address." />
+
+                    {mustVerifyEmail && !emailVerified && (
+                        <div className="border-warning/30 bg-warning/10 flex flex-col gap-3 rounded-lg border p-4 text-sm">
+                            <p>Your email address is not verified yet.</p>
+                            {status === 'verification-link-sent' && (
+                                <p className="text-primary font-medium">
+                                    A new verification link has been sent to your email address.
+                                </p>
+                            )}
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => router.post('/email/verification-notification')}
+                            >
+                                Resend verification email
+                            </Button>
+                        </div>
+                    )}
 
                     <form
                         onSubmit={(event) => {
@@ -80,6 +105,7 @@ export default function ProfileSettings() {
                         </div>
                     </form>
                 </section>
+                <DeleteUser />
             </SettingsLayout>
         </AppLayout>
     );

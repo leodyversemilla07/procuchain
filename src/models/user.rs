@@ -1,11 +1,12 @@
-use laravel::auth::{Authenticatable, RememberToken, policy};
+use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken, policy};
+use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 #[model]
-#[derive(Authenticatable)]
+#[derive(Authenticatable, MustVerifyEmail)]
 pub struct User {
     pub id: i64,
     pub name: String,
@@ -23,6 +24,11 @@ pub struct User {
     pub failed_login_attempts: i32,
     pub last_failed_login_at: Option<Timestamp>,
     pub locked_reason: Option<String>,
+    #[serde(skip)]
+    pub two_factor_secret: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub two_factor_recovery_codes: Option<Encrypted<Vec<String>>>,
+    pub two_factor_confirmed_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
     #[serde(skip)]
@@ -47,6 +53,10 @@ impl User {
             && self
                 .lock_expires_at
                 .is_none_or(|expires_at| expires_at > laravel::now().into())
+    }
+
+    pub fn has_enabled_two_factor(&self) -> bool {
+        self.two_factor_confirmed_at.is_some() && self.two_factor_secret.is_some()
     }
 }
 

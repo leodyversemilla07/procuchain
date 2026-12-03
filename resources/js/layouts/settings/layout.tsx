@@ -8,6 +8,7 @@ const items = [
     { title: 'Profile', href: '/settings/profile' },
     { title: 'Password', href: '/settings/password' },
     { title: 'Email Notifications', href: '/settings/email-notification' },
+    { title: 'Two-Factor Authentication', href: '/settings/two-factor' },
     { title: 'Appearance', href: '/settings/appearance' },
 ];
 

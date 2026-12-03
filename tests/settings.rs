@@ -1,5 +1,6 @@
 use app::models::User;
-use laravel::testing::prelude::*;
+use laravel::auth::VerificationEmail;
+use laravel::{mail, testing::prelude::*};
 use serde_json::json;
 
 #[laravel::test]
@@ -9,6 +10,7 @@ async fn guests_are_redirected_from_settings(app: Application) -> laravel::Resul
     app.get("/settings/email-notification")
         .await
         .assert_redirect_to("/login");
+    app.get("/settings/two-factor").await.assert_redirect_to("/login");
     Ok(())
 }
 
@@ -44,6 +46,7 @@ async fn signed_in_users_can_open_profile_and_password_settings(app: Application
 #[laravel::test]
 async fn users_can_update_their_profile_and_email_changes_clear_verification(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
+    let sent = mail::fake();
 
     app.patch("/settings/profile")
         .acting_as(&user)
@@ -58,6 +61,7 @@ async fn users_can_update_their_profile_and_email_changes_clear_verification(app
     assert_eq!(updated.name, "Updated Name");
     assert_eq!(updated.email, "updated@example.com");
     assert!(updated.email_verified_at.is_none());
+    sent.assert_queued_where::<VerificationEmail>(|email| email.has_to("updated@example.com"));
 
     Ok(())
 }
