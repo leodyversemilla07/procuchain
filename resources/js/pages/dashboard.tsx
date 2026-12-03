@@ -1,3 +1,4 @@
+import { AdminActivityAnalytics, type UserActivityAnalytics } from '@/components/dashboard/admin-activity-analytics';
 import { ModeDistributionCard, type ModeStatistics } from '@/components/dashboard/mode-distribution-card';
 import { PriorityActionsStack } from '@/components/dashboard/priority-actions-stack';
 import { ProcurementDistributionCard } from '@/components/dashboard/procurement-distribution-card';
@@ -7,10 +8,10 @@ import { StageDistributionCard } from '@/components/dashboard/stage-distribution
 import { HeroCard } from '@/components/hero-card';
 import { StatsGrid } from '@/components/stats-grid';
 import { Card, CardContent } from '@/components/ui/card';
-import BacSecretariatLayout from '@/layouts/bac-secretariat-layout';
-import { Head, Link, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
+import { Deferred, Head, Link, usePage } from '@inertiajs/react';
 import type { PageProps } from '@inertiajs/core';
-import { Activity, Bell, CheckCircle, FileIcon, FileText } from 'lucide-react';
+import { Activity, Bell, CheckCircle, FileIcon, FileText, Users } from 'lucide-react';
 import { useMemo } from 'react';
 
 interface DashboardStats {
@@ -28,6 +29,7 @@ interface DashboardProps extends PageProps {
     recentActivities: RecentActivityItem[];
     priorityActions: { id: string; title: string; action: string; route: string }[];
     modeStatistics: ModeStatistics;
+    analytics?: { user_activity?: UserActivityAnalytics };
     error?: string;
 }
 
@@ -53,10 +55,21 @@ export default function Dashboard() {
         recentActivities,
         priorityActions,
         modeStatistics,
+        analytics,
         error,
     } = usePage<DashboardProps>().props;
     const role = auth.role ?? auth.user?.role ?? '';
     const content = roleContent[role] ?? { title: 'Dashboard', description: 'Overview of procurement activity.' };
+    const dashboardUrl =
+        role === 'admin'
+            ? '/admin/dashboard'
+            : role === 'bac_secretariat'
+              ? '/bac-secretariat/dashboard'
+              : role === 'bac_chairman'
+                ? '/bac-chairman/dashboard'
+                : role === 'hope'
+                  ? '/hope/dashboard'
+                  : '/dashboard';
     const procurementListUrl =
         role === 'admin'
             ? '/admin/procurements-list'
@@ -104,6 +117,17 @@ export default function Dashboard() {
             icon: FileIcon,
             iconClassName: 'text-muted-foreground bg-muted/10',
         },
+        ...(role === 'admin'
+            ? [
+                  {
+                      id: 'total-logins',
+                      label: 'Total Logins',
+                      value: analytics?.user_activity?.login_patterns.total_logins ?? 0,
+                      icon: Users,
+                      iconClassName: 'text-primary bg-primary/10',
+                  },
+              ]
+            : []),
     ];
     const recentActivityItems = recentActivities.map((activity) => ({
         ...activity,
@@ -112,7 +136,7 @@ export default function Dashboard() {
     const pendingActionItems = priorityActions.map(({ id, action, route }) => ({ id, action, route }));
 
     return (
-        <BacSecretariatLayout>
+        <AppLayout breadcrumbs={[{ title: content.title, href: dashboardUrl }]}>
             <Head title={content.title} />
             <div className="from-background to-muted/20 flex min-h-full flex-1 flex-col gap-4 rounded-xl bg-linear-to-b p-4 sm:gap-6 sm:p-6">
                 <HeroCard
@@ -129,6 +153,20 @@ export default function Dashboard() {
                     }
                 />
                 <StatsGrid items={statsItems} userRole={role} />
+                {role === 'admin' && (
+                    <Deferred
+                        data="analytics"
+                        fallback={
+                            <Card>
+                                <CardContent className="p-6 text-sm text-muted-foreground">
+                                    Loading user activity analytics…
+                                </CardContent>
+                            </Card>
+                        }
+                    >
+                        {analytics?.user_activity && <AdminActivityAnalytics analytics={analytics.user_activity} />}
+                    </Deferred>
+                )}
                 <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-5">
                     <ProcurementDistributionCard
                         className="lg:col-span-3"
@@ -187,12 +225,14 @@ export default function Dashboard() {
                             `${procurementListUrl}/${encodeURIComponent(String(activity.id))}`
                         }
                     />
-                    <ModeDistributionCard
-                        modeStatistics={modeStatistics}
-                        title="Procurement Mode Distribution"
-                        description="Procurement mode usage and NGPA breakdown"
-                        variant="chart"
-                    />
+                    {role !== 'admin' && role !== 'bac_chairman' && (
+                        <ModeDistributionCard
+                            modeStatistics={modeStatistics}
+                            title="Procurement Mode Distribution"
+                            description="Procurement mode usage and NGPA breakdown"
+                            variant="chart"
+                        />
+                    )}
                 </div>
                 {error && (
                     <p role="alert" className="text-destructive text-sm">
@@ -200,6 +240,6 @@ export default function Dashboard() {
                     </p>
                 )}
             </div>
-        </BacSecretariatLayout>
+        </AppLayout>
     );
 }

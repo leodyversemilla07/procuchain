@@ -1,5 +1,6 @@
-use app::models::{Procurement, ProcurementStage, User};
+use app::models::{Procurement, ProcurementStage, User, UserLoginLog};
 use laravel::model::{create, update};
+use laravel::time::Timestamp;
 use laravel::{queue, testing::prelude::*};
 use serde_json::json;
 
@@ -122,6 +123,52 @@ async fn secretariat_dashboard_shows_owned_procurement_stats_and_recent_activity
 }
 
 #[laravel::test]
+async fn secretariat_pending_actions_count_all_matching_procurements(app: Application) -> laravel::Result<()> {
+    let user = secretariat().await?;
+    let _queue = queue::fake();
+
+    for number in 1..=4 {
+        let pr_number = format!("PR-2026-001-{number:04}");
+        app.post("/bac-secretariat/initiate-procurement")
+            .acting_as(&user)
+            .json(json!({
+                "pr_number": pr_number.clone(),
+                "app_reference": format!("AIP-2026-{number:03}"),
+                "title": format!("Office supplies {number}"),
+                "description": "Office Supplies and Materials",
+                "abc_amount": "100000.00",
+                "funding_source": "General Fund",
+                "category": "goods",
+                "procurement_mode": "competitive_bidding",
+                "office": "Municipal Hall",
+                "prepared_by": "BAC Secretariat",
+            }))
+            .await
+            .assert_status(202);
+
+        let mut procurement = Procurement::query()
+            .filter(Procurement::pr_number.eq(&pr_number))
+            .first_or_fail()
+            .await?;
+        update!(procurement {
+            current_stage: Some("procurement_initiation".to_owned()),
+            current_status: Some("procurement_submitted".to_owned()),
+        })
+        .await?;
+    }
+
+    app.get("/bac-secretariat/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("dashboard")
+        .equals("stats.pendingActions", 4)
+        .has_count("priorityActions", 3);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn users_cannot_open_another_roles_dashboard(app: Application) -> laravel::Result<()> {
     let mut user = User::factory().create().await?;
     update!(user {
@@ -152,6 +199,71 @@ async fn role_prefixes_redirect_to_their_dashboards(app: Application) {
         .await
         .assert_status(301)
         .assert_header("location", "/hope/dashboard");
+}
+
+#[laravel::test]
+async fn admin_dashboard_defers_user_activity_analytics(app: Application) -> laravel::Result<()> {
+    let mut admin = User::factory().create().await?;
+    update!(admin {
+        role: Some("admin".to_owned()),
+        two_factor_confirmed_at: Some(laravel::now()),
+    })
+    .await?;
+    let mut hope = User::factory().create().await?;
+    update!(hope {
+        role: Some("hope".to_owned()),
+    })
+    .await?;
+
+    let now = laravel::now();
+    for (user_id, successful, ip_address) in [
+        (admin.id, true, "192.0.2.10"),
+        (hope.id, true, "192.0.2.20"),
+        (admin.id, false, "203.0.113.5"),
+        (admin.id, false, "203.0.113.5"),
+        (admin.id, false, "203.0.113.5"),
+        (admin.id, false, "203.0.113.5"),
+        (admin.id, false, "203.0.113.5"),
+    ] {
+        let login_at = now.minus(10.minutes());
+        let logout_at: Option<Timestamp> = successful.then(|| login_at.plus(5.minutes())).map(Into::into);
+        let login_at: Timestamp = login_at.into();
+        create!(UserLoginLog {
+            user_id: Some(user_id),
+            ip_address,
+            user_agent: None::<String>,
+            device_type: None::<String>,
+            browser: None::<String>,
+            platform: None::<String>,
+            location: None::<String>,
+            successful,
+            login_at,
+            logout_at,
+            ..
+        })
+        .await?;
+    }
+
+    let response = app.get("/admin/dashboard").acting_as(&admin).await;
+    let page = response.assert_inertia();
+    page.component("dashboard");
+    page.missing("analytics").deferred("default", &["analytics"]);
+
+    page.load_deferred_props()
+        .await
+        .equals("analytics.user_activity.overview.total_active_users", 2)
+        .equals("analytics.user_activity.login_patterns.total_logins", 7)
+        .equals("analytics.user_activity.login_patterns.successful_logins", 2)
+        .equals("analytics.user_activity.login_patterns.failed_logins", 5)
+        .equals("analytics.user_activity.security_metrics.suspicious_ip_count", 1)
+        .equals(
+            "analytics.user_activity.security_metrics.two_factor_adoption_rate",
+            50.0,
+        )
+        .equals("analytics.user_activity.role_activity.admin", 6)
+        .equals("analytics.user_activity.role_activity.hope", 1);
+
+    Ok(())
 }
 
 #[laravel::test]

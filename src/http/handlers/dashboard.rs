@@ -47,8 +47,25 @@ async fn render(user: &User) -> laravel::Result<Page> {
     let procurements_by_phase = dashboard.procurements_by_phase;
     let mode_statistics = dashboard.mode_statistics;
 
-    Ok(inertia::render(
-        "dashboard",
+    let page_props = if user.role.as_deref() == Some("admin") {
+        props! {
+            stats,
+            recentProcurements => recent_procurements,
+            procurementDistribution => procurement_distribution,
+            recentActivities => recent_activities,
+            priorityActions => priority_actions,
+            phaseStatistics => phase_statistics,
+            procurementsByPhase => procurements_by_phase,
+            modeStatistics => mode_statistics,
+            analytics => inertia::defer(async move || -> laravel::Result<Value> {
+                Ok(json!({
+                    "user_activity": crate::services::dashboard_analytics::user_activity().await?,
+                }))
+            })
+            .rescue(),
+            error => Option::<String>::None,
+        }
+    } else {
         props! {
             stats,
             recentProcurements => recent_procurements,
@@ -59,8 +76,10 @@ async fn render(user: &User) -> laravel::Result<Page> {
             procurementsByPhase => procurements_by_phase,
             modeStatistics => mode_statistics,
             error => Option::<String>::None,
-        },
-    ))
+        }
+    };
+
+    Ok(inertia::render("dashboard", page_props))
 }
 
 struct DashboardData {
@@ -77,6 +96,7 @@ struct DashboardData {
 async fn dashboard_data(user: &User) -> laravel::Result<DashboardData> {
     let mut procurements = Procurement::query()
         .filter(Procurement::is_active.eq(true))
+        .order_by(Procurement::initiated_at.desc())
         .order_by(Procurement::id.desc())
         .get()
         .await?;
@@ -121,6 +141,7 @@ async fn dashboard_data(user: &User) -> laravel::Result<DashboardData> {
         ProcurementStage::query()
             .filter(ProcurementStage::procurement_id.is_in(&procurement_ids))
             .order_by(ProcurementStage::entered_at.desc())
+            .order_by(ProcurementStage::id.desc())
             .limit(50)
             .get()
             .await?
@@ -270,22 +291,20 @@ async fn dashboard_data(user: &User) -> laravel::Result<DashboardData> {
         })
         .take(8)
         .collect();
-    let priority_actions = if user.role.as_deref() == Some("bac_secretariat") {
-        procurements
-            .iter()
-            .filter_map(priority_action)
-            .take(3)
-            .collect::<Vec<_>>()
+    let all_priority_actions = if user.role.as_deref() == Some("bac_secretariat") {
+        procurements.iter().filter_map(priority_action).collect::<Vec<_>>()
     } else {
         Vec::new()
     };
+    let pending_actions = all_priority_actions.len();
+    let priority_actions = all_priority_actions.into_iter().take(3).collect::<Vec<_>>();
 
     Ok(DashboardData {
         stats: json!({
             "ongoingProjects": procurements.len() - completed,
             "completedBiddings": completed,
             "totalDocuments": total_documents,
-            "pendingActions": priority_actions.len(),
+            "pendingActions": pending_actions,
         }),
         recent_procurements,
         procurement_distribution: distribution,
