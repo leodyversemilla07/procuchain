@@ -1,0 +1,279 @@
+import { HeroCard } from '@/components/hero-card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
+import { AlertCircle, Bell, Check, CheckCheck, Clock, Filter, RotateCw } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+interface NotificationData {
+    title?: string;
+    message?: string;
+    pr_number?: string;
+    procurement_title?: string;
+    stage_identifier?: string;
+    current_status?: string;
+    action_type?: string;
+    transition_message?: string;
+    url?: string;
+}
+
+interface Notification {
+    id: number;
+    type: string;
+    data: NotificationData;
+    read_at: string | null;
+    created_at: string;
+}
+
+type Filter = 'all' | 'unread' | 'read';
+
+interface Props extends SharedData {
+    notifications: Notification[];
+    next_cursor: string | null;
+    has_more: boolean;
+    unread_count: number;
+    filter: Filter;
+}
+
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Notifications', href: '/notifications' }];
+
+function procurementUrl(role: string | undefined, prNumber: string | undefined): string | null {
+    if (!prNumber) return null;
+
+    const paths: Record<string, string> = {
+        admin: '/admin/procurements-list',
+        bac_chairman: '/bac-chairman/procurements-list',
+        bac_secretariat: '/bac-secretariat/procurements-list',
+        hope: '/hope/procurements-list',
+    };
+    const path = role ? paths[role] : undefined;
+    return path ? `${path}/${encodeURIComponent(prNumber)}` : `/procurements-list/${encodeURIComponent(prNumber)}`;
+}
+
+export default function Notifications() {
+    const { auth, notifications, next_cursor, has_more, unread_count, filter } = usePage<Props>().props;
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
+    const role = auth?.user?.role;
+
+    const applyFilter = (value: string | null) => {
+        if (!value) return;
+        router.get('/notifications', { filter: value }, { preserveState: true, preserveScroll: true, replace: true });
+    };
+
+    const refreshFirstPage = () => {
+        router.get(
+            '/notifications',
+            { filter },
+            {
+                only: ['notifications', 'next_cursor', 'has_more', 'unread_count'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    };
+
+    const markAsRead = (id: number, onSuccess?: () => void) => {
+        router.post(
+            `/notifications/${id}/mark-as-read`,
+            {},
+            {
+                preserveScroll: true,
+                only: ['unread_count', 'status', 'error'],
+                onSuccess: () => {
+                    toast.success('Notification marked as read');
+                    if (onSuccess) {
+                        onSuccess();
+                    } else {
+                        refreshFirstPage();
+                    }
+                },
+                onError: () => toast.error('Failed to mark notification as read'),
+            },
+        );
+    };
+
+    const markAllAsRead = () => {
+        router.post(
+            '/notifications/mark-all-as-read',
+            {},
+            {
+                preserveScroll: true,
+                only: ['unread_count', 'status', 'error'],
+                onSuccess: () => {
+                    toast.success('All notifications marked as read');
+                    refreshFirstPage();
+                },
+                onError: () => toast.error('Failed to mark notifications as read'),
+            },
+        );
+    };
+
+    const loadMore = () => {
+        if (!next_cursor || loadingMore) return;
+        setLoadingMore(true);
+        router.get(
+            '/notifications',
+            { filter, cursor: next_cursor },
+            {
+                only: ['notifications', 'next_cursor', 'has_more'],
+                preserveState: true,
+                preserveScroll: true,
+                onFinish: () => setLoadingMore(false),
+            },
+        );
+    };
+
+    const refresh = () => {
+        setRefreshing(true);
+        router.get(
+            '/notifications',
+            { filter },
+            {
+                only: ['notifications', 'next_cursor', 'has_more', 'unread_count'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onFinish: () => setRefreshing(false),
+            },
+        );
+    };
+
+    const openNotification = (notification: Notification) => {
+        const target = procurementUrl(role, notification.data.pr_number);
+        if (!target) return;
+        if (notification.read_at) {
+            router.visit(target);
+        } else {
+            markAsRead(notification.id, () => router.visit(target));
+        }
+    };
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Notifications" />
+            <div className="from-background to-muted/20 flex h-full flex-1 flex-col gap-4 rounded-xl bg-linear-to-b p-4 sm:gap-6 sm:p-6">
+                <HeroCard
+                    icon={Bell}
+                    title="Notifications"
+                    description="Stay updated with your procurement activities and updates."
+                    actions={
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Select value={filter} onValueChange={applyFilter}>
+                                <SelectTrigger className="w-36">
+                                    <Filter data-icon="inline-start" />
+                                    <SelectValue placeholder="Filter notifications" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">All</SelectItem>
+                                        <SelectItem value="unread">Unread</SelectItem>
+                                        <SelectItem value="read">Read</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                            <Button variant="outline" size="icon" onClick={refresh} aria-label="Refresh notifications">
+                                <RotateCw className={refreshing ? 'animate-spin' : ''} />
+                            </Button>
+                            {unread_count > 0 && (
+                                <Button variant="outline" onClick={markAllAsRead}>
+                                    <CheckCheck data-icon="inline-start" />
+                                    Mark all as read
+                                </Button>
+                            )}
+                        </div>
+                    }
+                />
+
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <AlertCircle className="size-4" />
+                    <span>{unread_count} unread</span>
+                </div>
+
+                <Card className="overflow-hidden">
+                    <CardContent className="p-0">
+                        {notifications.length === 0 ? (
+                            <Empty className="py-16">
+                                <EmptyMedia>
+                                    <Bell />
+                                </EmptyMedia>
+                                <EmptyHeader>
+                                    <EmptyTitle>No notifications</EmptyTitle>
+                                    <EmptyDescription>You're all caught up!</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        ) : (
+                            <div className="divide-y">
+                                {notifications.map((notification) => (
+                                    <div
+                                        key={notification.id}
+                                        className={`group flex items-start gap-4 p-4 sm:p-6 ${notification.read_at ? '' : 'bg-primary/5'}`}
+                                    >
+                                        <div className="text-muted-foreground pt-1">
+                                            {notification.type === 'success' ? (
+                                                <CheckCheck />
+                                            ) : notification.type === 'warning' ? (
+                                                <AlertCircle />
+                                            ) : (
+                                                <Clock />
+                                            )}
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="min-w-0 flex-1 text-left"
+                                            onClick={() => openNotification(notification)}
+                                            disabled={!notification.data.pr_number}
+                                        >
+                                            <div className="mb-1 flex flex-wrap items-center gap-2">
+                                                <span className="font-medium">
+                                                    {notification.data.title ??
+                                                        notification.data.procurement_title ??
+                                                        'Procurement update'}
+                                                </span>
+                                                <Badge variant={notification.read_at ? 'secondary' : 'default'}>
+                                                    {notification.read_at ? notification.type : 'Unread'}
+                                                </Badge>
+                                            </div>
+                                            <p className="text-sm text-muted-foreground">
+                                                {notification.data.message ??
+                                                    `${notification.data.stage_identifier ?? 'Procurement'} update`}
+                                            </p>
+                                            <p className="mt-2 text-xs text-muted-foreground">
+                                                {new Date(notification.created_at).toLocaleString()}
+                                            </p>
+                                        </button>
+                                        {!notification.read_at && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => markAsRead(notification.id)}
+                                                aria-label="Mark notification as read"
+                                            >
+                                                <Check data-icon="inline-start" />
+                                                <span className="hidden sm:inline">Mark as read</span>
+                                            </Button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {has_more && (
+                            <div className="border-t p-4 text-center">
+                                <Button variant="outline" onClick={loadMore} disabled={loadingMore}>
+                                    {loadingMore ? 'Loading…' : 'Load more notifications'}
+                                </Button>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
+        </AppLayout>
+    );
+}

@@ -1,5 +1,5 @@
 use app::jobs::transition_procurement_stage::TransitionProcurementStage;
-use app::models::{Procurement, ProcurementDocument, ProcurementStage, User};
+use app::models::{Notification, Procurement, ProcurementDocument, ProcurementStage, User};
 use laravel::model::{create, update};
 use laravel::{http::client, queue, testing::prelude::*};
 use serde_json::json;
@@ -216,6 +216,11 @@ async fn initiation_completion_publishes_stage_completion_and_enters_the_next_st
     app: Application,
 ) -> laravel::Result<()> {
     let user = secretariat().await?;
+    let mut admin = User::factory().create().await?;
+    update!(admin {
+        role: Some("admin".to_owned())
+    })
+    .await?;
     let _queue = queue::fake();
     let procurement = create_procurement(&app, &user, "PR-2026-001-0305").await?;
     let http = client::fake().with(
@@ -257,6 +262,13 @@ async fn initiation_completion_publishes_stage_completion_and_enters_the_next_st
     assert_eq!(next_stage.status, "procurement_submitted");
     assert!(next_stage.completed_at.is_none());
     assert_eq!(ProcurementStage::query().count().await?, 2);
+    let notification = Notification::query()
+        .filter(Notification::user_id.eq(admin.id))
+        .first_or_fail()
+        .await?;
+    assert_eq!(notification.data["pr_number"], "PR-2026-001-0305");
+    assert_eq!(notification.data["current_status"], "procurement_initiated");
+    assert_eq!(notification.data["next_stage"], "Pre Procurement Conference");
     http.assert_sent_count(2);
     http.assert_sent(|request| {
         request.data()["method"] == "publish" && request.data()["params"][0] == "procurement.status"

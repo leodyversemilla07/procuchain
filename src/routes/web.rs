@@ -1,12 +1,12 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    audit_logs, auth, blockchain_explorer, blockchain_jobs, blocked_ips, dashboard, document_downloads,
-    email_verification, invitations, locked_accounts, login_logs, pdf_viewer, procurement_archives,
-    procurement_corrections, procurement_delivery_details, procurement_document_corrections, procurement_documents,
-    procurement_initiation, procurement_stage_actions, procurement_stage_decisions, procurement_stage_repetitions,
-    procurement_verification, procurements, reports, settings, stage_document_configs, two_factor, user_invitations,
-    users, workflow, workflow_configs,
+    audit_logs, auth, blockchain_explorer, blockchain_jobs, blockchain_sync, blocked_ips, dashboard,
+    document_downloads, email_verification, invitations, locked_accounts, login_logs, notifications, pdf_viewer,
+    procurement_archives, procurement_corrections, procurement_delivery_details, procurement_document_corrections,
+    procurement_documents, procurement_initiation, procurement_stage_actions, procurement_stage_decisions,
+    procurement_stage_repetitions, procurement_verification, procurements, reports, settings, stage_document_configs,
+    two_factor, user_invitations, users, workflow, workflow_configs,
 };
 use laravel::auth::Authenticate;
 use laravel::http::middleware::{LimitUploads, Throttle};
@@ -48,7 +48,13 @@ pub fn routes(route: &mut Router) {
         route.get("/user/two-factor-recovery-codes", two_factor::recovery_codes);
         route.post("/user/two-factor-recovery-codes", two_factor::regenerate_recovery_codes);
         route.get("/dashboard", dashboard::show);
+        route.get("/notifications", notifications::index);
+        route.post("/notifications/{id}/mark-as-read", notifications::mark_as_read);
+        route.post("/notifications/mark-all-as-read", notifications::mark_all_as_read);
         route.get("/admin/dashboard", dashboard::admin);
+        route
+            .post("/admin/sync-blockchain", blockchain_sync::store)
+            .middleware(Throttle::per_minute(5).bucket("sync-blockchain"));
         route.get("/admin/blockchain-explorer", blockchain_explorer::index);
         route
             .get("/admin/blockchain-explorer/block", blockchain_explorer::block)

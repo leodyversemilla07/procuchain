@@ -4,7 +4,7 @@ use laravel::queue::{Queueable, job};
 use serde_json::{Value, json};
 
 use crate::models::{Procurement, ProcurementStage};
-use crate::services::multichain::MultiChain;
+use crate::services::{multichain::MultiChain, notifications};
 
 #[derive(Queueable)]
 pub struct TransitionProcurementStage {
@@ -77,6 +77,7 @@ impl TransitionProcurementStage {
                 json!({ "stage": self.stage, "completion_status": completion_status, "procurement_mode": procurement.procurement_mode }),
             )
         };
+        let notification_status = self.completion_status.as_deref().unwrap_or(status).to_owned();
         let status_txid =
             publish_status(&multichain, &procurement, stage, status, &self.user_address, metadata).await?;
         let mut current_status_txid = status_txid.clone();
@@ -231,6 +232,20 @@ impl TransitionProcurementStage {
             blockchain_write_error: None::<String>,
         })
         .await?;
+
+        if self.action == "complete"
+            && let Err(error) = notifications::stage_updated(
+                &procurement,
+                &self.stage,
+                &notification_status,
+                self.document_count,
+                self.next_stage.as_deref(),
+            )
+            .await
+        {
+            tracing::warn!(%error, pr_number = procurement.pr_number, "Failed to store a procurement stage notification");
+        }
+
         Ok(())
     }
 

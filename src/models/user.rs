@@ -123,6 +123,24 @@ impl BlockchainExplorerPolicy {
     }
 }
 
+pub struct BlockchainSyncPolicy;
+
+#[policy]
+impl BlockchainSyncPolicy {
+    pub fn manage(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
+}
+
+pub struct BlockchainNetworkPolicy;
+
+#[policy]
+impl BlockchainNetworkPolicy {
+    pub fn view(user: &User) -> bool {
+        user.role.as_deref() == Some("admin")
+    }
+}
+
 pub struct ReportsPolicy;
 
 #[policy]

@@ -4,7 +4,7 @@ import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
 import { type User } from '@/types';
 import { Link } from '@inertiajs/react';
-import { LogOut, Settings2 } from 'lucide-react';
+import { Bell, LogOut, Settings2 } from 'lucide-react';
 
 interface UserMenuContentProps {
     user: User;
@@ -19,6 +19,10 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                 <UserInfo user={user} showEmail={true} />
             </div>
             <DropdownMenuSeparator />
+            <DropdownMenuItem render={<Link className="block w-full" href="/notifications" onClick={cleanup} />}>
+                <Bell className="mr-2" />
+                Notifications
+            </DropdownMenuItem>
             <DropdownMenuItem render={<Link className="block w-full" href="/settings/profile" onClick={cleanup} />}>
                 <Settings2 className="mr-2" />
                 Settings

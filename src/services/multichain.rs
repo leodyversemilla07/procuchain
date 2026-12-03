@@ -36,6 +36,18 @@ async fn multichain(config: Section<MultiChainConfig>) -> laravel::Result<MultiC
 }
 
 impl MultiChain {
+    pub fn at_node(&self, host: &str, port: u16) -> Self {
+        Self {
+            host: host.to_owned(),
+            port,
+            username: self.username.clone(),
+            password: self.password.clone(),
+            chain_name: self.chain_name.clone(),
+            use_ssl: self.use_ssl,
+            timeout: self.timeout,
+        }
+    }
+
     pub async fn publish(&self, stream: &str, key: &str, data: serde_json::Value) -> laravel::Result<String> {
         self.call("publish", json!([stream, key, data]))
             .await?

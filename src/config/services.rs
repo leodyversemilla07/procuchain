@@ -29,4 +29,6 @@ pub struct MultiChainConfig {
     pub use_ssl: bool,
     #[env("MULTICHAIN_TIMEOUT", seconds, default = 15)]
     pub timeout: ExactDuration,
+    #[env("MULTICHAIN_NETWORK_NODES_JSON")]
+    pub network_nodes_json: Option<String>,
 }
