@@ -1,0 +1,82 @@
+use app::models::{IntegrityViolationLog, User};
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+async fn admin() -> laravel::Result<User> {
+    let mut user = User::factory().create().await?;
+    update!(user {
+        role: Some("admin".to_owned()),
+    })
+    .await?;
+    Ok(user)
+}
+
+async fn violation(stream_key: &str, recovery_status: &str, severity: &str) -> laravel::Result<IntegrityViolationLog> {
+    create!(IntegrityViolationLog {
+        stream: "procurement.metadata",
+        stream_key,
+        txid: Some(format!("tx-{stream_key}")),
+        violation_type: "hash_mismatch",
+        severity,
+        recovery_status,
+        mirror_snapshot: Some(json!({ "title": "Tampered title" })),
+        chain_snapshot: Some(json!({ "title": "Original title" })),
+        created_at: laravel::now().timestamp(),
+        ..
+    })
+    .await
+}
+
+#[laravel::test]
+async fn integrity_breaches_are_admin_only(app: Application) -> laravel::Result<()> {
+    app.get("/admin/integrity-breaches").await.assert_redirect_to("/login");
+
+    let user = User::factory().create().await?;
+    app.get("/admin/integrity-breaches")
+        .acting_as(&user)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_can_review_pending_integrity_breaches_with_php_page_props(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    violation("PR-2026-001", "pending", "critical").await?;
+    let newest_breach = violation("PR-2026-002", "pending", "high").await?;
+    violation("PR-2026-003", "restored", "critical").await?;
+
+    app.get("/admin/integrity-breaches")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("admin/integrity-breaches")
+        .equals("breaches.total", 2)
+        .equals("breaches.data.0.id", newest_breach.id)
+        .equals("breaches.data.0.stream_key", "PR-2026-002")
+        .equals("stats.total", 2)
+        .equals("stats.unresolved", 2)
+        .equals("stats.critical", 1)
+        .equals("stats.high", 1)
+        .equals("verificationStatus.status", "idle");
+
+    app.get("/admin/integrity-breaches?status=restored")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("admin/integrity-breaches")
+        .equals("breaches.total", 1)
+        .equals("breaches.data.0.stream_key", "PR-2026-003");
+
+    app.get("/admin/integrity-breaches?pr_number=PR-2026-002&stream=procurement.metadata")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("admin/integrity-breaches")
+        .equals("breaches.total", 1)
+        .equals("breaches.data.0.stream_key", "PR-2026-002");
+
+    Ok(())
+}

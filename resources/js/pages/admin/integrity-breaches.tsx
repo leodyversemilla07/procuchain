@@ -1,0 +1,321 @@
+import { HeroCard } from '@/components/hero-card';
+import { StatsGrid } from '@/components/stats-grid';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
+import {
+    Pagination,
+    PaginationContent,
+    PaginationEllipsis,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious,
+} from '@/components/ui/pagination';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import { Head, router } from '@inertiajs/react';
+import { formatDistanceToNow, parseISO } from 'date-fns';
+import { AlertTriangle, FileSearch, ShieldAlert } from 'lucide-react';
+import { useState } from 'react';
+
+interface BreachRecord {
+    id: number;
+    record_id: number | null;
+    stream: string;
+    stream_key: string;
+    txid: string | null;
+    violation_type: string;
+    severity: string;
+    field_differences: Array<{ field: string; old_value: unknown; new_value: unknown }> | null;
+    mirror_snapshot: Record<string, unknown> | null;
+    chain_snapshot: Record<string, unknown> | null;
+    recovery_status: string;
+    recovered_at: string | null;
+    verification_run_id: string | null;
+    created_at: string;
+}
+
+interface PageLink {
+    url: string | null;
+    label: string;
+    active: boolean;
+}
+
+interface PaginatedBreaches {
+    data: BreachRecord[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    links: PageLink[];
+}
+
+interface PageProps {
+    breaches: PaginatedBreaches;
+    filters: {
+        violation_type: string | null;
+        stream: string | null;
+        status: string | null;
+        pr_number: string | null;
+    };
+    breachTypes: Record<string, string>;
+    streams: Record<string, string>;
+    stats: { total: number; unresolved: number; critical: number; high: number };
+    verificationStatus: { status: string };
+}
+
+const severityVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+    critical: 'destructive',
+    high: 'default',
+    medium: 'secondary',
+    low: 'outline',
+};
+
+export default function IntegrityBreaches({ breaches, filters, breachTypes, streams, stats }: PageProps) {
+    const [violationType, setViolationType] = useState(filters.violation_type ?? '');
+    const [stream, setStream] = useState(filters.stream ?? '');
+    const [status, setStatus] = useState(filters.status ?? 'pending');
+    const [prNumber, setPrNumber] = useState(filters.pr_number ?? '');
+
+    const applyFilters = () => {
+        const query: Record<string, string> = {};
+        if (violationType) query.violation_type = violationType;
+        if (stream) query.stream = stream;
+        if (status) query.status = status;
+        if (prNumber) query.pr_number = prNumber;
+        router.get('/admin/integrity-breaches', query, { preserveState: true, replace: true });
+    };
+
+    const clearFilters = () => {
+        setViolationType('');
+        setStream('');
+        setStatus('pending');
+        setPrNumber('');
+        router.get('/admin/integrity-breaches', { status: 'pending' }, { preserveState: true, replace: true });
+    };
+
+    return (
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Admin', href: '/admin/dashboard' },
+                { title: 'Integrity Breaches', href: '/admin/integrity-breaches' },
+            ]}
+        >
+            <Head title="Integrity Breaches" />
+            <div className="flex h-full flex-1 flex-col gap-4 p-4 sm:gap-6 sm:p-6">
+                <HeroCard
+                    icon={ShieldAlert}
+                    title="Integrity Breaches"
+                    description="Review unresolved differences between normalized procurement records and their blockchain source records."
+                />
+                <StatsGrid
+                    className="p-0"
+                    items={[
+                        {
+                            label: 'Open Breaches',
+                            value: stats.total,
+                            icon: AlertTriangle,
+                            iconClassName: 'bg-destructive/10 text-destructive',
+                        },
+                        {
+                            label: 'Unresolved',
+                            value: stats.unresolved,
+                            icon: FileSearch,
+                            iconClassName: 'bg-secondary',
+                        },
+                        {
+                            label: 'Critical',
+                            value: stats.critical,
+                            icon: ShieldAlert,
+                            iconClassName: 'bg-destructive/10 text-destructive',
+                        },
+                        { label: 'High', value: stats.high, icon: AlertTriangle, iconClassName: 'bg-secondary' },
+                    ]}
+                />
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">Filters</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap items-center gap-3">
+                        <Select
+                            value={violationType || '__all'}
+                            onValueChange={(value) => setViolationType(value === '__all' ? '' : (value ?? ''))}
+                        >
+                            <SelectTrigger className="w-56">
+                                <SelectValue placeholder="Violation type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="__all">All violation types</SelectItem>
+                                {Object.entries(breachTypes).map(([value, label]) => (
+                                    <SelectItem key={value} value={value}>
+                                        {label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Select
+                            value={stream || '__all'}
+                            onValueChange={(value) => setStream(value === '__all' ? '' : (value ?? ''))}
+                        >
+                            <SelectTrigger className="w-64">
+                                <SelectValue placeholder="Stream" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="__all">All streams</SelectItem>
+                                {Object.entries(streams).map(([value, label]) => (
+                                    <SelectItem key={value} value={value}>
+                                        {label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Select value={status || 'pending'} onValueChange={(value) => setStatus(value ?? 'pending')}>
+                            <SelectTrigger className="w-44">
+                                <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="pending">Pending</SelectItem>
+                                <SelectItem value="restored">Restored</SelectItem>
+                                <SelectItem value="failed">Failed</SelectItem>
+                                <SelectItem value="skipped">Skipped</SelectItem>
+                                <SelectItem value="__all">All statuses</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Input
+                            value={prNumber}
+                            onChange={(event) => setPrNumber(event.target.value)}
+                            onKeyDown={(event) => event.key === 'Enter' && applyFilters()}
+                            placeholder="PR number"
+                            className="w-48"
+                        />
+                        <Button onClick={applyFilters}>Apply</Button>
+                        <Button variant="outline" onClick={clearFilters}>
+                            Clear
+                        </Button>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">{breaches.total.toLocaleString()} breach records</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        {breaches.data.length === 0 ? (
+                            <Empty className="py-16">
+                                <EmptyMedia>
+                                    <ShieldAlert className="h-12 w-12" />
+                                </EmptyMedia>
+                                <EmptyHeader>
+                                    <EmptyTitle>No integrity breaches</EmptyTitle>
+                                    <EmptyDescription>No records match these filters.</EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        ) : (
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Detected</TableHead>
+                                        <TableHead>Severity</TableHead>
+                                        <TableHead>Violation</TableHead>
+                                        <TableHead>Stream / PR</TableHead>
+                                        <TableHead>Transaction</TableHead>
+                                        <TableHead>Status</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {breaches.data.map((breach) => (
+                                        <TableRow key={breach.id}>
+                                            <TableCell className="whitespace-nowrap" title={breach.created_at}>
+                                                {formatDistanceToNow(parseISO(breach.created_at), { addSuffix: true })}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Badge variant={severityVariant[breach.severity] ?? 'outline'}>
+                                                    {breach.severity}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="font-medium">
+                                                    {breachTypes[breach.violation_type] ?? breach.violation_type}
+                                                </div>
+                                                <div className="text-muted-foreground text-xs">
+                                                    {breach.field_differences?.length ?? 0} field differences
+                                                </div>
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="font-mono text-xs">{breach.stream}</div>
+                                                <div className="text-muted-foreground font-mono text-xs">
+                                                    {breach.stream_key}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="font-mono text-xs">
+                                                {breach.txid ? `${breach.txid.slice(0, 12)}…` : '—'}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Badge
+                                                    variant={
+                                                        breach.recovery_status === 'pending' ? 'secondary' : 'outline'
+                                                    }
+                                                >
+                                                    {breach.recovery_status}
+                                                </Badge>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        )}
+                    </CardContent>
+                    {breaches.last_page > 1 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                            <span className="text-muted-foreground text-sm">
+                                Page {breaches.current_page} of {breaches.last_page}
+                            </span>
+                            <Pagination className="mx-0 w-auto">
+                                <PaginationContent>
+                                    {breaches.links.map((link, index) => {
+                                        const label = link.label.includes('Previous')
+                                            ? 'Previous'
+                                            : link.label.includes('Next')
+                                              ? 'Next'
+                                              : link.label;
+                                        if (label === 'Previous') {
+                                            return (
+                                                <PaginationItem key={index}>
+                                                    <PaginationPrevious href={link.url ?? undefined} />
+                                                </PaginationItem>
+                                            );
+                                        }
+                                        if (label === 'Next') {
+                                            return (
+                                                <PaginationItem key={index}>
+                                                    <PaginationNext href={link.url ?? undefined} />
+                                                </PaginationItem>
+                                            );
+                                        }
+                                        if (label.includes('...')) {
+                                            return (
+                                                <PaginationItem key={index}>
+                                                    <PaginationEllipsis />
+                                                </PaginationItem>
+                                            );
+                                        }
+                                        return (
+                                            <PaginationItem key={index}>
+                                                <PaginationLink href={link.url ?? undefined} isActive={link.active}>
+                                                    {label}
+                                                </PaginationLink>
+                                            </PaginationItem>
+                                        );
+                                    })}
+                                </PaginationContent>
+                            </Pagination>
+                        </div>
+                    )}
+                </Card>
+            </div>
+        </AppLayout>
+    );
+}
