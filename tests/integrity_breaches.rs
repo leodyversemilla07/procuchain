@@ -1,4 +1,5 @@
 use app::models::{IntegrityViolationLog, User};
+use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -34,6 +35,10 @@ async fn integrity_breaches_are_admin_only(app: Application) -> laravel::Result<
 
     let user = User::factory().create().await?;
     app.get("/admin/integrity-breaches")
+        .acting_as(&user)
+        .await
+        .assert_forbidden();
+    app.get("/admin/integrity-breaches/detail/1")
         .acting_as(&user)
         .await
         .assert_forbidden();
@@ -118,6 +123,62 @@ async fn admins_can_filter_and_open_integrity_audit_records(app: Application) ->
         .component("admin/integrity-audit-log-detail")
         .equals("log.id", log.id)
         .equals("log.recovery_status", "pending");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_can_open_breach_details_with_blockchain_data(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let breach = create!(IntegrityViolationLog {
+        stream: "procurement.metadata",
+        stream_key: "PR-2026-005",
+        txid: Some("matching-txid".to_owned()),
+        violation_type: "hash_mismatch",
+        severity: "high",
+        mirror_snapshot: Some(json!({ "title": "Database title" })),
+        chain_snapshot: Some(json!({ "title": "Detected chain title" })),
+        created_at: laravel::now().timestamp(),
+        ..
+    })
+    .await?;
+    let http = client::fake().with(
+        "127.0.0.1:4786",
+        json!({
+            "result": [
+                { "txid": "other-txid", "data": { "json": { "title": "Other record" } } },
+                { "txid": "matching-txid", "data": { "json": { "title": "Current chain title" } } }
+            ],
+            "error": null
+        }),
+    );
+
+    app.get(format!("/admin/integrity-breaches/detail/{}", breach.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("admin/breach-detail")
+        .equals("breach.id", breach.id)
+        .equals("breach.database_snapshot.title", "Database title")
+        .equals("breach.blockchain_snapshot.title", "Detected chain title")
+        .equals("breach.blockchain_data.title", "Current chain title");
+
+    http.assert_sent_count(1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn missing_breach_details_render_a_not_found_state(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+
+    app.get("/admin/integrity-breaches/detail/999999")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("admin/breach-detail")
+        .equals("breachId", 999999)
+        .equals("error", "Breach not found.");
 
     Ok(())
 }

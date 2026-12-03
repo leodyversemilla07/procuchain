@@ -57,6 +57,7 @@ pub fn routes(route: &mut Router) {
         route.get("/hope/shared-ledger", shared_ledger::hope);
         route.get("/admin/dashboard", dashboard::admin);
         route.get("/admin/integrity-breaches", integrity_breaches::index);
+        route.get("/admin/integrity-breaches/detail/{id}", integrity_breaches::show);
         route.get("/admin/integrity-audit-logs", integrity_breaches::audit_index);
         route.get(
             "/admin/integrity-audit-logs/detail/{id}",

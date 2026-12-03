@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::models::{IntegrityViolationLog, IntegrityViolationLogPolicy, User};
+use crate::services::multichain::MultiChain;
 
 #[laravel::query]
 pub struct IntegrityBreachFilters {
@@ -103,6 +104,69 @@ pub async fn index(
                 "high": high,
             }),
             verificationStatus => json!({ "status": "idle" }),
+        },
+    ))
+}
+
+pub async fn show(
+    Authenticated(actor): Authenticated<User>,
+    multichain: Inject<MultiChain>,
+    Params(id): Params<i64>,
+) -> laravel::Result<Page> {
+    actor.authorize(IntegrityViolationLogPolicy::view_any, ()).await?;
+
+    let Some(log) = IntegrityViolationLog::find(id).await? else {
+        return Ok(inertia::render(
+            "admin/breach-detail",
+            props! {
+                breachId => id,
+                breach => Option::<serde_json::Value>::None,
+                error => Some("Breach not found.".to_owned()),
+            },
+        ));
+    };
+
+    let blockchain_data = if let Some(txid) = log.txid.as_deref() {
+        match multichain
+            .list_stream_key_items_from(&log.stream, &log.stream_key, true, 100, 0, true)
+            .await
+        {
+            Ok(items) => items
+                .iter()
+                .find(|item| item["txid"].as_str() == Some(txid))
+                .or_else(|| items.last())
+                .and_then(|item| item["data"]["json"].as_object().map(|_| &item["data"]["json"]))
+                .cloned(),
+            Err(error) => {
+                tracing::warn!(breach_id = id, %error, "Failed to fetch integrity breach source data");
+                None
+            }
+        }
+    } else {
+        None
+    };
+
+    let breach = serde_json::json!({
+        "id": log.id,
+        "stream": log.stream,
+        "stream_key": log.stream_key,
+        "txid": log.txid,
+        "violation_type": log.violation_type,
+        "severity": log.severity,
+        "database_snapshot": log.mirror_snapshot,
+        "blockchain_snapshot": log.chain_snapshot,
+        "field_differences": log.field_differences,
+        "recovery_status": log.recovery_status,
+        "created_at": log.created_at,
+        "blockchain_data": blockchain_data,
+    });
+
+    Ok(inertia::render(
+        "admin/breach-detail",
+        props! {
+            breachId => id,
+            breach,
+            error => Option::<String>::None,
         },
     ))
 }

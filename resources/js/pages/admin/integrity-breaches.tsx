@@ -17,7 +17,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { AlertTriangle, FileSearch, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
@@ -246,9 +246,12 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                                             </TableCell>
                                             <TableCell>
                                                 <div className="font-mono text-xs">{breach.stream}</div>
-                                                <div className="text-muted-foreground font-mono text-xs">
+                                                <Link
+                                                    href={`/admin/integrity-breaches/detail/${breach.id}`}
+                                                    className="text-muted-foreground font-mono text-xs underline-offset-4 hover:underline"
+                                                >
                                                     {breach.stream_key}
-                                                </div>
+                                                </Link>
                                             </TableCell>
                                             <TableCell className="font-mono text-xs">
                                                 {breach.txid ? `${breach.txid.slice(0, 12)}…` : '—'}
