@@ -1,6 +1,8 @@
+use app::jobs::run_integrity_verification::RunIntegrityVerification;
 use app::models::{IntegrityViolationLog, User};
 use laravel::http::client;
 use laravel::model::{create, update};
+use laravel::queue;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -35,6 +37,12 @@ async fn integrity_breaches_are_admin_only(app: Application) -> laravel::Result<
     app.get("/admin/integrity-breaches/mirror-status")
         .await
         .assert_redirect_to("/login");
+    app.post("/admin/integrity-breaches/verify-and-repair")
+        .await
+        .assert_redirect_to("/login");
+    app.get("/admin/integrity-breaches/verify-status")
+        .await
+        .assert_redirect_to("/login");
 
     let user = User::factory().create().await?;
     app.get("/admin/integrity-breaches")
@@ -42,6 +50,14 @@ async fn integrity_breaches_are_admin_only(app: Application) -> laravel::Result<
         .await
         .assert_forbidden();
     app.get("/admin/integrity-breaches/mirror-status")
+        .acting_as(&user)
+        .await
+        .assert_forbidden();
+    app.post("/admin/integrity-breaches/verify-and-repair")
+        .acting_as(&user)
+        .await
+        .assert_forbidden();
+    app.get("/admin/integrity-breaches/verify-status")
         .acting_as(&user)
         .await
         .assert_forbidden();
@@ -53,6 +69,28 @@ async fn integrity_breaches_are_admin_only(app: Application) -> laravel::Result<
         .acting_as(&user)
         .await
         .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_can_start_and_poll_integrity_verification(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let queue = queue::fake();
+
+    app.post("/admin/integrity-breaches/verify-and-repair")
+        .acting_as(&user)
+        .await
+        .assert_redirect();
+
+    queue.assert_pushed_where::<RunIntegrityVerification>(|job| {
+        job.auto_repair && job.actor_name == user.name && job.run_id.len() == 36
+    });
+
+    app.get("/admin/integrity-breaches/verify-status")
+        .acting_as(&user)
+        .await
+        .assert_json_path("status", "queued");
 
     Ok(())
 }

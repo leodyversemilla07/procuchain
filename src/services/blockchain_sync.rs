@@ -673,7 +673,7 @@ struct BlockchainFileHash<'a> {
     storage_method: &'a str,
 }
 
-fn file_data_hash(
+pub fn file_data_hash(
     file_key: &str,
     filename: &str,
     mime_type: &str,

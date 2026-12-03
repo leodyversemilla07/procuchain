@@ -1,4 +1,5 @@
 use laravel::model::update;
+use laravel::time::Dates;
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -11,6 +12,73 @@ use crate::services::{blockchain_sync, multichain::MultiChain};
 pub struct RepairOutcome {
     pub restored: bool,
     pub message: &'static str,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct RepairCounts {
+    pub restored: usize,
+    pub failed: usize,
+}
+
+pub async fn restore_run(run_id: &str, actor_name: &str, multichain: &MultiChain) -> laravel::Result<RepairCounts> {
+    let mut violations = IntegrityViolationLog::query()
+        .filter(IntegrityViolationLog::verification_run_id.eq(Some(run_id.to_owned())))
+        .filter(IntegrityViolationLog::recovery_status.eq("pending"))
+        .order_by(IntegrityViolationLog::id.asc())
+        .get()
+        .await?;
+
+    if violations.is_empty() {
+        return Ok(RepairCounts::default());
+    }
+    if violations.iter().all(|violation| !can_restore(violation)) {
+        for violation in &mut violations {
+            record_failure(
+                violation,
+                "This violation requires manual review and cannot be automatically repaired.",
+            )
+            .await?;
+        }
+        return Ok(RepairCounts {
+            restored: 0,
+            failed: violations.len(),
+        });
+    }
+
+    let sync_counts = match blockchain_sync::sync_all(multichain).await {
+        Ok(counts) => serde_json::to_value(counts).map_err(|_| laravel::abort(500))?,
+        Err(error) => {
+            tracing::error!(run_id, %error, "Integrity verification repair sync failed");
+            for violation in &mut violations {
+                record_failure(
+                    violation,
+                    "Blockchain synchronization failed; the violation remains unresolved.",
+                )
+                .await?;
+            }
+            return Ok(RepairCounts {
+                restored: 0,
+                failed: violations.len(),
+            });
+        }
+    };
+
+    let mut counts = RepairCounts::default();
+    for violation in &mut violations {
+        if can_restore(violation) && is_resolved(violation).await? {
+            record_restoration(violation, actor_name, &sync_counts, multichain).await?;
+            counts.restored += 1;
+        } else {
+            record_failure(
+                violation,
+                "Automatic synchronization did not resolve this violation; manual review is required.",
+            )
+            .await?;
+            counts.failed += 1;
+        }
+    }
+
+    Ok(counts)
 }
 
 pub async fn restore_violation(
@@ -194,7 +262,10 @@ async fn record_restoration(
     Ok(())
 }
 
-async fn is_resolved(violation: &IntegrityViolationLog) -> laravel::Result<bool> {
+pub async fn is_resolved(violation: &IntegrityViolationLog) -> laravel::Result<bool> {
+    if violation.violation_type == "hash_mismatch" && violation.stream == "File.metadata" {
+        return blockchain_file_hash_is_current(violation).await;
+    }
     if violation.violation_type == "row_deleted" {
         return row_exists(violation).await;
     }
@@ -221,6 +292,35 @@ async fn is_resolved(violation: &IntegrityViolationLog) -> laravel::Result<bool>
     }))
 }
 
+async fn blockchain_file_hash_is_current(violation: &IntegrityViolationLog) -> laravel::Result<bool> {
+    let file = if let Some(record_id) = violation.record_id {
+        BlockchainFile::find(record_id).await?
+    } else {
+        let file_key = violation
+            .chain_snapshot
+            .as_ref()
+            .and_then(|snapshot| snapshot["file_key"].as_str())
+            .unwrap_or(&violation.stream_key);
+        BlockchainFile::query()
+            .filter(BlockchainFile::file_key.eq(file_key))
+            .first()
+            .await?
+    };
+    let Some(file) = file else {
+        return Ok(false);
+    };
+
+    let current_hash = blockchain_sync::file_data_hash(
+        &file.file_key,
+        &file.filename,
+        &file.mime_type,
+        file.size,
+        &file.hash,
+        &file.storage_method,
+    );
+    Ok(file.data_hash.as_deref() == Some(&current_hash) && file.blockchain_hash.as_deref() == Some(&current_hash))
+}
+
 async fn row_exists(violation: &IntegrityViolationLog) -> laravel::Result<bool> {
     match violation.stream.as_str() {
         "procurement.metadata" => Ok(Procurement::query()
@@ -237,6 +337,16 @@ async fn row_exists(violation: &IntegrityViolationLog) -> laravel::Result<bool> 
             .await
         }
         "procurement.documents" => {
+            if let Some(file_key) = violation
+                .chain_snapshot
+                .as_ref()
+                .and_then(|snapshot| snapshot["file_key"].as_str())
+            {
+                return ProcurementDocument::query()
+                    .filter(ProcurementDocument::file_key.eq(file_key))
+                    .exists()
+                    .await;
+            }
             row_exists_by_txid(violation.txid.as_deref(), |txid| {
                 ProcurementDocument::query()
                     .filter(ProcurementDocument::txid.eq(Some(txid.to_owned())))
@@ -276,11 +386,18 @@ async fn row_exists(violation: &IntegrityViolationLog) -> laravel::Result<bool> 
             })
             .await
         }
-        "File.metadata" => Ok(BlockchainFile::query()
-            .filter(BlockchainFile::file_key.eq(&violation.stream_key))
-            .first()
-            .await?
-            .is_some()),
+        "File.metadata" => {
+            let file_key = violation
+                .chain_snapshot
+                .as_ref()
+                .and_then(|snapshot| snapshot["file_key"].as_str())
+                .unwrap_or(&violation.stream_key);
+            Ok(BlockchainFile::query()
+                .filter(BlockchainFile::file_key.eq(file_key))
+                .first()
+                .await?
+                .is_some())
+        }
         _ => Ok(false),
     }
 }
@@ -439,6 +556,10 @@ fn values_match(left: &Value, right: &Value) -> bool {
     left == right
         || left
             .as_str()
+            .zip(right.as_str())
+            .is_some_and(|(left, right)| timestamps_match(left, right))
+        || left
+            .as_str()
             .and_then(|left| left.parse::<f64>().ok())
             .zip(right.as_f64())
             .is_some_and(|(left, right)| left == right)
@@ -447,4 +568,15 @@ fn values_match(left: &Value, right: &Value) -> bool {
             .and_then(|right| right.parse::<f64>().ok())
             .zip(left.as_f64())
             .is_some_and(|(left, right)| left == right)
+}
+
+fn timestamps_match(left: &str, right: &str) -> bool {
+    let (Ok(left), Ok(right)) = (
+        left.parse::<laravel::time::Timestamp>(),
+        right.parse::<laravel::time::Timestamp>(),
+    ) else {
+        return false;
+    };
+
+    left.format("%Y-%m-%dT%H:%M:%S") == right.format("%Y-%m-%dT%H:%M:%S")
 }

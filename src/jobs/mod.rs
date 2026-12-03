@@ -6,4 +6,5 @@ pub mod publish_procurement_decision;
 pub mod publish_procurement_document;
 pub mod publish_procurement_document_correction;
 pub mod publish_user_registration;
+pub mod run_integrity_verification;
 pub mod transition_procurement_stage;

@@ -1,10 +1,12 @@
 use std::collections::BTreeMap;
 
 use laravel::auth::Authenticated;
+use laravel::cache;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::jobs::run_integrity_verification::RunIntegrityVerification;
 use crate::models::{
     BlockchainFile, IntegrityViolationLog, IntegrityViolationLogPolicy, Procurement, ProcurementArchive,
     ProcurementDocument, ProcurementDocumentCorrection, ProcurementEvent, ProcurementMetadataCorrection,
@@ -75,6 +77,7 @@ pub async fn index(
         .filter(IntegrityViolationLog::severity.eq("high"))
         .count()
         .await?;
+    let verification_status = verification_status(actor.id).await?;
 
     Ok(inertia::render(
         "admin/integrity-breaches",
@@ -109,9 +112,68 @@ pub async fn index(
                 "critical": critical,
                 "high": high,
             }),
-            verificationStatus => json!({ "status": "idle" }),
+            verificationStatus => verification_status,
         },
     ))
+}
+
+pub async fn verify_and_repair(Authenticated(actor): Authenticated<User>) -> laravel::Result<Redirect> {
+    actor.authorize(IntegrityViolationLogPolicy::repair, ()).await?;
+
+    let cache_key = verification_cache_key(actor.id);
+    let active_key = format!("{cache_key}:active");
+    if !cache::add(&active_key, true, 30.minutes()).await? {
+        return Ok(Redirect::back().with("error", "An integrity verification is already in progress."));
+    }
+
+    let run_id = laravel::str::uuid().to_string();
+    cache::put(&cache_key, json!({ "status": "queued", "run_id": run_id }), 1.hour()).await?;
+
+    if let Err(error) = (RunIntegrityVerification {
+        cache_key: cache_key.clone(),
+        active_key: active_key.clone(),
+        run_id: run_id.clone(),
+        actor_name: actor.name,
+        auto_repair: true,
+    })
+    .dispatch()
+    .await
+    {
+        cache::put(
+            &cache_key,
+            json!({
+                "status": "failed",
+                "run_id": run_id,
+                "error": "Verification could not be queued. Please try again.",
+            }),
+            1.hour(),
+        )
+        .await?;
+        cache::forget(&active_key).await?;
+        return Err(error);
+    }
+
+    Ok(Redirect::back().with("status", "Integrity verification and repair started."))
+}
+
+pub async fn verify_status(Authenticated(actor): Authenticated<User>) -> laravel::Result<Json<Value>> {
+    actor.authorize(IntegrityViolationLogPolicy::view_any, ()).await?;
+    Ok(Json(verification_status(actor.id).await?))
+}
+
+async fn verification_status(user_id: i64) -> laravel::Result<Value> {
+    let key = verification_cache_key(user_id);
+    let status: Option<Value> = cache::get(&key).await?;
+    let status = status.unwrap_or_else(|| json!({ "status": "idle" }));
+    if matches!(status["status"].as_str(), Some("completed" | "failed")) {
+        cache::forget(&key).await?;
+    }
+
+    Ok(status)
+}
+
+fn verification_cache_key(user_id: i64) -> String {
+    format!("integrity:verification:{user_id}")
 }
 
 pub async fn mirror_status(Authenticated(actor): Authenticated<User>) -> laravel::Result<Json<Value>> {

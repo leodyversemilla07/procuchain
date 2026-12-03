@@ -28,10 +28,10 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { AlertTriangle, FileSearch, ShieldAlert, Wrench } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 interface BreachRecord {
@@ -66,6 +66,19 @@ interface PaginatedBreaches {
     links: PageLink[];
 }
 
+interface VerificationStatus {
+    status: 'idle' | 'queued' | 'running' | 'completed' | 'failed';
+    run_id?: string;
+    error?: string;
+    result?: {
+        run_id?: string;
+        verified?: number;
+        restored?: number;
+        failed?: number;
+        violations?: Record<string, number>;
+    };
+}
+
 interface PageProps {
     breaches: PaginatedBreaches;
     filters: {
@@ -79,7 +92,7 @@ interface PageProps {
     stats: { total: number; unresolved: number; critical: number; high: number };
     status?: string;
     error?: string;
-    verificationStatus: { status: string };
+    verificationStatus: VerificationStatus;
     [key: string]: unknown;
 }
 
@@ -91,7 +104,7 @@ const severityVariant: Record<string, 'default' | 'secondary' | 'destructive' | 
 };
 
 export default function IntegrityBreaches({ breaches, filters, breachTypes, streams, stats }: PageProps) {
-    const { status: flashStatus, error: flashError } = usePage<PageProps>().props;
+    const { status: flashStatus, error: flashError, verificationStatus } = usePage<PageProps>().props;
     const [violationType, setViolationType] = useState(filters.violation_type ?? '');
     const [stream, setStream] = useState(filters.stream ?? '');
     const [status, setStatus] = useState(filters.status ?? 'pending');
@@ -99,6 +112,50 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
     const [repairPrOpen, setRepairPrOpen] = useState(false);
     const [repairingPr, setRepairingPr] = useState(false);
     const [repairingBreachId, setRepairingBreachId] = useState<number | null>(null);
+    const [verifyDialogOpen, setVerifyDialogOpen] = useState(false);
+    const [verifying, setVerifying] = useState(false);
+    const progressToastRef = useRef<string | number | null>(null);
+    const lastResultRunRef = useRef<string | null>(null);
+    const { start, stop } = usePoll(3000, { only: ['verificationStatus', 'breaches', 'stats'] }, { autoStart: false });
+
+    useEffect(() => {
+        if (verificationStatus.status === 'queued' || verificationStatus.status === 'running') {
+            setVerifying(true);
+            if (progressToastRef.current === null) {
+                progressToastRef.current = toast.info('Verification in progress…', {
+                    description: 'Checking procurement records against MultiChain and repairing supported breaches.',
+                    duration: Infinity,
+                });
+            }
+            start();
+            return;
+        }
+
+        stop();
+        setVerifying(false);
+        if (progressToastRef.current !== null) {
+            toast.dismiss(progressToastRef.current);
+            progressToastRef.current = null;
+        }
+
+        if (verificationStatus.status === 'completed' && verificationStatus.result) {
+            const runId = verificationStatus.result.run_id ?? verificationStatus.run_id ?? null;
+            if (runId !== null && lastResultRunRef.current === runId) return;
+            lastResultRunRef.current = runId;
+            const result = verificationStatus.result;
+            const breachCount = Object.values(result.violations ?? {}).reduce<number>(
+                (total, count) => total + count,
+                0,
+            );
+            toast.success('Verification complete', {
+                description: `${result.verified ?? 0} records checked, ${breachCount} breaches found, ${result.restored ?? 0} restored, ${result.failed ?? 0} unresolved.`,
+            });
+        } else if (verificationStatus.status === 'failed') {
+            toast.error('Verification failed', {
+                description: verificationStatus.error ?? 'An unexpected error occurred.',
+            });
+        }
+    }, [verificationStatus, start, stop]);
 
     useEffect(() => {
         if (flashStatus) toast.success(flashStatus);
@@ -113,6 +170,32 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                 preserveScroll: true,
                 onStart: () => setRepairingBreachId(id),
                 onFinish: () => setRepairingBreachId(null),
+            },
+        );
+    };
+
+    const verifyAndRepairAll = () => {
+        setVerifyDialogOpen(false);
+        setVerifying(true);
+        progressToastRef.current = toast.info('Verification in progress…', {
+            description: 'Checking procurement records against MultiChain and repairing supported breaches.',
+            duration: Infinity,
+        });
+        router.post(
+            '/admin/integrity-breaches/verify-and-repair',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => start(),
+                onError: () => {
+                    stop();
+                    setVerifying(false);
+                    if (progressToastRef.current !== null) {
+                        toast.dismiss(progressToastRef.current);
+                        progressToastRef.current = null;
+                    }
+                    toast.error('Could not start integrity verification.');
+                },
             },
         );
     };
@@ -246,6 +329,31 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                         <Button variant="outline" onClick={clearFilters}>
                             Clear
                         </Button>
+                        <AlertDialog open={verifyDialogOpen} onOpenChange={setVerifyDialogOpen}>
+                            <AlertDialogTrigger
+                                render={<Button variant="destructive" disabled={verifying} />}
+                                nativeButton={false}
+                            >
+                                <Wrench data-icon="inline-start" />
+                                {verifying ? 'Running…' : 'Verify & Repair All'}
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Verify and repair all procurement records?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        The application will compare all supported procurement streams with the mirror,
+                                        then synchronize from MultiChain and recheck supported violations. Unsupported
+                                        or unresolved records will remain flagged for manual review.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={verifyAndRepairAll} disabled={verifying}>
+                                        Start verification
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
                         {canRepairPr && (
                             <AlertDialog open={repairPrOpen} onOpenChange={setRepairPrOpen}>
                                 <AlertDialogTrigger

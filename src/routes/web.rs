@@ -63,6 +63,18 @@ pub fn routes(route: &mut Router) {
         );
         route.get("/admin/integrity-breaches", integrity_breaches::index);
         route
+            .post(
+                "/admin/integrity-breaches/verify-and-repair",
+                integrity_breaches::verify_and_repair,
+            )
+            .middleware(Throttle::per_minute(5).bucket("integrity-verify-and-repair"));
+        route
+            .get(
+                "/admin/integrity-breaches/verify-status",
+                integrity_breaches::verify_status,
+            )
+            .middleware(Throttle::per_minute(30).bucket("integrity-verify-status"));
+        route
             .post("/admin/integrity-breaches/repair-pr", integrity_repairs::repair_pr)
             .middleware(Throttle::per_minute(5).bucket("integrity-repair-pr"));
         route
