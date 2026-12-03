@@ -209,6 +209,22 @@ pub async fn reset_password(
     Valid(form): Valid<ResetPassword>,
 ) -> laravel::Result<Redirect> {
     passwords.reset(&form.email, &form.token, &form.password).await?;
+    if let Some(user) = User::query().filter(User::email.eq(&form.email)).first().await? {
+        let mut audit_context =
+            laravel::context::get_hidden::<audit_logs::AuditContext>("audit_context").unwrap_or_default();
+        audit_context.user_id = Some(user.id);
+        audit_context.actor_name = Some(user.name.clone());
+        audit_context.blockchain_address = user.blockchain_address.clone();
+        laravel::context::add_hidden("audit_context", audit_context);
+        audit_logs::record(
+            "auth.password_reset",
+            Some("user"),
+            Some(&user.id.to_string()),
+            None,
+            None,
+        )
+        .await;
+    }
 
     Ok(Redirect::to("/login").with("status", "Your password has been reset."))
 }

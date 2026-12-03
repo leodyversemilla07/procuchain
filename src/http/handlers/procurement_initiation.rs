@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::jobs::publish_procurement::PublishProcurement;
 use crate::models::{Procurement, ProcurementPolicy, User};
-use crate::services::workflow;
+use crate::services::{audit_logs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -199,6 +199,19 @@ pub async fn store(
         job_id: Some(job_id.clone())
     })
     .await?;
+    audit_logs::record(
+        "procurement.initiated",
+        Some("procurement"),
+        Some(&procurement.pr_number),
+        None,
+        Some(json!({
+            "title": procurement.title,
+            "procurement_mode": procurement.procurement_mode,
+            "abc_amount": procurement.abc_amount.to_string(),
+            "job_id": job_id,
+        })),
+    )
+    .await;
 
     Ok((
         StatusCode::ACCEPTED,

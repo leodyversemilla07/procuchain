@@ -6,7 +6,7 @@ use serde_json::json;
 
 use crate::jobs::publish_procurement_decision::PublishProcurementDecision;
 use crate::models::{Procurement, ProcurementPolicy, User};
-use crate::services::workflow;
+use crate::services::{audit_logs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -117,6 +117,19 @@ async fn dispatch(
         blockchain_write_error: None::<String>,
     })
     .await?;
+    let action = match decision_type {
+        "pre_bid_conference" => "procurement.pre_bid_decision_published",
+        "supplemental_bid_bulletin" => "procurement.supplemental_bulletin_published",
+        _ => "procurement.decision_published",
+    };
+    audit_logs::record(
+        action,
+        Some("procurement"),
+        Some(&procurement.pr_number),
+        None,
+        Some(json!({"decision_type": decision_type, "held": was_held, "job_id": job_id})),
+    )
+    .await;
 
     Ok((
         StatusCode::ACCEPTED,

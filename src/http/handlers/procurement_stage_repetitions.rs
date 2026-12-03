@@ -5,7 +5,7 @@ use laravel::validation::{InvalidInput, Valid};
 
 use crate::jobs::transition_procurement_stage::TransitionProcurementStage;
 use crate::models::{Procurement, ProcurementPolicy, User};
-use crate::services::workflow;
+use crate::services::{audit_logs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -44,15 +44,14 @@ pub async fn store(
             .into());
     }
 
+    let reason = input
+        .reason
+        .unwrap_or_else(|| "Additional bulletin required".to_owned());
     let transition = TransitionProcurementStage {
         procurement: procurement.clone(),
-        stage,
+        stage: stage.clone(),
         action: "repeat".to_owned(),
-        reason: Some(
-            input
-                .reason
-                .unwrap_or_else(|| "Additional bulletin required".to_owned()),
-        ),
+        reason: Some(reason.clone()),
         completion_status: None,
         next_stage: None,
         next_stage_status: None,
@@ -67,6 +66,14 @@ pub async fn store(
         blockchain_write_error: None::<String>,
     })
     .await?;
+    audit_logs::record(
+        "procurement.stage_repeated",
+        Some("procurement"),
+        Some(&procurement.pr_number),
+        None,
+        Some(serde_json::json!({"stage": stage, "reason": reason, "job_id": job_id})),
+    )
+    .await;
 
     Ok((
         StatusCode::ACCEPTED,

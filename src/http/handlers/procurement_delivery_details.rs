@@ -7,6 +7,7 @@ use serde_json::json;
 
 use crate::jobs::publish_delivery_details::PublishDeliveryDetails;
 use crate::models::{Procurement, ProcurementPolicy, User};
+use crate::services::audit_logs;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -42,6 +43,11 @@ pub async fn store(
             .into());
     }
 
+    let audit_values = json!({
+        "delivery_location": input.delivery_location,
+        "delivery_date": input.delivery_date.to_string(),
+        "delivery_term_days": input.delivery_term_days,
+    });
     let job_id = PublishDeliveryDetails {
         procurement: procurement.clone(),
         delivery_location: input.delivery_location,
@@ -58,6 +64,14 @@ pub async fn store(
         blockchain_write_error: None::<String>,
     })
     .await?;
+    audit_logs::record(
+        "procurement.delivery_updated",
+        Some("procurement"),
+        Some(&procurement.pr_number),
+        None,
+        Some(audit_values),
+    )
+    .await;
 
     Ok((
         StatusCode::ACCEPTED,
