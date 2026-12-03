@@ -42,6 +42,10 @@ async fn integrity_breaches_are_admin_only(app: Application) -> laravel::Result<
         .acting_as(&user)
         .await
         .assert_forbidden();
+    app.get("/admin/integrity-audit-logs/report/run-2026-001")
+        .acting_as(&user)
+        .await
+        .assert_forbidden();
 
     Ok(())
 }
@@ -106,6 +110,30 @@ async fn admins_can_filter_and_open_integrity_audit_records(app: Application) ->
         ..
     })
     .await?;
+    let restored_log = create!(IntegrityViolationLog {
+        stream: "procurement.status",
+        stream_key: "PR-2026-006",
+        txid: Some("chain-txid-006".to_owned()),
+        violation_type: "row_deleted",
+        severity: "low",
+        recovery_status: "restored",
+        verification_run_id: Some("run-2026-001".to_owned()),
+        source: "scheduled",
+        created_at: laravel::now().timestamp(),
+        ..
+    })
+    .await?;
+    create!(IntegrityViolationLog {
+        stream: "procurement.status",
+        stream_key: "PR-2026-007",
+        txid: Some("chain-txid-007".to_owned()),
+        violation_type: "row_deleted",
+        severity: "critical",
+        verification_run_id: Some("run-2026-other".to_owned()),
+        created_at: laravel::now().timestamp(),
+        ..
+    })
+    .await?;
 
     app.get("/admin/integrity-audit-logs?verification_run_id=run-2026-001&source=manual&severity=critical")
         .acting_as(&user)
@@ -123,6 +151,21 @@ async fn admins_can_filter_and_open_integrity_audit_records(app: Application) ->
         .component("admin/integrity-audit-log-detail")
         .equals("log.id", log.id)
         .equals("log.recovery_status", "pending");
+
+    app.get("/admin/integrity-audit-logs/report/run-2026-001")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("admin/verification-report")
+        .equals("runId", "run-2026-001")
+        .equals("report.summary.total_violations", 2)
+        .equals("report.summary.critical", 1)
+        .equals("report.summary.low", 1)
+        .equals("report.summary.restored", 1)
+        .equals("report.summary.pending", 1)
+        .equals("report.summary.by_type.content_mismatch", 1)
+        .equals("report.summary.by_type.row_deleted", 1)
+        .equals("report.violations.0.id", restored_log.id);
 
     Ok(())
 }

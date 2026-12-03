@@ -60,6 +60,10 @@ pub fn routes(route: &mut Router) {
         route.get("/admin/integrity-breaches/detail/{id}", integrity_breaches::show);
         route.get("/admin/integrity-audit-logs", integrity_breaches::audit_index);
         route.get(
+            "/admin/integrity-audit-logs/report/{run_id}",
+            integrity_breaches::verification_report,
+        );
+        route.get(
             "/admin/integrity-audit-logs/detail/{id}",
             integrity_breaches::audit_show,
         );

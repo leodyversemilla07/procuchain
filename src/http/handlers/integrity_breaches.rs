@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -265,6 +267,46 @@ pub async fn audit_index(
                 "read_time": "Read time",
             }),
         },
+    ))
+}
+
+pub async fn verification_report(
+    Authenticated(actor): Authenticated<User>,
+    Params(run_id): Params<String>,
+) -> laravel::Result<Page> {
+    actor.authorize(IntegrityViolationLogPolicy::view_any, ()).await?;
+
+    let violations = IntegrityViolationLog::query()
+        .filter(IntegrityViolationLog::verification_run_id.eq(Some(run_id.clone())))
+        .order_by(IntegrityViolationLog::severity.desc())
+        .order_by(IntegrityViolationLog::created_at.desc())
+        .order_by(IntegrityViolationLog::id.desc())
+        .get()
+        .await?;
+    let mut by_type = BTreeMap::<String, usize>::new();
+    for violation in &violations {
+        *by_type.entry(violation.violation_type.clone()).or_default() += 1;
+    }
+
+    let summary = json!({
+        "total_violations": violations.len(),
+        "critical": violations.iter().filter(|item| item.severity == "critical").count(),
+        "high": violations.iter().filter(|item| item.severity == "high").count(),
+        "medium": violations.iter().filter(|item| item.severity == "medium").count(),
+        "low": violations.iter().filter(|item| item.severity == "low").count(),
+        "restored": violations.iter().filter(|item| item.recovery_status == "restored").count(),
+        "pending": violations.iter().filter(|item| item.recovery_status == "pending").count(),
+        "by_type": by_type,
+    });
+    let report = json!({
+        "run_id": run_id,
+        "summary": summary,
+        "violations": violations,
+    });
+
+    Ok(inertia::render(
+        "admin/verification-report",
+        props! { runId => run_id, report },
     ))
 }
 
