@@ -161,10 +161,7 @@ async fn update_user_addresses(
     console.info("Updating the blockchain addresses of the users...");
 
     for (role, address) in addresses {
-        let users = User::query()
-            .filter(User::role.eq(Some(role.clone())))
-            .get()
-            .await?;
+        let users = User::query().filter(User::role.eq(Some(role.clone()))).get().await?;
 
         for mut user in users {
             if user.blockchain_address.as_deref() == Some(address.as_str()) {

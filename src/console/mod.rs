@@ -2,8 +2,8 @@ mod blockchain_audit;
 mod blockchain_sync;
 mod inspire;
 mod multichain;
-mod multichain_setup;
 pub mod multichain_node_health;
+mod multichain_setup;
 mod temp_cleanup;
 mod workflow_defaults;
 
