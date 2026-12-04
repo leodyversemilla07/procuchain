@@ -7,7 +7,7 @@ This guide gets a local ProcuChain instance running.
 - Rust toolchain (stable, 2024 edition)
 - Node.js 18+
 - PostgreSQL
-- A reachable MultiChain node with the application streams provisioned
+- A reachable MultiChain node
 
 ## First Boot
 
@@ -36,15 +36,23 @@ cargo run -- migrate --seed
 cargo run -- workflow:sync-defaults
 ```
 
-4. Check the blockchain connection and import existing chain data.
+4. Provision the blockchain and import the existing chain data.
 
 ```bash
-cargo run -- multichain:check
+cargo run -- multichain:setup
+cargo run -- smartcontract:setup
 cargo run -- blockchain:sync
 ```
 
-`multichain:check` only verifies connectivity. Streams and role addresses are
-provisioned on the MultiChain side; the application does not create them.
+`multichain:setup` creates the procurement streams, gives every role a
+blockchain address, grants the permissions that role needs, and publishes the
+registrations. `smartcontract:setup` deploys the smart filters that validate
+the streams, and `--activate` turns them on. Both commands are idempotent, so
+running them again is safe.
+
+Use `cargo run -- multichain:setup --check` to verify connectivity without
+changing anything, and `cargo run -- smartcontract:setup --check` to list the
+filters the node already holds.
 
 5. Start the application.
 
@@ -83,6 +91,9 @@ cargo run -- route:list      # registered routes
 cargo run -- schedule:list -v
 cargo run -- blockchain:audit
 cargo run -- multichain:node-health
+cargo run -- multichain:setup --check
+cargo run -- smartcontract:setup --check
+cargo run -- cache:cleanup --hours=24
 cargo run -- temp:cleanup --dry-run
 ```
 
@@ -99,6 +110,7 @@ minute from cron):
 | `blockchain:audit --source=scheduled` | daily at 06:00 |
 | `temp:cleanup --hours=1` | hourly |
 | `multichain:node-health --fix --notify` | every 6 hours |
+| `cache:cleanup --hours=24` | daily at 03:00 |
 | integrity breach digest | daily at `INTEGRITY_BREACH_DIGEST_TIME` (default `08:00`) |
 
 Inspect the live schedule with:
@@ -136,6 +148,7 @@ Start with:
 ```bash
 cargo run -- multichain:check
 cargo run -- multichain:node-health
+cargo run -- smartcontract:setup --check
 ```
 
 Then review:

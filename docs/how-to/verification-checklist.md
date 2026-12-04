@@ -19,6 +19,7 @@ Runtime checks that need a configured environment:
 cargo run -- multichain:check
 cargo run -- route:list
 cargo run -- schedule:list -v
+cargo run -- list
 ```
 
 ## Before Merging a Feature
@@ -35,6 +36,8 @@ cargo run -- schedule:list -v
 - verify MultiChain connectivity with `cargo run -- multichain:check`
 - run `cargo run -- blockchain:audit` and confirm the mirror has no unexpected breaches
 - run `cargo run -- multichain:node-health` and confirm peer stream subscriptions
+- run `cargo run -- multichain:setup --check` and `cargo run -- smartcontract:setup --check` and confirm the streams, addresses, and filters are in place
+- run `cargo run -- cache:cleanup --hours=24` and confirm the expired cache entries and stale sessions are gone
 - verify dashboards and procurement lists render for expected roles
 - verify report generation/export and document upload/viewing
 - verify the admin integrity dashboard, blockchain explorer, and workflow configuration screens

@@ -1,34 +1,90 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<p align="center">
+  <h1>ProcuChain</h1>
+  <p><strong>Public procurement, recorded on a blockchain.</strong></p>
+</p>
 
-## About Laravel
+ProcuChain is a full-stack procurement system for Philippine government
+agencies. It follows the RA 12009 IRR procurement lifecycle, records every
+procurement milestone on a [MultiChain](https://www.multichain.com/) node, and
+mirrors that chain into PostgreSQL so the data stays queryable.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+The backend is a [Laravel for Rust](https://laravel.com/rust) application; the
+frontend is Inertia + React + TypeScript + Tailwind CSS.
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+## Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Layer | Technology |
+| --- | --- |
+| Backend | Rust 2024, `laravel-rust` 0.2, Axum, SQLx |
+| Frontend | Inertia v3, React, TypeScript, Tailwind CSS v4, Vite Plus, shadcn-style Base UI components |
+| Database | PostgreSQL — operational state and the normalized chain mirror |
+| Blockchain | MultiChain CE — immutable procurement records, file integrity data, and audit streams |
+| Queue | Database-backed queue with retries and per-job blockchain status |
+| Mail and push | Laravel mailables, database notifications, and VAPID web push |
+| Observability | Sentry error reporting and OpenTelemetry traces over OTLP |
 
-## Learning Laravel
+## Roles
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+`admin`, `bac_secretariat`, `bac_chairman`, and `hope` each get their own
+dashboard, route surface, and permissions. Every role that writes to the
+chain holds a blockchain address and a set of global and per-stream
+permissions.
 
-## Code of Conduct
+## Getting Started
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+cargo build
+npm install
+cp .env.example .env          # then fill in the database and MultiChain credentials
+cargo run -- key:generate
+cargo run -- migrate --seed
+cargo run -- workflow:sync-defaults
+cargo run -- multichain:setup  # create the streams, addresses, and permissions
+cargo run -- smartcontract:setup
+npm run dev                    # server + queue worker + Vite
+```
 
-## Security Vulnerabilities
+The full walkthrough, including the scheduler and the reset procedure, lives in
+the [Quick Start](docs/tutorials/quick-start.md).
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Everyday Commands
+
+```bash
+cargo run -- route:list          # the registered routes
+cargo run -- schedule:list -v    # the scheduled tasks and their next run
+cargo run -- blockchain:sync      # mirror the chain into PostgreSQL
+cargo run -- blockchain:audit     # compare the mirror with the chain
+cargo run -- multichain:node-health
+cargo run -- cache:cleanup --hours=24
+```
+
+See the [Command Reference](docs/reference/commands.md) for the full list.
+
+## Verification
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+npm run types:check
+npm run check
+npm run build
+```
+
+The same gate runs in GitHub Actions on every push and pull request, and the
+[Verification Checklist](docs/how-to/verification-checklist.md) adds the
+runtime checks that need a configured environment.
+
+## Documentation
+
+The [documentation index](docs/index.md) follows the Diátaxis structure:
+
+- **Tutorials** — [Quick Start](docs/tutorials/quick-start.md)
+- **How-to** — [Verification Checklist](docs/how-to/verification-checklist.md)
+- **Reference** — [Routes](docs/reference/routes.md), [Commands](docs/reference/commands.md), [Blockchain Schema](docs/reference/blockchain-schema.md), [Database Schema](docs/reference/database-schema.md), [Data Dictionary](docs/reference/data-dictionary.md), [Testing](docs/reference/testing.md)
+- **Explanation** — [Architecture](docs/explanation/architecture.md), [Reporting Subsystem](docs/explanation/reporting-architecture.md)
+- **Specification** — the [ProcuChain Specification Index](docs/spec/README.md)
 
 ## License
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT. See [LICENSE.md](LICENSE.md).
