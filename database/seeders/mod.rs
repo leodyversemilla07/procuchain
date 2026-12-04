@@ -5,13 +5,26 @@ use crate::models::User;
 
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
-    // User::factory().count(10).create().await?;
+    let users = [
+        ("Test Admin", "test@example.com", "admin"),
+        ("Test Secretariat", "secretariat@example.com", "bac_secretariat"),
+        ("Test Chairman", "chairman@example.com", "bac_chairman"),
+        ("Test HOPE", "hope@example.com", "hope"),
+    ];
 
-    create!(User::factory() {
-        name: "Test User",
-        email: "test@example.com",
-    })
-    .await?;
+    for (name, email, role) in users {
+        User::update_or_create(
+            User::email.eq(email),
+            create!(User {
+                name,
+                role: Some(role.to_owned()),
+                email_verified_at: laravel::now(),
+                password: "password",
+                ..
+            }),
+        )
+        .await?;
+    }
 
     Ok(())
 }
