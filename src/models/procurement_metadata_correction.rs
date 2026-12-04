@@ -14,6 +14,9 @@ pub struct ProcurementMetadataCorrection {
     pub corrected_values: Value,
     pub changed_fields: Value,
     pub txid: Option<String>,
+    pub data_hash: Option<String>,
+    pub blockchain_hash: Option<String>,
+    pub last_verified_at: Option<Timestamp>,
     #[default]
     pub is_blockchain_verified: bool,
     #[default]

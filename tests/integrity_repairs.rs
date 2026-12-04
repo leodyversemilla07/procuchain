@@ -1,4 +1,5 @@
 use app::models::{IntegrityViolationLog, Procurement, User};
+use app::services::{integrity_repairs, record_hash::RecordHash};
 use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::numeric::Decimal;
@@ -220,6 +221,46 @@ async fn admins_can_repair_all_supported_pending_violations_for_a_pr(app: Applic
         0
     );
     http.assert_sent_count(9);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn non_file_hash_mismatches_require_a_refreshed_record_hash(_app: Application) -> laravel::Result<()> {
+    let mut procurement = create!(Procurement {
+        pr_number: "PR-2026-009-0006",
+        title: "Restored title",
+        category: "goods",
+        procurement_mode: "competitive_bidding",
+        abc_amount: Decimal::from(125_000),
+        data_hash: Some("stale-hash".to_owned()),
+        blockchain_hash: Some("stale-hash".to_owned()),
+        ..
+    })
+    .await?;
+    let violation = violation(
+        &procurement.pr_number,
+        "metadata-txid",
+        "hash_mismatch",
+        Some(json!([{
+            "field": "title",
+            "old_value": "Restored title",
+            "new_value": "Tampered title",
+        }])),
+        Some(procurement.id),
+    )
+    .await?;
+
+    assert!(!integrity_repairs::is_resolved(&violation).await?);
+
+    let current_hash = procurement.record_hash();
+    update!(procurement {
+        data_hash: Some(current_hash.clone()),
+        blockchain_hash: Some(current_hash),
+    })
+    .await?;
+
+    assert!(integrity_repairs::is_resolved(&IntegrityViolationLog::find_or_fail(violation.id).await?).await?);
 
     Ok(())
 }

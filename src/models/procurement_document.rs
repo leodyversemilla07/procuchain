@@ -20,6 +20,9 @@ pub struct ProcurementDocument {
     pub uploaded_by: String,
     pub user_address: Option<String>,
     pub txid: Option<String>,
+    pub data_hash: Option<String>,
+    pub blockchain_hash: Option<String>,
+    pub last_verified_at: Option<Timestamp>,
     #[default]
     pub blockchain_write_status: String,
     pub blockchain_write_error: Option<String>,

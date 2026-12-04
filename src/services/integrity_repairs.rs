@@ -7,7 +7,12 @@ use crate::models::{
     BlockchainFile, IntegrityViolationLog, Procurement, ProcurementArchive, ProcurementDocument,
     ProcurementDocumentCorrection, ProcurementEvent, ProcurementMetadataCorrection, ProcurementStage,
 };
-use crate::services::{blockchain_sync, integrity_verification::BlockchainVerificationIndex, multichain::MultiChain};
+use crate::services::{
+    blockchain_sync,
+    integrity_verification::BlockchainVerificationIndex,
+    multichain::MultiChain,
+    record_hash::{self, RecordHash},
+};
 
 pub struct RepairOutcome {
     pub restored: bool,
@@ -328,7 +333,7 @@ pub async fn is_resolved(violation: &IntegrityViolationLog) -> laravel::Result<b
         return Ok(false);
     }
 
-    Ok(differences.iter().all(|difference| {
+    let resolved = differences.iter().all(|difference| {
         let Some(field) = difference.get("field").and_then(Value::as_str) else {
             return false;
         };
@@ -336,7 +341,57 @@ pub async fn is_resolved(violation: &IntegrityViolationLog) -> laravel::Result<b
             return false;
         };
         field_value(&record, field).is_some_and(|actual| values_match(actual, expected))
-    }))
+    });
+    if !resolved {
+        return Ok(false);
+    }
+
+    if matches!(
+        violation.violation_type.as_str(),
+        "hash_mismatch" | "content_mismatch" | "user_address_tampered"
+    ) {
+        return record_hash_is_current(violation).await;
+    }
+
+    Ok(true)
+}
+
+async fn record_hash_is_current(violation: &IntegrityViolationLog) -> laravel::Result<bool> {
+    let Some(record_id) = violation.record_id else {
+        return Ok(true);
+    };
+
+    Ok(match violation.stream.as_str() {
+        "procurement.metadata" => Procurement::find(record_id)
+            .await?
+            .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
+        "procurement.status" => ProcurementStage::find(record_id)
+            .await?
+            .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
+        "procurement.documents" => ProcurementDocument::find(record_id)
+            .await?
+            .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
+        "procurement.events" => ProcurementEvent::find(record_id)
+            .await?
+            .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
+        "procurement.corrections" => ProcurementDocumentCorrection::find(record_id)
+            .await?
+            .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
+        "procurement.archive" => ProcurementArchive::find(record_id)
+            .await?
+            .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
+        "procurement.metadata.corrections" => ProcurementMetadataCorrection::find(record_id)
+            .await?
+            .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
+        "File.metadata" => BlockchainFile::find(record_id)
+            .await?
+            .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
+        _ => true,
+    })
+}
+
+fn hash_matches<M: RecordHash>(record: &M, stored_hash: Option<&str>) -> bool {
+    stored_hash.is_none_or(|stored| stored.is_empty() || stored == record.record_hash())
 }
 
 async fn delete_unauthorized_record(
@@ -497,7 +552,7 @@ async fn blockchain_file_hash_is_current(violation: &IntegrityViolationLog) -> l
         return Ok(false);
     };
 
-    let current_hash = blockchain_sync::file_data_hash(
+    let current_hash = record_hash::file_data_hash(
         &file.file_key,
         &file.filename,
         &file.mime_type,

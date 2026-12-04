@@ -17,6 +17,13 @@ pub struct ProcurementDocumentCorrection {
     pub corrected_by: String,
     pub user_address: Option<String>,
     pub txid: Option<String>,
+    pub data_hash: Option<String>,
+    pub blockchain_hash: Option<String>,
+    #[default]
+    pub is_blockchain_verified: bool,
+    pub last_verified_at: Option<Timestamp>,
+    #[default]
+    pub has_breach: bool,
     pub corrected_metadata: Option<Value>,
     #[default]
     pub blockchain_write_status: String,

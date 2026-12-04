@@ -132,6 +132,109 @@ async fn procurement_verification_records_mirror_mismatches_and_missing_rows(app
 }
 
 #[laravel::test(app = multichain_test_app)]
+async fn stale_record_hashes_refresh_after_chain_confirmation(app: Application) -> laravel::Result<()> {
+    let procurement = create!(Procurement {
+        pr_number: "PR-2026-003",
+        title: "Office supplies",
+        category: "goods",
+        procurement_mode: "competitive_bidding",
+        abc_amount: Decimal::from(125_000),
+        metadata_txid: Some("metadata-tx-3".to_owned()),
+        data_hash: Some("stale-hash".to_owned()),
+        blockchain_hash: Some("stale-hash".to_owned()),
+        ..
+    })
+    .await?;
+    let stale_violation = create!(IntegrityViolationLog {
+        stream: "procurement.metadata",
+        stream_key: "PR-2026-003",
+        txid: Some("metadata-tx-3".to_owned()),
+        violation_type: "hash_mismatch",
+        severity: "critical",
+        field_differences: Some(
+            json!([{ "field": "title", "old_value": "Source title", "new_value": "Office supplies" }])
+        ),
+        record_id: Some(procurement.id),
+        verification_run_id: Some("previous-run".to_owned()),
+        source: "manual",
+        created_at: laravel::now().timestamp(),
+        ..
+    })
+    .await?;
+    let http = client::fake().with(
+        "127.0.0.1:4786/",
+        json!({
+            "result": [{
+                "txid": "metadata-tx-3",
+                "keys": ["PR-2026-003"],
+                "data": { "json": procurement.blockchain_metadata() }
+            }],
+            "error": null
+        }),
+    );
+    let multichain = app.resolve::<MultiChain>().await;
+
+    let counts = integrity_verification::verify_procurements(&multichain, "manual-run-3", "manual").await?;
+
+    assert!(counts.violations.is_empty());
+    let refreshed = Procurement::find_or_fail(procurement.id).await?;
+    assert!(refreshed.data_hash.is_some());
+    assert_eq!(refreshed.data_hash, refreshed.blockchain_hash);
+    assert!(refreshed.last_verified_at.is_some());
+    assert!(!refreshed.has_breach);
+    let stale_violation = IntegrityViolationLog::find_or_fail(stale_violation.id).await?;
+    assert_eq!(stale_violation.recovery_status, "skipped");
+    http.assert_sent_count(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = multichain_test_app)]
+async fn record_hash_mismatches_are_reported_with_field_differences(app: Application) -> laravel::Result<()> {
+    let procurement = create!(Procurement {
+        pr_number: "PR-2026-004",
+        title: "Tampered title",
+        category: "goods",
+        procurement_mode: "competitive_bidding",
+        abc_amount: Decimal::from(125_000),
+        metadata_txid: Some("metadata-tx-4".to_owned()),
+        data_hash: Some("stale-hash".to_owned()),
+        blockchain_hash: Some("stale-hash".to_owned()),
+        ..
+    })
+    .await?;
+    let mut chain_record = procurement.blockchain_metadata();
+    chain_record["title"] = json!("Source title");
+    let http = client::fake().with(
+        "127.0.0.1:4786/",
+        json!({
+            "result": [{
+                "txid": "metadata-tx-4",
+                "keys": ["PR-2026-004"],
+                "data": { "json": chain_record }
+            }],
+            "error": null
+        }),
+    );
+    let multichain = app.resolve::<MultiChain>().await;
+
+    let counts = integrity_verification::verify_procurements(&multichain, "manual-run-4", "manual").await?;
+
+    assert_eq!(counts.violations.len(), 1);
+    assert_eq!(counts.violations["hash_mismatch"], 1);
+    let hash_violation = IntegrityViolationLog::query()
+        .filter(IntegrityViolationLog::violation_type.eq("hash_mismatch"))
+        .first_or_fail()
+        .await?;
+    assert_eq!(hash_violation.record_id, Some(procurement.id));
+    assert_eq!(hash_violation.field_differences.as_ref().unwrap()[0]["field"], "title");
+    assert!(Procurement::find_or_fail(procurement.id).await?.has_breach);
+    http.assert_sent_count(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = multichain_test_app)]
 async fn full_verification_records_mirror_mismatches_across_streams(app: Application) -> laravel::Result<()> {
     let entered_at = laravel::now();
     let procurement = create!(Procurement {
@@ -151,6 +254,8 @@ async fn full_verification_records_mirror_mismatches_across_streams(app: Applica
         status: "procurement_initiated",
         entered_at: entered_at.clone(),
         txid: Some("status-tx-10".to_owned()),
+        data_hash: Some("stale-hash".to_owned()),
+        blockchain_hash: Some("stale-hash".to_owned()),
         is_blockchain_verified: true,
         has_breach: false,
         ..
@@ -230,31 +335,28 @@ async fn full_verification_records_mirror_mismatches_across_streams(app: Applica
     let counts = integrity_verification::verify_all(&multichain, "manual-run-full", "manual").await?;
 
     assert_eq!(counts.verified, 3);
-    assert_eq!(counts.violations["content_mismatch"], 3);
-    assert_eq!(counts.violations["hash_mismatch"], 1);
+    assert_eq!(counts.violations["content_mismatch"], 1);
+    assert_eq!(counts.violations["hash_mismatch"], 2);
     let violations = IntegrityViolationLog::query().get().await?;
-    assert_eq!(violations.len(), 4);
-    let status_violation = violations
-        .iter()
-        .find(|violation| violation.stream == "procurement.status" && violation.violation_type == "content_mismatch")
-        .expect("stage mismatch should be recorded");
-    assert_eq!(status_violation.stream_key, "PR-2026-010");
-    assert_eq!(
-        status_violation.field_differences.as_ref().unwrap()[0]["field"],
-        "status"
-    );
+    assert_eq!(violations.len(), 3);
     assert!(violations.iter().any(|violation| {
         violation.stream == "procurement.metadata"
+            && violation.violation_type == "content_mismatch"
             && violation
                 .field_differences
                 .as_ref()
                 .is_some_and(|differences| differences[0]["field"] == "current_status")
     }));
-    let hash_violation = violations
-        .iter()
-        .find(|violation| violation.violation_type == "hash_mismatch")
-        .expect("stale file hash should be recorded");
-    assert_eq!(hash_violation.record_id, Some(file.id));
+    assert!(
+        violations
+            .iter()
+            .any(|violation| { violation.violation_type == "hash_mismatch" && violation.record_id == Some(file.id) })
+    );
+    assert!(violations.iter().any(|violation| {
+        violation.violation_type == "hash_mismatch"
+            && violation.stream == "procurement.status"
+            && violation.record_id == Some(stage.id)
+    }));
     http.assert_sent_count(8);
 
     Ok(())

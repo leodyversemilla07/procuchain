@@ -9,6 +9,7 @@ pub mod login_logs;
 pub mod multichain;
 pub mod notification_preferences;
 pub mod notifications;
+pub mod record_hash;
 pub mod reports;
 pub mod shared_ledger;
 pub mod two_factor;

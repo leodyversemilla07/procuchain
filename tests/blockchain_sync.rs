@@ -232,6 +232,8 @@ async fn admins_can_sync_procurement_records_from_multichain_idempotently(app: A
     assert_eq!(procurement.current_status.as_deref(), Some("procurement_initiated"));
     assert_eq!(procurement.documents_count, 1);
     assert!(procurement.is_blockchain_verified);
+    assert!(procurement.data_hash.is_some());
+    assert_eq!(procurement.data_hash, procurement.blockchain_hash);
 
     let stage = ProcurementStage::query()
         .filter(ProcurementStage::txid.eq(Some("status-txid".to_owned())))
@@ -239,6 +241,8 @@ async fn admins_can_sync_procurement_records_from_multichain_idempotently(app: A
         .await?;
     assert_eq!(stage.status, "procurement_initiated");
     assert!(stage.is_blockchain_verified);
+    assert!(stage.data_hash.is_some());
+    assert_eq!(stage.data_hash, stage.blockchain_hash);
 
     let document = ProcurementDocument::query()
         .filter(ProcurementDocument::file_key.eq("PR-2026-001-0901/initiation.pdf"))
@@ -246,12 +250,16 @@ async fn admins_can_sync_procurement_records_from_multichain_idempotently(app: A
         .await?;
     assert_eq!(document.txid.as_deref(), Some("file-data-txid"));
     assert_eq!(document.blockchain_write_status, "done");
+    assert!(document.data_hash.is_some());
+    assert_eq!(document.data_hash, document.blockchain_hash);
 
     let event = ProcurementEvent::query()
         .filter(ProcurementEvent::txid.eq(Some("event-txid".to_owned())))
         .first_or_fail()
         .await?;
     assert_eq!(event.event_type, "document_upload");
+    assert!(event.data_hash.is_some());
+    assert_eq!(event.data_hash, event.blockchain_hash);
 
     let document_correction = ProcurementDocumentCorrection::query()
         .filter(ProcurementDocumentCorrection::txid.eq(Some("document-correction-txid".to_owned())))
@@ -259,6 +267,8 @@ async fn admins_can_sync_procurement_records_from_multichain_idempotently(app: A
         .await?;
     assert_eq!(document_correction.original_document_hash, "original-hash");
     assert_eq!(document_correction.corrected_by, "Administrator");
+    assert!(document_correction.data_hash.is_some());
+    assert_eq!(document_correction.data_hash, document_correction.blockchain_hash);
     assert_eq!(
         ProcurementDocumentCorrection::query()
             .filter(ProcurementDocumentCorrection::txid.eq(Some("document-correction-txid".to_owned())))
@@ -272,12 +282,16 @@ async fn admins_can_sync_procurement_records_from_multichain_idempotently(app: A
         .first_or_fail()
         .await?;
     assert_eq!(archive.action, "archive");
+    assert!(archive.data_hash.is_some());
+    assert_eq!(archive.data_hash, archive.blockchain_hash);
 
     let correction = ProcurementMetadataCorrection::query()
         .filter(ProcurementMetadataCorrection::txid.eq(Some("metadata-correction-txid".to_owned())))
         .first_or_fail()
         .await?;
     assert_eq!(correction.corrected_values["title"], "Office supplies");
+    assert!(correction.data_hash.is_some());
+    assert_eq!(correction.data_hash, correction.blockchain_hash);
 
     let file = BlockchainFile::query()
         .filter(BlockchainFile::file_key.eq("PR-2026-001-0901/initiation.pdf"))

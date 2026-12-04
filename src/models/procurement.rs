@@ -44,6 +44,9 @@ pub struct Procurement {
     pub txid: Option<String>,
     pub metadata_txid: Option<String>,
     pub status_txid: Option<String>,
+    pub data_hash: Option<String>,
+    pub blockchain_hash: Option<String>,
+    pub last_verified_at: Option<Timestamp>,
     pub job_id: Option<String>,
     #[default]
     pub blockchain_write_status: String,

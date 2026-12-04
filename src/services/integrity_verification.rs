@@ -9,7 +9,7 @@ use crate::models::{
     BlockchainFile, IntegrityViolationLog, Procurement, ProcurementArchive, ProcurementDocument,
     ProcurementDocumentCorrection, ProcurementEvent, ProcurementMetadataCorrection, ProcurementStage,
 };
-use crate::services::multichain::MultiChain;
+use crate::services::{multichain::MultiChain, record_hash::RecordHash};
 
 const ITEM_LIMIT: u64 = 10_000;
 const OPERATIONAL_FIELDS: &[&str] = &[
@@ -243,6 +243,45 @@ async fn verify_procurements_indexed(
 
         let projected = project_payload("procurements", &chain, None);
         differences.extend(compare_records(&mirror, &projected));
+        let stored_hash = procurement.data_hash.clone().filter(|value| !value.is_empty());
+        if let Some(stored_hash) = stored_hash
+            && stored_hash != procurement.record_hash()
+        {
+            if differences.is_empty() {
+                refresh_record_hash("procurements", procurement.id, &procurement.record_hash()).await?;
+                resolve_pending_hash_mismatches(
+                    "procurement.metadata",
+                    &procurement.pr_number,
+                    procurement.metadata_txid.as_deref(),
+                    Some(procurement.id),
+                )
+                .await?;
+            } else {
+                let hash_differences = Value::Array(differences.clone());
+                record_violation(ViolationData {
+                    run_id,
+                    source,
+                    stream: "procurement.metadata",
+                    stream_key: &procurement.pr_number,
+                    txid: chain_txid,
+                    record_id: Some(procurement.id),
+                    kind: "hash_mismatch",
+                    mirror_snapshot: Some(&mirror),
+                    chain_snapshot: Some(&chain),
+                    field_differences: Some(&hash_differences),
+                })
+                .await?;
+                count_violation(&mut counts, "hash_mismatch");
+                apply_record_verification(
+                    "procurement.metadata",
+                    &procurement.pr_number,
+                    procurement.metadata_txid.as_deref(),
+                    Some(procurement.id),
+                )
+                .await?;
+                continue;
+            }
+        }
         if procurement.metadata_txid.as_deref() != chain_txid {
             differences.push(json!({
                 "field": "txid",
@@ -678,9 +717,11 @@ struct MirrorRecord {
     identity: Option<String>,
     procurement_id: Option<i64>,
     snapshot: Value,
+    stored_hash: Option<String>,
+    record_hash: String,
 }
 
-fn mirror_record<T: Serialize>(
+fn mirror_record<T: Serialize + RecordHash>(
     id: i64,
     stream_key: &str,
     txid: Option<&str>,
@@ -688,13 +729,18 @@ fn mirror_record<T: Serialize>(
     procurement_id: Option<i64>,
     record: &T,
 ) -> laravel::Result<MirrorRecord> {
+    let snapshot = serde_json::to_value(record).map_err(|_| laravel::abort(500))?;
+    let stored_hash = snapshot["data_hash"].as_str().map(str::to_owned);
+
     Ok(MirrorRecord {
         id,
         stream_key: stream_key.to_owned(),
         txid: txid.map(str::to_owned),
         identity: identity.map(str::to_owned),
         procurement_id,
-        snapshot: serde_json::to_value(record).map_err(|_| laravel::abort(500))?,
+        snapshot,
+        stored_hash,
+        record_hash: record.record_hash(),
     })
 }
 
@@ -780,26 +826,17 @@ async fn scan_stream(
         }
 
         let projected = project_payload(table, &chain, record.procurement_id);
-        let (address_differences, differences) = split_user_address(compare_records(&record.snapshot, &projected));
-        if table == "Files"
-            && let Some((stored_hash, current_hash)) = file_hash_difference(&record.snapshot)
+        let differences = compare_records(&record.snapshot, &projected);
+        let stored_hash = record.stored_hash.clone().filter(|value| !value.is_empty());
+        if let Some(stored_hash) = stored_hash
+            && stored_hash != record.record_hash
         {
             if differences.is_empty() {
-                if let Some(mut file) = BlockchainFile::find(record.id).await? {
-                    update!(file {
-                        data_hash: Some(current_hash.clone()),
-                        blockchain_hash: Some(current_hash),
-                    })
-                    .await?;
-                }
+                refresh_record_hash(table, record.id, &record.record_hash).await?;
                 resolve_pending_hash_mismatches(stream, &record.stream_key, record.txid.as_deref(), Some(record.id))
                     .await?;
             } else {
-                let hash_differences = json!([{
-                    "field": "data_hash",
-                    "old_value": stored_hash,
-                    "new_value": current_hash,
-                }]);
+                let hash_differences = Value::Array(differences.clone());
                 record_violation(ViolationData {
                     run_id,
                     source,
@@ -814,8 +851,11 @@ async fn scan_stream(
                 })
                 .await?;
                 count_violation(counts, "hash_mismatch");
+                apply_record_verification(stream, &record.stream_key, record.txid.as_deref(), Some(record.id)).await?;
+                continue;
             }
         }
+        let (address_differences, differences) = split_user_address(differences);
 
         if address_differences.is_empty() && differences.is_empty() {
             resolve_pending_content_mismatches(stream, &record.stream_key, record.txid.as_deref(), Some(record.id))
@@ -892,19 +932,6 @@ async fn scan_stream(
     }
 
     Ok(())
-}
-
-fn file_hash_difference(snapshot: &Value) -> Option<(String, String)> {
-    let stored = snapshot["data_hash"].as_str().filter(|value| !value.is_empty())?;
-    let current = crate::services::blockchain_sync::file_data_hash(
-        snapshot["file_key"].as_str().unwrap_or_default(),
-        snapshot["filename"].as_str().unwrap_or_default(),
-        snapshot["mime_type"].as_str().unwrap_or_default(),
-        snapshot["size"].as_i64().unwrap_or_default(),
-        snapshot["hash"].as_str().unwrap_or_default(),
-        snapshot["storage_method"].as_str().unwrap_or_default(),
-    );
-    (stored != current).then(|| (stored.to_owned(), current))
 }
 
 fn chain_identity(item: &Value, identity_field: &str) -> Option<String> {
@@ -1020,6 +1047,86 @@ fn pending_violation_query(
     Some(query)
 }
 
+async fn refresh_record_hash(table: &str, record_id: i64, hash: &str) -> laravel::Result<()> {
+    match table {
+        "procurements" => {
+            if let Some(mut record) = Procurement::find(record_id).await? {
+                update!(record {
+                    data_hash: Some(hash.to_owned()),
+                    blockchain_hash: Some(hash.to_owned()),
+                })
+                .await?;
+            }
+        }
+        "procurement_stages" => {
+            if let Some(mut record) = ProcurementStage::find(record_id).await? {
+                update!(record {
+                    data_hash: Some(hash.to_owned()),
+                    blockchain_hash: Some(hash.to_owned()),
+                })
+                .await?;
+            }
+        }
+        "procurement_documents" => {
+            if let Some(mut record) = ProcurementDocument::find(record_id).await? {
+                update!(record {
+                    data_hash: Some(hash.to_owned()),
+                    blockchain_hash: Some(hash.to_owned()),
+                })
+                .await?;
+            }
+        }
+        "procurement_events" => {
+            if let Some(mut record) = ProcurementEvent::find(record_id).await? {
+                update!(record {
+                    data_hash: Some(hash.to_owned()),
+                    blockchain_hash: Some(hash.to_owned()),
+                })
+                .await?;
+            }
+        }
+        "procurement_corrections" => {
+            if let Some(mut record) = ProcurementDocumentCorrection::find(record_id).await? {
+                update!(record {
+                    data_hash: Some(hash.to_owned()),
+                    blockchain_hash: Some(hash.to_owned()),
+                })
+                .await?;
+            }
+        }
+        "procurement_archives" => {
+            if let Some(mut record) = ProcurementArchive::find(record_id).await? {
+                update!(record {
+                    data_hash: Some(hash.to_owned()),
+                    blockchain_hash: Some(hash.to_owned()),
+                })
+                .await?;
+            }
+        }
+        "procurement_metadata_corrections" => {
+            if let Some(mut record) = ProcurementMetadataCorrection::find(record_id).await? {
+                update!(record {
+                    data_hash: Some(hash.to_owned()),
+                    blockchain_hash: Some(hash.to_owned()),
+                })
+                .await?;
+            }
+        }
+        "Files" => {
+            if let Some(mut record) = BlockchainFile::find(record_id).await? {
+                update!(record {
+                    data_hash: Some(hash.to_owned()),
+                    blockchain_hash: Some(hash.to_owned()),
+                })
+                .await?;
+            }
+        }
+        _ => {}
+    }
+
+    Ok(())
+}
+
 async fn apply_record_verification(
     stream: &str,
     stream_key: &str,
@@ -1045,6 +1152,7 @@ async fn apply_record_verification(
                 update!(record {
                     has_breach,
                     is_blockchain_verified: true,
+                    last_verified_at: Some(laravel::now()),
                 })
                 .await?;
             }
@@ -1056,6 +1164,7 @@ async fn apply_record_verification(
                 update!(record {
                     has_breach,
                     is_blockchain_verified: true,
+                    last_verified_at: Some(laravel::now()),
                 })
                 .await?;
             }
@@ -1067,6 +1176,7 @@ async fn apply_record_verification(
                 update!(record {
                     has_breach,
                     is_blockchain_verified: true,
+                    last_verified_at: Some(laravel::now()),
                 })
                 .await?;
             }
@@ -1078,6 +1188,19 @@ async fn apply_record_verification(
                 update!(record {
                     has_breach,
                     is_blockchain_verified: true,
+                    last_verified_at: Some(laravel::now()),
+                })
+                .await?;
+            }
+        }
+        "procurement.corrections" => {
+            if let Some(record_id) = record_id
+                && let Some(mut record) = ProcurementDocumentCorrection::find(record_id).await?
+            {
+                update!(record {
+                    has_breach,
+                    is_blockchain_verified: true,
+                    last_verified_at: Some(laravel::now()),
                 })
                 .await?;
             }
@@ -1089,6 +1212,7 @@ async fn apply_record_verification(
                 update!(record {
                     has_breach,
                     is_blockchain_verified: true,
+                    last_verified_at: Some(laravel::now()),
                 })
                 .await?;
             }
@@ -1100,6 +1224,7 @@ async fn apply_record_verification(
                 update!(record {
                     has_breach,
                     is_blockchain_verified: true,
+                    last_verified_at: Some(laravel::now()),
                 })
                 .await?;
             }
@@ -1111,6 +1236,7 @@ async fn apply_record_verification(
                 update!(record {
                     has_breach,
                     is_blockchain_verified: true,
+                    last_verified_at: Some(laravel::now()),
                 })
                 .await?;
             }

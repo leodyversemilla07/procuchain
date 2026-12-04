@@ -16,6 +16,9 @@ pub struct ProcurementEvent {
     pub user_address: Option<String>,
     pub user_name: Option<String>,
     pub txid: Option<String>,
+    pub data_hash: Option<String>,
+    pub blockchain_hash: Option<String>,
+    pub last_verified_at: Option<Timestamp>,
     #[default]
     pub is_blockchain_verified: bool,
     #[default]

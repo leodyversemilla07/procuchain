@@ -3,13 +3,12 @@ use laravel::numeric::Decimal;
 use laravel::time::{Timestamp, civil::Date};
 use serde::Serialize;
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 
 use crate::models::{
     BlockchainFile, Procurement, ProcurementArchive, ProcurementDocument, ProcurementDocumentCorrection,
     ProcurementEvent, ProcurementMetadataCorrection, ProcurementStage,
 };
-use crate::services::multichain::MultiChain;
+use crate::services::{multichain::MultiChain, record_hash};
 
 const ITEM_LIMIT: u64 = 10_000;
 
@@ -43,6 +42,7 @@ async fn sync(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Resu
     let archives = sync_archives(multichain, pr_number).await?;
     let metadata_corrections = sync_metadata_corrections(multichain, pr_number).await?;
     let files = sync_files(multichain, pr_number).await?;
+    record_hash::refresh_all().await?;
 
     Ok(SyncCounts {
         procurements,
@@ -428,6 +428,8 @@ async fn sync_document_corrections(multichain: &MultiChain, pr_number: Option<&s
                 blockchain_write_status: "done",
                 blockchain_write_error: None::<String>,
                 job_id: None::<String>,
+                is_blockchain_verified: true,
+                last_verified_at: Some(laravel::now()),
                 corrected_at,
             })
             .await?;
@@ -446,6 +448,9 @@ async fn sync_document_corrections(multichain: &MultiChain, pr_number: Option<&s
                 blockchain_write_status: "done",
                 blockchain_write_error: None::<String>,
                 job_id: None::<String>,
+                is_blockchain_verified: true,
+                last_verified_at: Some(laravel::now()),
+                has_breach: false,
                 corrected_at,
                 ..
             })
@@ -497,8 +502,6 @@ async fn sync_archives(multichain: &MultiChain, pr_number: Option<&str>) -> lara
                 user_address,
                 user_id,
                 txid: Some(txid),
-                data_hash: None::<String>,
-                blockchain_hash: None::<String>,
                 is_blockchain_verified: true,
                 last_verified_at: Some(laravel::now()),
                 has_breach: false,
@@ -597,7 +600,7 @@ async fn sync_files(multichain: &MultiChain, pr_number: Option<&str>) -> laravel
         let size = data["size"].as_i64().unwrap_or_default();
         let hash = text(&data, "hash").unwrap_or_default();
         let storage_method = text(&data, "storage_method").unwrap_or_else(|| "blockchain".to_owned());
-        let data_hash = file_data_hash(&file_key, &filename, &mime_type, size, &hash, &storage_method);
+        let data_hash = record_hash::file_data_hash(&file_key, &filename, &mime_type, size, &hash, &storage_method);
         let data_txid = text(&data, "data_txid");
         let data_key = text(&data, "data_key").or_else(|| item["keys"][0].as_str().map(str::to_owned));
         let pr_number = text(&data, "pr_number");
@@ -661,38 +664,6 @@ async fn sync_files(multichain: &MultiChain, pr_number: Option<&str>) -> laravel
     }
 
     Ok(count)
-}
-
-#[derive(Serialize)]
-struct BlockchainFileHash<'a> {
-    file_key: &'a str,
-    filename: &'a str,
-    mime_type: &'a str,
-    size: i64,
-    hash: &'a str,
-    storage_method: &'a str,
-}
-
-pub fn file_data_hash(
-    file_key: &str,
-    filename: &str,
-    mime_type: &str,
-    size: i64,
-    hash: &str,
-    storage_method: &str,
-) -> String {
-    let payload = BlockchainFileHash {
-        file_key,
-        filename,
-        mime_type,
-        size,
-        hash,
-        storage_method,
-    };
-    format!(
-        "{:x}",
-        Sha256::digest(serde_json::to_vec(&payload).expect("file metadata is serializable"))
-    )
 }
 
 fn matches_pr(item: &Value, data: &Value, pr_number: Option<&str>) -> bool {
