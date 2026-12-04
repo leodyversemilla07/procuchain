@@ -4,6 +4,7 @@ mod inspire;
 mod multichain;
 pub mod multichain_node_health;
 mod multichain_setup;
+mod smartcontract_setup;
 mod temp_cleanup;
 mod workflow_defaults;
 

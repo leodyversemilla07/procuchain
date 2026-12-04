@@ -5,31 +5,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type BreadcrumbItem, type Notification, type SharedData } from '@/types';
 import { Head, router, usePage, usePoll } from '@inertiajs/react';
 import { AlertCircle, Bell, Check, CheckCheck, Clock, Filter, RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-
-interface NotificationData {
-    title?: string;
-    message?: string;
-    pr_number?: string;
-    procurement_title?: string;
-    stage_identifier?: string;
-    current_status?: string;
-    action_type?: string;
-    transition_message?: string;
-    url?: string;
-}
-
-interface Notification {
-    id: number;
-    type: string;
-    data: NotificationData;
-    read_at: string | null;
-    created_at: string;
-}
 
 type Filter = 'all' | 'unread' | 'read';
 
