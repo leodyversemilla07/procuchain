@@ -5,8 +5,6 @@ import CorrectionDetailsSheet from '@/components/documents/correction-details-sh
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import files from '@/routes/files';
-import pdf from '@/routes/pdf';
 import type { Document } from '@/types';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
@@ -103,7 +101,7 @@ export const DocumentItem: FC<DocumentItemProps> = ({ doc }) => {
                                 Corrections
                             </Button>
                         )}
-                        <Button variant="outline" size="sm" className="h-8" render={<Link href={pdf.viewer.url({ fileKey: doc.file_key })} />}>
+                        <Button variant="outline" size="sm" className="h-8" render={<Link href={pdfViewerUrl(doc.file_key)} />}>
                             <TrendingUp className="mr-1.5 h-3.5 w-3.5" />
                             View
                         </Button>
@@ -114,7 +112,7 @@ export const DocumentItem: FC<DocumentItemProps> = ({ doc }) => {
                             <DropdownMenuContent align="end">
                                 <DropdownMenuGroup>
                                     <DropdownMenuItem
-                                        render={<a href={files.download.url({ fileKey: doc.file_key })} target="_blank" rel="noopener noreferrer" />}
+                                        render={<a href={fileDownloadUrl(doc.file_key)} target="_blank" rel="noopener noreferrer" />}
                                     >
                                         <Download />
                                         Download
@@ -151,14 +149,14 @@ export const DocumentItem: FC<DocumentItemProps> = ({ doc }) => {
                     </Button>
                 )}
                 <div className="ml-auto flex gap-2">
-                    <Button variant="outline" size="sm" className="h-8 text-xs" render={<Link href={pdf.viewer.url({ fileKey: doc.file_key })} />}>
+                    <Button variant="outline" size="sm" className="h-8 text-xs" render={<Link href={pdfViewerUrl(doc.file_key)} />}>
                         View
                     </Button>
                     <Button
                         variant="outline"
                         size="sm"
                         className="h-8 text-xs"
-                        render={<a href={files.download.url({ fileKey: doc.file_key })} target="_blank" rel="noopener noreferrer" />}
+                        render={<a href={fileDownloadUrl(doc.file_key)} target="_blank" rel="noopener noreferrer" />}
                     >
                         Download
                     </Button>
@@ -193,3 +191,15 @@ export const DocumentItem: FC<DocumentItemProps> = ({ doc }) => {
         </li>
     );
 };
+
+function encodeFilePath(fileKey: string): string {
+    return fileKey.split('/').map(encodeURIComponent).join('/');
+}
+
+function pdfViewerUrl(fileKey: string): string {
+    return `/pdf-viewer/${encodeFilePath(fileKey)}`;
+}
+
+function fileDownloadUrl(fileKey: string): string {
+    return `/files/${encodeFilePath(fileKey)}`;
+}

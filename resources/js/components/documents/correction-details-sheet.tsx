@@ -5,7 +5,6 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { getXsrfToken } from '@/lib/csrf';
-import procurements from '@/routes/procurements';
 import { AlertCircle, Calendar, FileCheck, FileText, FileX, Hash, History, User } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -55,7 +54,7 @@ export default function CorrectionDetailsSheet({ open, onOpenChange, correction,
         setError(null);
 
         try {
-            const url = procurements.corrections.history.url(pr_number);
+            const url = `/procurements/${encodeURIComponent(String(pr_number))}/corrections/history`;
 
             const response = await fetch(url, {
                 method: 'GET',

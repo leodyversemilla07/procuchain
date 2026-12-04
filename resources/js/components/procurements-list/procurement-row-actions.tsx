@@ -74,6 +74,7 @@ export function ProcurementRowActions({
     const [showArchiveDialog, setShowArchiveDialog] = useState(false);
     const [showRestoreDialog, setShowRestoreDialog] = useState(false);
     const decision = procurementDecisionFor(procurement);
+    const workflowActions = procurement.workflow_actions ?? [];
     const canManage = userRole === 'bac_secretariat';
     const canArchive = userRole === 'bac_secretariat' || userRole === 'admin';
 
@@ -125,6 +126,17 @@ export function ProcurementRowActions({
                             <ShieldCheck />
                             Verify integrity
                         </DropdownMenuItem>
+                        {workflowActions.map((action) =>
+                            action.href ? (
+                                <DropdownMenuItem
+                                    key={`${action.type}-${action.label}`}
+                                    onClick={() => router.visit(action.href!)}
+                                >
+                                    <UploadCloud />
+                                    {action.label}
+                                </DropdownMenuItem>
+                            ) : null,
+                        )}
                         {decision && canManage && (
                             <DropdownMenuItem onClick={openDecision}>
                                 <UploadCloud />

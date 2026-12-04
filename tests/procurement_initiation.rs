@@ -105,6 +105,35 @@ async fn initiation_persists_the_request_queues_blockchain_publication_and_expos
 }
 
 #[laravel::test]
+async fn procurement_details_expose_the_legacy_tab_payload(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let user = secretariat().await?;
+    create_listed_procurement(&app, &user, "PR-2026-001-0005").await?;
+
+    app.get("/bac-secretariat/procurements-list/PR-2026-001-0005")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("procurements/show-procurement")
+        .equals("procurement.status.stage", "procurement_initiation")
+        .equals("procurement.status.stage_formatted", "Procurement Initiation")
+        .equals("procurement.status.status_formatted", "Pending")
+        .equals("procurement.status.phase", "pre_procurement")
+        .equals("procurement.details.abc_amount_formatted", "₱ 100,000.00")
+        .equals("procurement.details.category_label", "Goods")
+        .equals("procurement.details.procurement_mode_label", "Competitive Bidding")
+        .equals("procurement.has_corrections", false)
+        .has("procurement.documents")
+        .has("procurement.events")
+        .has("procurement.timeline")
+        .has("procurement.corrections")
+        .has("workflow.stages.0.display_name");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn procurement_details_are_scoped_to_the_secretariat_owner(app: Application) -> laravel::Result<()> {
     let owner = secretariat().await?;
     let other_user = secretariat().await?;
@@ -228,6 +257,33 @@ async fn procurement_list_paginates_and_exposes_row_metadata(app: Application) -
         .equals("pagination.page", 2)
         .has_count("procurements", 1)
         .equals("procurements.0.pr_number", "PR-2026-001-0201");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn procurement_list_exposes_the_current_stage_action(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let user = secretariat().await?;
+    let mut procurement = create_listed_procurement(&app, &user, "PR-2026-001-0301").await?;
+    update!(procurement {
+        current_stage: Some("bidding_documents".to_owned()),
+        current_status: Some("pre_procurement_conference_completed".to_owned()),
+        blockchain_write_status: "done".to_owned(),
+    })
+    .await?;
+
+    app.get("/bac-secretariat/procurements-list")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("procurements.0.workflow_actions.0.type", "upload")
+        .equals("procurements.0.workflow_actions.0.label", "Upload Bidding Documents")
+        .equals(
+            "procurements.0.workflow_actions.0.href",
+            "/bac-secretariat/pre-procurement/PR-2026-001-0301/bidding_documents",
+        );
 
     Ok(())
 }

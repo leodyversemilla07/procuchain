@@ -270,7 +270,7 @@ async fn find_procurement(pr_number: &str) -> laravel::Result<Procurement> {
         .ok_or_else(|| laravel::abort(404))
 }
 
-async fn correction_history(procurement_id: i64) -> laravel::Result<Vec<ProcurementMetadataCorrection>> {
+pub(crate) async fn correction_history(procurement_id: i64) -> laravel::Result<Vec<ProcurementMetadataCorrection>> {
     ProcurementMetadataCorrection::query()
         .filter(ProcurementMetadataCorrection::procurement_id.eq(procurement_id))
         .order_by(ProcurementMetadataCorrection::corrected_at.desc())
@@ -278,7 +278,7 @@ async fn correction_history(procurement_id: i64) -> laravel::Result<Vec<Procurem
         .await
 }
 
-fn correction_summary(correction: &ProcurementMetadataCorrection) -> Value {
+pub(crate) fn correction_summary(correction: &ProcurementMetadataCorrection) -> Value {
     let changed_fields = correction
         .changed_fields
         .as_object()
@@ -296,7 +296,7 @@ fn correction_summary(correction: &ProcurementMetadataCorrection) -> Value {
     })
 }
 
-fn document_correction_summary(correction: &ProcurementDocumentCorrection) -> Value {
+pub(crate) fn document_correction_summary(correction: &ProcurementDocumentCorrection) -> Value {
     json!({
         "txid": correction.txid,
         "timestamp": correction.corrected_at,
