@@ -9,7 +9,7 @@ use crate::models::{
     BlockchainFile, IntegrityViolationLog, Procurement, ProcurementArchive, ProcurementDocument,
     ProcurementDocumentCorrection, ProcurementEvent, ProcurementMetadataCorrection, ProcurementStage,
 };
-use crate::services::{multichain::MultiChain, record_hash::RecordHash};
+use crate::services::{integrity_notifications, multichain::MultiChain, record_hash::RecordHash};
 
 const ITEM_LIMIT: u64 = 10_000;
 const OPERATIONAL_FIELDS: &[&str] = &[
@@ -167,15 +167,16 @@ pub async fn verify_procurements(
 ) -> laravel::Result<VerificationCounts> {
     let mut index = BlockchainVerificationIndex::default();
     index.load_stream(multichain, "procurement.metadata").await?;
-    verify_procurements_indexed(&index, run_id, source).await
+    verify_procurements_indexed(&index, run_id, source, None).await
 }
 
 async fn verify_procurements_indexed(
     index: &BlockchainVerificationIndex,
     run_id: &str,
     source: &str,
+    pr_number: Option<&str>,
 ) -> laravel::Result<VerificationCounts> {
-    let procurements = Procurement::query().get().await?;
+    let procurements = scoped_procurements(pr_number).await?;
     let mirror_pr_numbers: HashSet<_> = procurements.iter().map(|record| record.pr_number.clone()).collect();
     let mut counts = VerificationCounts::default();
 
@@ -349,6 +350,11 @@ async fn verify_procurements_indexed(
         let Some(chain) = item_json(item) else {
             continue;
         };
+        if let Some(scope) = pr_number
+            && chain["pr_number"].as_str() != Some(scope)
+        {
+            continue;
+        }
         let Some(pr_number) = chain["pr_number"].as_str().filter(|value| !value.is_empty()) else {
             continue;
         };
@@ -379,9 +385,10 @@ async fn verify_latest_procurement_status(
     index: &BlockchainVerificationIndex,
     run_id: &str,
     source: &str,
+    pr_number: Option<&str>,
     counts: &mut VerificationCounts,
 ) -> laravel::Result<()> {
-    let mut procurements = Procurement::query().get().await?;
+    let mut procurements = scoped_procurements(pr_number).await?;
 
     for procurement in &mut procurements {
         let Some(chain) = index.latest_json_by_pr_number("procurement.status", &procurement.pr_number) else {
@@ -442,6 +449,72 @@ async fn verify_latest_procurement_status(
 }
 
 pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> laravel::Result<VerificationCounts> {
+    verify_scoped(multichain, run_id, source, None).await
+}
+
+pub async fn verify_pr(
+    multichain: &MultiChain,
+    run_id: &str,
+    source: &str,
+    pr_number: &str,
+) -> laravel::Result<VerificationCounts> {
+    verify_scoped(multichain, run_id, source, Some(pr_number)).await
+}
+
+#[derive(Debug, Default)]
+pub struct VerificationReport {
+    pub total_violations: usize,
+    pub critical: usize,
+    pub high: usize,
+    pub medium: usize,
+    pub low: usize,
+    pub restored: usize,
+    pub failed: usize,
+    pub pending: usize,
+    pub by_type: BTreeMap<String, usize>,
+    pub violations: Vec<IntegrityViolationLog>,
+}
+
+pub async fn generate_report(run_id: &str) -> laravel::Result<VerificationReport> {
+    let violations = IntegrityViolationLog::query()
+        .filter(IntegrityViolationLog::verification_run_id.eq(Some(run_id.to_owned())))
+        .order_by(IntegrityViolationLog::severity.desc())
+        .order_by(IntegrityViolationLog::created_at.desc())
+        .order_by(IntegrityViolationLog::id.desc())
+        .get()
+        .await?;
+
+    let mut report = VerificationReport {
+        total_violations: violations.len(),
+        violations,
+        ..VerificationReport::default()
+    };
+    for violation in &report.violations {
+        match violation.severity.as_str() {
+            "critical" => report.critical += 1,
+            "high" => report.high += 1,
+            "medium" => report.medium += 1,
+            "low" => report.low += 1,
+            _ => {}
+        }
+        match violation.recovery_status.as_str() {
+            "restored" => report.restored += 1,
+            "failed" => report.failed += 1,
+            "pending" => report.pending += 1,
+            _ => {}
+        }
+        *report.by_type.entry(violation.violation_type.clone()).or_default() += 1;
+    }
+
+    Ok(report)
+}
+
+async fn verify_scoped(
+    multichain: &MultiChain,
+    run_id: &str,
+    source: &str,
+    pr_number: Option<&str>,
+) -> laravel::Result<VerificationCounts> {
     let streams = [
         "procurement.metadata",
         "procurement.status",
@@ -454,16 +527,29 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
     ];
     let mut index = BlockchainVerificationIndex::default();
     index.load_streams(multichain, &streams).await?;
-    let mut counts = verify_procurements_indexed(&index, run_id, source).await?;
-    verify_latest_procurement_status(&index, run_id, source, &mut counts).await?;
+    let mut counts = verify_procurements_indexed(&index, run_id, source, pr_number).await?;
+    verify_latest_procurement_status(&index, run_id, source, pr_number, &mut counts).await?;
 
-    let procurements = Procurement::query().get().await?;
+    let procurements = scoped_procurements(pr_number).await?;
     let procurement_numbers: HashMap<_, _> = procurements
         .iter()
         .map(|procurement| (procurement.id, procurement.pr_number.clone()))
         .collect();
+    let scope_ids = procurements
+        .iter()
+        .map(|procurement| procurement.id)
+        .collect::<Vec<_>>();
 
-    let stages = ProcurementStage::query().get().await?;
+    let stages = match pr_number {
+        Some(_) if scope_ids.is_empty() => Vec::new(),
+        Some(_) => {
+            ProcurementStage::query()
+                .filter(ProcurementStage::procurement_id.is_in(&scope_ids))
+                .get()
+                .await?
+        }
+        None => ProcurementStage::query().get().await?,
+    };
     let records = stages
         .iter()
         .map(|record| {
@@ -485,6 +571,7 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
         StreamDefinition {
             run_id,
             source,
+            pr_number,
             stream: "procurement.status",
             table: "procurement_stages",
             identity_field: "txid",
@@ -495,7 +582,16 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
     )
     .await?;
 
-    let documents = ProcurementDocument::query().get().await?;
+    let documents = match pr_number {
+        Some(_) if scope_ids.is_empty() => Vec::new(),
+        Some(_) => {
+            ProcurementDocument::query()
+                .filter(ProcurementDocument::procurement_id.is_in(&scope_ids))
+                .get()
+                .await?
+        }
+        None => ProcurementDocument::query().get().await?,
+    };
     let records = documents
         .iter()
         .map(|record| {
@@ -517,6 +613,7 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
         StreamDefinition {
             run_id,
             source,
+            pr_number,
             stream: "procurement.documents",
             table: "procurement_documents",
             identity_field: "file_key",
@@ -527,7 +624,16 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
     )
     .await?;
 
-    let events = ProcurementEvent::query().get().await?;
+    let events = match pr_number {
+        Some(_) if scope_ids.is_empty() => Vec::new(),
+        Some(_) => {
+            ProcurementEvent::query()
+                .filter(ProcurementEvent::procurement_id.is_in(&scope_ids))
+                .get()
+                .await?
+        }
+        None => ProcurementEvent::query().get().await?,
+    };
     let records = events
         .iter()
         .map(|record| {
@@ -549,6 +655,7 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
         StreamDefinition {
             run_id,
             source,
+            pr_number,
             stream: "procurement.events",
             table: "procurement_events",
             identity_field: "txid",
@@ -559,7 +666,16 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
     )
     .await?;
 
-    let corrections = ProcurementDocumentCorrection::query().get().await?;
+    let corrections = match pr_number {
+        Some(_) if scope_ids.is_empty() => Vec::new(),
+        Some(_) => {
+            ProcurementDocumentCorrection::query()
+                .filter(ProcurementDocumentCorrection::procurement_id.is_in(&scope_ids))
+                .get()
+                .await?
+        }
+        None => ProcurementDocumentCorrection::query().get().await?,
+    };
     let records = corrections
         .iter()
         .map(|record| {
@@ -581,6 +697,7 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
         StreamDefinition {
             run_id,
             source,
+            pr_number,
             stream: "procurement.corrections",
             table: "procurement_corrections",
             identity_field: "txid",
@@ -591,7 +708,16 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
     )
     .await?;
 
-    let archives = ProcurementArchive::query().get().await?;
+    let archives = match pr_number {
+        Some(_) if scope_ids.is_empty() => Vec::new(),
+        Some(_) => {
+            ProcurementArchive::query()
+                .filter(ProcurementArchive::procurement_id.is_in(&scope_ids))
+                .get()
+                .await?
+        }
+        None => ProcurementArchive::query().get().await?,
+    };
     let records = archives
         .iter()
         .map(|record| {
@@ -613,6 +739,7 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
         StreamDefinition {
             run_id,
             source,
+            pr_number,
             stream: "procurement.archive",
             table: "procurement_archives",
             identity_field: "txid",
@@ -623,7 +750,16 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
     )
     .await?;
 
-    let metadata_corrections = ProcurementMetadataCorrection::query().get().await?;
+    let metadata_corrections = match pr_number {
+        Some(_) if scope_ids.is_empty() => Vec::new(),
+        Some(_) => {
+            ProcurementMetadataCorrection::query()
+                .filter(ProcurementMetadataCorrection::procurement_id.is_in(&scope_ids))
+                .get()
+                .await?
+        }
+        None => ProcurementMetadataCorrection::query().get().await?,
+    };
     let records = metadata_corrections
         .iter()
         .map(|record| {
@@ -645,6 +781,7 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
         StreamDefinition {
             run_id,
             source,
+            pr_number,
             stream: "procurement.metadata.corrections",
             table: "procurement_metadata_corrections",
             identity_field: "txid",
@@ -655,7 +792,15 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
     )
     .await?;
 
-    let files = BlockchainFile::query().get().await?;
+    let files = match pr_number {
+        Some(pr) => {
+            BlockchainFile::query()
+                .filter(BlockchainFile::pr_number.eq(Some(pr.to_owned())))
+                .get()
+                .await?
+        }
+        None => BlockchainFile::query().get().await?,
+    };
     let records = files
         .iter()
         .map(|record| {
@@ -674,6 +819,7 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
         StreamDefinition {
             run_id,
             source,
+            pr_number,
             stream: "File.metadata",
             table: "Files",
             identity_field: "file_key",
@@ -685,17 +831,30 @@ pub async fn verify_all(multichain: &MultiChain, run_id: &str, source: &str) -> 
     .await?;
 
     if counts.violations.is_empty() {
-        resolve_stale_pending_violations(run_id).await?;
+        resolve_stale_pending_violations(run_id, pr_number).await?;
     }
 
     Ok(counts)
 }
 
-async fn resolve_stale_pending_violations(run_id: &str) -> laravel::Result<()> {
-    let mut pending = IntegrityViolationLog::query()
-        .filter(IntegrityViolationLog::recovery_status.eq("pending"))
-        .get()
-        .await?;
+async fn scoped_procurements(pr_number: Option<&str>) -> laravel::Result<Vec<Procurement>> {
+    match pr_number {
+        Some(pr_number) => {
+            Procurement::query()
+                .filter(Procurement::pr_number.eq(pr_number))
+                .get()
+                .await
+        }
+        None => Procurement::query().get().await,
+    }
+}
+
+async fn resolve_stale_pending_violations(run_id: &str, pr_number: Option<&str>) -> laravel::Result<()> {
+    let mut query = IntegrityViolationLog::query().filter(IntegrityViolationLog::recovery_status.eq("pending"));
+    if let Some(pr_number) = pr_number {
+        query = query.filter(IntegrityViolationLog::stream_key.eq(pr_number));
+    }
+    let mut pending = query.get().await?;
 
     for violation in &mut pending {
         update!(violation {
@@ -747,6 +906,7 @@ fn mirror_record<T: Serialize + RecordHash>(
 struct StreamDefinition<'a> {
     run_id: &'a str,
     source: &'a str,
+    pr_number: Option<&'a str>,
     stream: &'a str,
     table: &'a str,
     identity_field: &'a str,
@@ -762,6 +922,7 @@ async fn scan_stream(
     let StreamDefinition {
         run_id,
         source,
+        pr_number,
         stream,
         table,
         identity_field,
@@ -911,6 +1072,11 @@ async fn scan_stream(
             continue;
         };
         let stream_key = stream_key(item).unwrap_or_else(|| "unknown".to_owned());
+        if let Some(pr_number) = pr_number
+            && stream_key != pr_number
+        {
+            continue;
+        }
         if skip_system && stream_key == "system" {
             continue;
         }
@@ -1298,7 +1464,7 @@ async fn record_violation(data: ViolationData<'_>) -> laravel::Result<()> {
         }
     }
 
-    create!(IntegrityViolationLog {
+    let violation = create!(IntegrityViolationLog {
         stream,
         stream_key,
         txid,
@@ -1314,6 +1480,14 @@ async fn record_violation(data: ViolationData<'_>) -> laravel::Result<()> {
         ..
     })
     .await?;
+
+    if let Err(error) = integrity_notifications::notify_breach(&violation).await {
+        tracing::error!(
+            violation_id = violation.id,
+            %error,
+            "Failed to dispatch integrity breach notifications"
+        );
+    }
 
     Ok(())
 }

@@ -80,6 +80,11 @@ impl MultiChain {
             .await
     }
 
+    pub async fn subscribe(&self, stream: &str) -> laravel::Result<()> {
+        self.call("subscribe", json!([stream, true])).await?;
+        Ok(())
+    }
+
     pub async fn list_stream_key_items_from(
         &self,
         stream: &str,

@@ -14,6 +14,20 @@ pub struct WebPushConfig {
 }
 
 #[derive(Debug, Clone, Section)]
+pub struct IntegrityConfig {
+    #[env("INTEGRITY_BREACH_EMAIL_ENABLED", default = true)]
+    pub breach_email_enabled: bool,
+    #[env("INTEGRITY_BREACH_DIGEST_ENABLED", default = true)]
+    pub breach_digest_enabled: bool,
+    #[env("INTEGRITY_BREACH_DIGEST_TIME", default = "08:00")]
+    pub breach_digest_time: String,
+    #[env("INTEGRITY_BREACH_COOLDOWN_HOURS", default = 24)]
+    pub breach_cooldown_hours: i64,
+    #[env("INTEGRITY_BREACH_MIN_SEVERITY", default = "high")]
+    pub breach_min_severity: String,
+}
+
+#[derive(Debug, Clone, Section)]
 pub struct MultiChainConfig {
     #[env("MULTICHAIN_RPC_HOST", default = "127.0.0.1")]
     pub host: String,

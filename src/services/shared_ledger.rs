@@ -278,6 +278,10 @@ async fn fetch_stream_entries(multichain: &MultiChain) -> (Vec<LedgerEntry>, Vec
     (entries, missing_streams)
 }
 
+pub async fn is_node_purged(primary: &MultiChain, node_id: &str) -> bool {
+    check_purge_state(primary, node_id).await["is_purged"] == true
+}
+
 async fn check_purge_state(primary: &MultiChain, node_id: &str) -> Value {
     let purge_key = format!("node_{node_id}_full_purge");
     let resync_key = format!("node_{node_id}_resync");

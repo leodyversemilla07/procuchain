@@ -14,22 +14,25 @@ ProcuChain uses MultiChain as the immutable record of:
 - archive flags
 - file storage metadata and content
 
-Application code should normally access chain data through repositories and services rather than raw RPC calls.
+Application code should normally access chain data through services under `src/services/` and publishers under `src/jobs/` rather than raw RPC calls.
 
 ## Stream Catalog
 
 | Stream | Purpose | Typical Key | Written By |
 | --- | --- | --- | --- |
-| `procurement.metadata` | core procurement records | `pr_number` | procurement initiation/orchestration services |
-| `procurement.documents` | procurement-facing document records | `pr_number` | `DocumentRepository` via `DocumentPublisher` |
-| `procurement.status` | workflow and stage status history | `pr_number` | `StatusPublisher` |
-| `procurement.events` | audit/event log | composite key from `pr_number` and title | `EventRepository` via event publishers |
-| `procurement.corrections` | document correction trail | `pr_number` | correction services/publishers |
-| `procurement.metadata.corrections` | procurement metadata corrections | `pr_number` | procurement correction flows |
-| `procurement.archive` | archive/restore flags | `pr_number` | archive controller/service |
-| `file.data` | raw small-file payloads | normalized `data_key` | `FileUploader` |
-| `file.metadata` | file metadata and retrieval references | normalized `data_key` | `FileUploader` |
-| `file.chunks` | chunk payloads and chunk metadata for large files | `<data_key>_chunk_<index>` | `FileUploader` |
+| `procurement.metadata` | core procurement records | `pr_number` | `PublishProcurement` |
+| `procurement.documents` | procurement-facing document records | `pr_number` | `PublishProcurementDocument` |
+| `procurement.status` | workflow and stage status history | `pr_number` | document/decision/transition jobs |
+| `procurement.events` | audit/event log | composite key from `pr_number` and title | document/decision/transition jobs |
+| `procurement.corrections` | document correction trail | `pr_number` | `PublishProcurementDocumentCorrection` |
+| `procurement.metadata.corrections` | procurement metadata corrections | `pr_number` | `PublishProcurementCorrection` |
+| `procurement.archive` | archive/restore flags | `pr_number` | archive flows |
+| `File.data` | raw small-file payloads | normalized `data_key` | `PublishProcurementDocument` |
+| `File.metadata` | file metadata and retrieval references | normalized `data_key` | `PublishProcurementDocument` |
+| `File.chunks` | chunk payloads and chunk metadata for large files | `<data_key>_chunk_<index>` | `PublishProcurementDocument` |
+| `user.registrations` | published user identity anchors | `user_id` | `PublishUserRegistration` |
+| `integrity.violations` | integrity breach records | violation identifier | `integrity_repairs` |
+| `audit.trail` | append-only audit records | audit log identifier | `PublishAuditLog` |
 
 ## `procurement.metadata`
 
@@ -89,7 +92,7 @@ Notes:
 
 - the stream key is currently the procurement number, not the file key
 - `file_key` points into the blockchain file storage structure
-- the actual bytes live in `file.data` or `file.chunks`
+- the actual bytes live in `File.data` or `File.chunks`
 
 ## `procurement.status`
 
@@ -180,7 +183,7 @@ Common fields:
 
 ## File Storage Streams
 
-### `file.data`
+### `File.data`
 
 Stores raw hex-encoded content for smaller files in a single publish operation.
 
@@ -188,7 +191,7 @@ Key:
 
 - normalized `data_key` derived from the canonical `file_key`
 
-### `file.metadata`
+### `File.metadata`
 
 Stores the retrieval and integrity metadata for a file.
 
@@ -205,7 +208,7 @@ Common fields:
 - `stored_at`
 - additional metadata such as `pr_number`, `stage_id`, `phase`, `document_type`
 
-### `file.chunks`
+### `File.chunks`
 
 Stores large files in chunked form.
 
@@ -217,28 +220,33 @@ Current behavior:
 
 ## Address and Permission Model
 
-`php artisan multichain:setup` manages role-scoped blockchain addresses for:
+Role-scoped blockchain addresses are provisioned on the MultiChain side and
+stored on `users.blockchain_address` for:
 
 - `admin`
 - `bac_secretariat`
 - `bac_chairman`
 - `hope`
 
-Those addresses are persisted back to Laravel users and granted permissions according to the MultiChain config.
+The Rust application verifies and publishes records using those addresses, but
+it does not create streams or grant MultiChain permissions. Those are node-level
+setup steps.
 
 ## Operational Notes
 
-- the `multichain:setup` command provisions streams and role addresses on the configured node
-- `workflow:sync-defaults` affects MySQL workflow tables, not blockchain streams
+- `multichain:check` verifies RPC connectivity; it does not provision streams
+- `multichain:node-health` verifies peer stream subscriptions and can re-subscribe
+  dropped streams with `--fix`
+- `workflow:sync-defaults` affects PostgreSQL workflow tables, not blockchain streams
+- `blockchain:sync` imports chain records into the normalized PostgreSQL mirror
 - after clearing local chain data, stream counts will be zero until new procurements are created
 
 ## Source of Truth in Code
 
 Useful implementation references:
 
-- `App\Enums\StreamEnums`
-- `App\Services\Blockchain\FileUploader`
-- `App\Repositories\DocumentRepository`
-- `App\Repositories\EventRepository`
-- `App\Services\Publishers\DocumentPublisher`
-- `App\Services\Publishers\StatusPublisher`
+- `src/jobs/` — publishers for procurement, documents, users, corrections, and audit logs
+- `src/services/blockchain_sync.rs` — chain-to-mirror import
+- `src/services/integrity_verification.rs` — chain-to-mirror verification
+- `src/services/shared_ledger.rs` — cross-stream ledger reads
+- `src/services/multichain.rs` — RPC client and stream helpers

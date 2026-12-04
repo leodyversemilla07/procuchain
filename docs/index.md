@@ -20,7 +20,7 @@ Technical descriptions. Facts about the machinery.
 
 - [Route Reference](reference/routes.md) — named route surface per role.
 - [Blockchain Schema](reference/blockchain-schema.md) — MultiChain streams, keys, and address model.
-- [Database Schema](reference/database-schema.md) — MySQL tables.
+- [Database Schema](reference/database-schema.md) — PostgreSQL tables and the normalized procurement mirror.
 - [Data Dictionary](reference/data-dictionary.md) — data elements mapped to code, DB, chain, and NGPA sections.
 - [Testing Guide](reference/testing.md) — test setup, commands, and CI policy.
 - [NGPA Rules](ngpa/README.md) — RA 12009 IRR Rules I–XXIII, the legal reference behind workflow rules.

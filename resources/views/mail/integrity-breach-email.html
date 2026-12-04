@@ -1,0 +1,46 @@
+<h1>Security Alert: Integrity Breach Detected</h1>
+
+<p>Hello {{ recipient_name }},</p>
+
+<p>
+    A <strong>data integrity breach</strong> has been detected in the procurement mirror system
+    during automated verification.
+</p>
+
+<ul>
+    <li><strong>Severity:</strong> {{ severity_label }}</li>
+    <li><strong>Breach type:</strong> {{ display_name }}</li>
+    <li><strong>Stream:</strong> {{ stream }}</li>
+    <li><strong>PR Number:</strong> {{ stream_key }}</li>
+    <li><strong>Transaction:</strong> {{ txid }}</li>
+    <li><strong>Verification Run:</strong> {{ run_id }}</li>
+    <li><strong>Detected:</strong> {{ detected_at }}</li>
+</ul>
+
+{% if field_differences %}
+<h2>Field-Level Differences</h2>
+
+<ul>
+    {% for difference in field_differences %}
+    <li>
+        <strong>{{ difference.field }}</strong><br>
+        Blockchain value: <code>{{ difference.old_value }}</code><br>
+        Mirror value: <code>{{ difference.new_value }}</code>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+<p>
+    The blockchain is the authoritative source of truth. The mirror can be restored from it using
+    the integrity dashboard or the command below.
+</p>
+
+<p><a href="{{ action_url }}">View in Integrity Dashboard</a></p>
+
+<p><strong>Repair command:</strong> <code>{{ repair_command }}</code></p>
+
+<p>
+    This is an automated security notification from the ProcuChain integrity verification system.
+    If you did not expect this alert, contact your system administrator immediately.
+</p>

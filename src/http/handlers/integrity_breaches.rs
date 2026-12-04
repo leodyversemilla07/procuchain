@@ -12,6 +12,7 @@ use crate::models::{
     ProcurementDocument, ProcurementDocumentCorrection, ProcurementEvent, ProcurementMetadataCorrection,
     ProcurementStage, User,
 };
+use crate::services::integrity_verification;
 use crate::services::multichain::MultiChain;
 
 #[laravel::query]
@@ -405,32 +406,22 @@ pub async fn verification_report(
 ) -> laravel::Result<Page> {
     actor.authorize(IntegrityViolationLogPolicy::view_any, ()).await?;
 
-    let violations = IntegrityViolationLog::query()
-        .filter(IntegrityViolationLog::verification_run_id.eq(Some(run_id.clone())))
-        .order_by(IntegrityViolationLog::severity.desc())
-        .order_by(IntegrityViolationLog::created_at.desc())
-        .order_by(IntegrityViolationLog::id.desc())
-        .get()
-        .await?;
-    let mut by_type = BTreeMap::<String, usize>::new();
-    for violation in &violations {
-        *by_type.entry(violation.violation_type.clone()).or_default() += 1;
-    }
-
+    let report_data = integrity_verification::generate_report(&run_id).await?;
     let summary = json!({
-        "total_violations": violations.len(),
-        "critical": violations.iter().filter(|item| item.severity == "critical").count(),
-        "high": violations.iter().filter(|item| item.severity == "high").count(),
-        "medium": violations.iter().filter(|item| item.severity == "medium").count(),
-        "low": violations.iter().filter(|item| item.severity == "low").count(),
-        "restored": violations.iter().filter(|item| item.recovery_status == "restored").count(),
-        "pending": violations.iter().filter(|item| item.recovery_status == "pending").count(),
-        "by_type": by_type,
+        "total_violations": report_data.total_violations,
+        "critical": report_data.critical,
+        "high": report_data.high,
+        "medium": report_data.medium,
+        "low": report_data.low,
+        "restored": report_data.restored,
+        "failed": report_data.failed,
+        "pending": report_data.pending,
+        "by_type": report_data.by_type,
     });
     let report = json!({
         "run_id": run_id,
         "summary": summary,
-        "violations": violations,
+        "violations": report_data.violations,
     });
 
     Ok(inertia::render(

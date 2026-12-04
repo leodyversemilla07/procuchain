@@ -36,20 +36,20 @@ Aligned with RA 12009 (New Government Procurement Act) compliance requirements
 | `full_name` | `name` | `users` | — | — |
 | `email` | `email` | `users` | — | — |
 | `password` | `password` | `users` | — | — |
-| `role_id` | (via Spatie permissions) | `model_has_roles` | — | — |
-| `role_name` | (via `primary_role` accessor) | `roles` | — | — |
+| `role_id` | — (not used; single-role model) | — | — | — |
+| `role_name` | `role` | `users` | — | — |
 | `procurement_id` | `pr_number` | (on-chain only) | `procurement.metadata` | `{pr_number}` |
 | `procurement_title` | `procurement_title` | (on-chain only) | `procurement.metadata` | `{pr_number}` |
-| `document_type` | `document_type` | (on-chain only) | `file.metadata` | `{data_key}` |
-| `document_file_path` | `file_key` | (on-chain only) | `file.data` | `{data_key}` |
-| `hash_value` | `hash` | (on-chain only) | `file.metadata` | `{data_key}` |
-| `blockchain_tid` | `data_txid` / `metadata_txid` | (on-chain only) | `file.data` + `file.metadata` | `{data_key}` |
+| `document_type` | `document_type` | (on-chain only) | `File.metadata` | `{data_key}` |
+| `document_file_path` | `file_key` | (on-chain only) | `File.data` | `{data_key}` |
+| `hash_value` | `hash` | (on-chain only) | `File.metadata` | `{data_key}` |
+| `blockchain_tid` | `data_txid` / `metadata_txid` | (on-chain only) | `File.data` + `File.metadata` | `{data_key}` |
 | `status` | `current_status` | (on-chain only) | `procurement.status` | `{pr_number}` |
-| `uploaded_by` | `uploaded_by` (FK → users.id) | (on-chain only) | `file.metadata` | `{data_key}` |
-| `upload_date` | `stored_at` | (on-chain only) | `file.metadata` | `{data_key}` |
+| `uploaded_by` | `uploaded_by` (FK → users.id) | (on-chain only) | `File.metadata` | `{data_key}` |
+| `upload_date` | `stored_at` | (on-chain only) | `File.metadata` | `{data_key}` |
 | `notification_message` | `notification_message` | (on-chain only) | — | — |
-| `audit_log` | `action` + `old_values` + `new_values` | `audit_logs` | `file.metadata` | varies |
-| `node_id` | (config-driven) | `multichain_nodes` | `file.metadata` | `node_{id}_*` |
+| `audit_log` | `action` + `old_values` + `new_values` | `audit_logs` | `File.metadata` | varies |
+| `node_id` | (config-driven) | (node configuration) | `File.metadata` | `node_{id}_*` |
 
 ---
 
@@ -62,8 +62,8 @@ Aligned with RA 12009 (New Government Procurement Act) compliance requirements
 | `procurement.events` | Stage events, document uploads, phase transitions | Sec. 20 (Electronic Records) |
 | `procurement.corrections` | Amendments and corrections to procurement records | Sec. 23 (Amendments) |
 | `procurement.metadata.corrections` | Metadata-level corrections | Sec. 23 |
-| `file.data` | Raw document file content (binary on-chain) | Sec. 20 |
-| `file.metadata` | File metadata, hashes, purge/resync events | Sec. 20 + Sec. 3 (Accountability) |
+| `File.data` | Raw document file content (binary on-chain) | Sec. 20 |
+| `File.metadata` | File metadata, hashes, purge/resync events | Sec. 20 + Sec. 3 (Accountability) |
 | `file.chunks` | Chunked file data for large documents | Sec. 20 |
 | `procurement.archive` | Archive/restore status markers | Sec. 38 |
 

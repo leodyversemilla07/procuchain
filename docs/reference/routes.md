@@ -5,64 +5,68 @@ This document summarizes the current route surface of ProcuChain.
 The route inventory was generated from:
 
 ```bash
-php artisan route:list --json --no-interaction
+cargo run -- route:list --json
 ```
 
-Current snapshot: 157 routes.
+Current snapshot: 193 routes.
 
 ## Route Families
 
-| Family | Approx. Count | Purpose |
+| Family | Count | Purpose |
 | --- | ---: | --- |
-| Public and other framework routes | 28 | marketing pages, invitations, auth, error previews |
-| Shared authenticated routes | 18 | notifications, files, PDF viewer, verification, corrections, blockchain job polling |
-| Reports and search | 4 | reporting page, report generation/export, filtered search |
-| Settings | 21 | profile, password, 2FA, appearance, push/email notification settings |
-| BAC Secretariat | 37 | dashboard, list/detail views, stage pages, document guides, completion checks, validation |
-| BAC Chairman | 3 | dashboard and procurement list/detail views |
-| HOPE | 3 | dashboard and procurement list/detail views |
-| Admin | 43 | dashboard, explorer, audit log, users, invitations, workflow config, stage docs, security tools |
+| Public and shared authenticated routes | 33 | marketing pages, auth-adjacent pages, notifications, files, PDF viewer, verification, corrections, blockchain job polling |
+| Authentication | 20 | login, password reset, email verification, two-factor challenge, invitations |
+| Settings | 16 | profile, password, 2FA, appearance, push/email notification preferences |
+| BAC Secretariat | 44 | dashboard, list/detail views, stage pages, document guides, completion checks, validation, reporting |
+| BAC Chairman | 9 | dashboard, procurement list/detail views, reporting |
+| HOPE | 9 | dashboard, procurement list/detail views, reporting |
+| Admin | 62 | dashboard, reports, explorer, audit logs, users, invitations, workflow config, stage docs, security and integrity tools |
+
+Counts include redirect routes and fallbacks registered by the framework.
 
 ## Public Routes
 
-Defined in `routes/web.php`:
+Defined in `src/routes/web.rs`:
 
 - `/`
 - `/about`
-- `/workflow`
 - `/team`
 - `/contact`
 - `/privacy`
 - `/terms`
+- `/workflow`
 - invitation acceptance routes
 
 ## Authentication Routes
 
-Defined in `routes/auth.php`:
+Defined by `auth::guest_routes` and the two-factor handlers in
+`src/http/handlers/`:
 
 - `login`
 - `forgot-password`
 - `reset-password`
+- `two-factor-challenge`
+- `email/verify`
 - `logout`
 
-Authentication is Fortify-backed, but the project uses custom controllers for login/session handling and account lockout logging.
+Authentication uses the framework's session guard configured in `src/app.rs`,
+with custom login/logout handlers for lockout tracking and auditing.
 
 ## Settings Routes
 
-Defined in `routes/settings.php`:
+All under `src/http/handlers/settings.rs`:
 
 - `settings/profile`
 - `settings/password`
 - `settings/push-notification`
 - `settings/email-notification`
+- `settings/notification-preferences`
 - `settings/appearance`
 - `settings/two-factor`
 
-These are all authenticated routes.
+These are authenticated routes.
 
 ## Shared Authenticated Routes
-
-Available to authenticated users, with additional role checks where needed:
 
 - notifications page and mark-as-read actions
 - file download and PDF viewer routes
@@ -70,23 +74,26 @@ Available to authenticated users, with additional role checks where needed:
 - procurement/document verification routes
 - reporting and search routes
 - procurement correction history/check routes
+- shared ledger routes per role
 
 Additional role restrictions apply to:
 
 - procurement correction submission
 - document correction pages/actions
 - procurement archive/restore actions
+- admin integrity, security, and configuration screens
 
 ## Reports and Search
 
-Current reporting/search endpoints:
+Reporting endpoints are role-prefixed:
 
-- `GET /reports` -> reports page
-- `POST /reports/generate`
-- `POST /reports/export`
-- `POST /search`
+- `GET /admin/reports`, `POST /admin/reports/generate`,
+  `POST /admin/reports/export`, `POST /admin/reports/search`
+- the same four routes exist under `/bac-secretariat`, `/bac-chairman`, and
+  `/hope`
 
-Important: the current search implementation is filtered keyword search. The route naming remains from the original feature rollout.
+Search is filtered keyword search. The route naming remains from the original
+feature rollout.
 
 ## BAC Secretariat Routes
 
@@ -97,35 +104,31 @@ Key capabilities:
 - dashboard
 - procurement list/detail pages
 - procurement initiation page and commands
-- pre-procurement stage pages and commands
-- procurement phase stage pages and commands
-- post-procurement stage pages and commands
-- document guides, completion checks, and upload validation
+- pre-procurement, procurement-phase, and post-procurement stage pages and
+  commands
+- document guides, completion checks, upload validation, and uploads
+- reporting
 
-Write-heavy blockchain routes are additionally protected by:
-
-- `role:bac_secretariat`
-- `throttle:blockchain_writes`
+Write-heavy blockchain routes are protected by request throttling and role
+policies.
 
 ## BAC Chairman Routes
 
 Prefix: `/bac-chairman`
 
-Available routes:
-
 - dashboard
-- procurement list
-- procurement detail
+- procurement list/detail
+- shared ledger
+- reporting
 
 ## HOPE Routes
 
 Prefix: `/hope`
 
-Available routes:
-
 - dashboard
-- procurement list
-- procurement detail
+- procurement list/detail
+- shared ledger
+- reporting
 
 ## Admin Routes
 
@@ -136,34 +139,23 @@ Admin modules include:
 - dashboard
 - audit log
 - procurement list/detail views
-- user management
-- user invitations
-- login logs and blocked IP management
-- account lockout management
-- read-only blockchain explorer
+- integrity breaches, repairs, and audit reports
+- user management and invitations
+- login logs, blocked IPs, and account lockout management
+- read-only blockchain explorer and network view
 - workflow configuration
 - stage document configuration
-
-## Named Route Patterns
-
-Common route naming conventions:
-
-- `bac-secretariat.procurement.*`
-- `bac-chairman.procurements.*`
-- `hope.procurements.*`
-- `admin.users.*`
-- `admin.blockchain.explorer.*`
-- `admin.workflow-config.*`
-- `admin.stage-documents.*`
-- `settings.*`
-- `notifications.*`
+- reports and shared ledger
 
 ## Source Files
 
 The route surface is split across:
 
-- `routes/web.php`
-- `routes/auth.php`
-- `routes/settings.php`
+- `src/routes/web.rs`
+- `src/routes/api.rs`
+- `src/routes/channels.rs`
 
-When route changes affect the frontend, regenerate Wayfinder artifacts with the project's existing generation flow instead of editing generated files directly.
+Handlers live under `src/http/handlers/`. When a route changes, update the
+frontend route helpers under `resources/js/routes/` and regenerate any generated
+artifacts through the project's existing frontend tooling instead of editing
+generated files directly.

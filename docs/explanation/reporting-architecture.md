@@ -2,65 +2,57 @@
 
 This document covers the reporting subsystem only.
 
-Important naming note: parts of the codebase and docs still use the label "semantic search", but the current implementation is filtered keyword search over procurement data. It is not vector search and it does not use embeddings.
+Important naming note: parts of the codebase and docs still use the label
+"semantic search", but the current implementation is filtered keyword search
+over procurement data. It is not vector search and it does not use embeddings.
 
 ## Route Surface
 
-- `GET /reports`
-- `POST /reports/generate`
-- `POST /reports/export`
-- `POST /search`
+Reporting is role-prefixed:
 
-All routes require authentication.
+- `GET /admin/reports`
+- `POST /admin/reports/generate`
+- `POST /admin/reports/export`
+- `POST /admin/reports/search`
+- the same four routes under `/bac-secretariat`, `/bac-chairman`, and `/hope`
+
+All routes require authentication and the role-specific `ReportsPolicy` checks.
 
 ## Main Components
 
 ```mermaid
 graph TD
-    Page["Inertia reports page"] --> Controller["ReportController"]
-    Controller --> ReportService["ReportGenerationService"]
-    Controller --> SearchService["SemanticSearchService"]
-    ReportService --> SearchService
-    SearchService --> ProcurementData["ProcurementDataService"]
-    ProcurementData --> Blockchain["MultiChain-backed procurement reads"]
+    Page["Inertia reports page"] --> Handler["reports handler"]
+    Handler --> Service["services::reports"]
+    Service --> Mirror["PostgreSQL procurement mirror"]
 ```
 
 ## Responsibilities
 
-### `ReportController`
+### `src/http/handlers/reports.rs`
 
 - renders the reports page
-- validates request input
-- delegates report generation and export
-- delegates search requests
+- validates request input through `ReportRequest`
+- authorizes the actor with `ReportsPolicy`
+- delegates generation, export, and search
 
-### `ReportGenerationService`
+### `src/services/reports.rs`
 
-- builds reporting filters
-- converts month/quarter/year filters into date ranges
+- builds `ReportFilters` from month/quarter/year/date-range input
+- queries active procurements from the normalized mirror
+- applies keyword, status, stage, mode, category, and date filters
 - assembles summary and time-series payloads
-- exports report output
-
-### `SemanticSearchService`
-
-- performs filtered keyword matching
-- narrows results by status, stage, mode, category, and date range
-- calculates summary distributions
-
-### `ProcurementDataService`
-
-- reads procurement-oriented blockchain data
-- normalizes it into structures that reporting/search services can filter and summarize
+- exports CSV, JSON, and a minimal PDF
 
 ## Data Flow
 
-1. User opens the reports page.
-2. The reports page submits filter/search criteria.
-3. `ReportController` validates and routes the request.
-4. `ReportGenerationService` or `SemanticSearchService` prepares filters.
-5. `ProcurementDataService` supplies normalized procurement data.
-6. The service returns summary cards, distributions, time-series data, and result rows.
-7. The frontend renders the response and allows export.
+1. User opens the reports page for their role.
+2. The page submits filter/search criteria.
+3. The handler validates the request and authorizes the actor.
+4. `services::reports` loads active procurements from the mirror tables.
+5. The service returns summary cards, distributions, time-series data, result
+   rows, or an export file.
+6. The frontend renders the response and allows export.
 
 ## Filters
 
@@ -82,18 +74,22 @@ Current export formats:
 
 - CSV
 - JSON
+- PDF
 
 ## Operational Constraints
 
-- the quality of search/report output depends on blockchain data availability
+- report output depends on the normalized procurement mirror being populated by
+  `blockchain:sync`
 - reports are generated on demand
-- the "semantic search" name is legacy and should not be interpreted as AI-based retrieval
+- the "semantic search" name is legacy and should not be interpreted as
+  AI-based retrieval
 
 ## Recommended Extension Points
 
 If you extend this subsystem:
 
-- keep request validation in the controller/form request layer
-- keep filtering/aggregation in services
-- keep blockchain access behind procurement data services/repositories
-- preserve route names because the frontend depends on generated Wayfinder helpers
+- keep request validation in the `#[laravel::input]` struct
+- keep filtering/aggregation in `src/services/reports.rs`
+- read procurement data from the mirror through model queries rather than
+  issuing ad hoc RPC calls in handlers
+- preserve the role-prefixed route surface so each role's frontend keeps working

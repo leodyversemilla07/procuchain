@@ -4,152 +4,120 @@ This document describes the current verification surface for ProcuChain.
 
 ## Test Stack
 
-- Pest on top of PHPUnit
-- PHP feature and unit tests under `tests/Feature` and `tests/Unit`
-- lightweight TypeScript tests under `tests/js`
-- optional browser tests under `tests/Browser`
+- Rust integration tests under `tests/`, built with the framework's `#[laravel::test]` attribute
+- unit tests colocated with the code where useful
+- TypeScript type checking for the Inertia/React frontend
+- Vite Plus checks for formatting and linting
+
+Each integration test file compiles as its own test binary. Shared test-app setup
+lives in `src/testing.rs`; subsystem test helpers come from
+`laravel::testing::prelude::*`.
 
 ## Current Defaults
 
-`phpunit.xml` configures the test environment to avoid external dependencies where possible:
+`src/testing.rs` builds the test application with safe overrides, including:
 
-- SQLite in-memory database
-- `array` cache/session
-- `sync` queue
-- `array` mailer
+- in-memory cache, session, feature, and workflow stores
+- `sync` queue and `log` mail transport unless a test fakes them
+- low bcrypt rounds for fast authentication tests
+- database refresh between tests
+- disabled OpenTelemetry and Inertia SSR
+
+Database-backed tests use the PostgreSQL connection from `.env`/`.env.testing`.
+MultiChain RPC calls are faked with `laravel::http::client::fake()`.
 
 ## Day-to-Day Commands
 
 ### Backend
 
 ```bash
-php artisan test --compact
-php artisan test --compact --filter=Dashboard
-php artisan test --compact tests/Feature/ProcurementListControllerTest.php
+cargo test
+cargo test integrity
+cargo test --test integrity_breaches
+cargo test --test multichain_node_health_command
 ```
 
 ### Frontend and Tooling
 
 ```bash
-npm run lint
-npm run lint:fix
-npm run format:check
-npm run types
-npm run test:js
+npm run types:check
+npm run check
+npm run check:fix
+npm run build
+npm run build:ssr
 ```
 
-### PHP Formatting
+### Rust Formatting and Lints
 
 ```bash
-vendor/bin/pint --dirty --format agent
+cargo fmt --all
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
 ```
 
-## Important Script Behavior
+## Test Patterns
 
-- `npm run lint` is check-only and must not mutate files
-- `npm run lint:fix` is the local autofix command
-- `npm run types` regenerates Wayfinder artifacts before type-checking
-- `npm run test:js` regenerates Wayfinder artifacts and runs the TypeScript test entrypoints
-
-## CI Workflows
-
-Required GitHub Actions:
-
-- `linter`
-- `tests`
-
-Non-blocking workflow:
-
-- browser tests/manual browser workflow
-
-The required linter flow checks:
-
-- Pint in test mode
-- Prettier format check
-- ESLint
-- TypeScript
-- JS tests
+- HTTP feature tests use `app.get`, `app.post`, and `acting_as` for authorization flows.
+- Subsystems are replaced with fakes such as `laravel::mail::fake()`,
+  `laravel::queue::fake()`, `laravel::storage::fake("local")`, and `client::fake()`.
+- Console commands are exercised with `app.command("name --flag")` and its
+  assertion helpers.
+- Jobs, listeners, and scheduled logic should be tested directly when their
+  behavior is not already covered through an HTTP or command test.
 
 ## Recommended Verification Strategy
 
-Use the smallest relevant test scope first.
+Use the smallest relevant scope first.
 
 Examples:
 
-- controller or middleware change -> targeted feature test file
-- service or DTO change -> targeted unit test file
-- route or shared frontend type change -> `npm run types` plus targeted PHP test
-- docs-only change -> command-level verification such as `php artisan route:list --json --no-interaction`
-
-## Browser Tests
-
-Browser tests live in `tests/Browser`.
-
-They are useful for:
-
-- scoped access checks
-- UI workflows that span multiple pages
-- confirming browser-only behavior around PDF viewing and navigation
-
-They are not currently part of required CI.
-
-## Areas With Strong Existing Coverage
-
-Representative high-value tests include:
-
-- procurement list/detail flows
-- dashboard services and dashboard rendering
-- blockchain write job handlers
-- workflow definition precedence and sync defaults
-- security headers and shared Inertia auth payloads
-- reporting and export flows
-
-## Troubleshooting
-
-### TypeScript Cannot Resolve `@/routes` or `@/actions`
-
-Run:
-
-```bash
-npm run types
-```
-
-Those artifacts are generated as part of the script.
-
-### Tests Hit External Services
-
-Most tests should mock MultiChain- or service-level dependencies. If a test is unexpectedly trying to reach external infrastructure, check the mocked bindings and test environment assumptions first.
-
-### Vite Manifest Errors During Manual Testing
-
-Run one of:
-
-```bash
-composer run dev
-npm run build
-```
+- handler or middleware change -> targeted feature test file
+- service or command change -> targeted integration test plus a direct unit test if useful
+- route or shared prop change -> `npm run types:check` plus the relevant Rust test
+- frontend page change -> `npm run check`, `npm run types:check`, and `npm run build`
+- docs-only change -> no test run required; optionally verify commands with
+  `cargo run -- route:list` or `cargo run -- list`
 
 ## Minimal Safe Verification Set
 
 For a typical feature or refactor PR:
 
 ```bash
-npm run lint
-npm run format:check
-npm run types
-npm run test:js
-php artisan test --compact <relevant-test-file>
+cargo fmt --all -- --check
+cargo test
+cargo clippy --all-targets -- -D warnings
+npm run types:check
+npm run check
+npm run build
 ```
 
-## Codebase Stats
+## Troubleshooting
 
-| Metric | Count |
-|--------|-------|
-| PHP Files | ~290 |
-| TypeScript/React Files | ~440 |
-| Controllers | 43 |
-| Models | 23 |
-| Services | ~70 |
-| Tests | 128 |
-| Lines of PHP | ~50K |
-| Lines of TypeScript | ~67K |
+### Tests Reach for MultiChain
+
+Tests that exercise blockchain code should fake the HTTP client first:
+
+```rust
+let http = client::fake().with("127.0.0.1:4786/", json!({
+    "result": [],
+    "error": null
+}));
+```
+
+Use `http.assert_sent` and `http.assert_sent_count` to verify RPC calls instead
+of relying on a live node.
+
+### Vite Manifest Errors During Manual Testing
+
+Run one of:
+
+```bash
+npm run dev
+npm run build
+```
+
+### Tests Cannot Connect to PostgreSQL
+
+Ensure the database from `.env`/`.env.testing` exists and is reachable. The
+framework refreshes the schema for each test, so the configured user needs
+create/drop privileges.

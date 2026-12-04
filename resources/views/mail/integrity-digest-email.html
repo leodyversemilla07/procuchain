@@ -1,0 +1,40 @@
+<h1>Daily Integrity Digest</h1>
+
+<p>Hello {{ recipient_name }},</p>
+
+<p>
+    This is your <strong>daily integrity breach digest</strong> for <strong>{{ date }}</strong>.
+    The system detected the following breaches during automated verification runs.
+</p>
+
+<ul>
+    <li><strong>Total:</strong> {{ total }}</li>
+    <li><strong>Critical:</strong> {{ critical }}</li>
+    <li><strong>High:</strong> {{ high }}</li>
+    <li><strong>Medium:</strong> {{ medium }}</li>
+    <li><strong>Low:</strong> {{ low }}</li>
+</ul>
+
+<h2>Breach Details</h2>
+
+<ul>
+    {% for violation in violations %}
+    <li>
+        <strong>{{ violation.display_name }}</strong> ({{ violation.severity }})<br>
+        PR Number: {{ violation.stream_key }}<br>
+        Stream: {{ violation.stream }}<br>
+        Transaction: {{ violation.txid }}<br>
+        Run ID: {{ violation.run_id }}<br>
+        Recovery: {{ violation.recovery_status }}<br>
+        Detected: {{ violation.detected_at }}
+    </li>
+    {% endfor %}
+</ul>
+
+<p><a href="{{ action_url }}">View All Breaches in Dashboard</a></p>
+
+<p>
+    Breaches marked as <strong>critical</strong> or <strong>high</strong> severity may indicate data
+    tampering and should be investigated immediately. This is an automated security notification
+    from the ProcuChain integrity verification system.
+</p>

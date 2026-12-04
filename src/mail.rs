@@ -1,8 +1,12 @@
 mod account_locked_email;
 mod account_unlocked_email;
+mod integrity_breach_email;
+mod integrity_digest_email;
 
 pub use account_locked_email::AccountLockedEmail;
 pub use account_unlocked_email::AccountUnlockedEmail;
+pub use integrity_breach_email::{EmailFieldDifference, IntegrityBreachEmail};
+pub use integrity_digest_email::{DigestViolation, IntegrityDigestEmail};
 
 use laravel::mail::Mailable;
 use laravel::prelude::*;
