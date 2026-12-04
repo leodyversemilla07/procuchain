@@ -71,6 +71,7 @@ export interface ProcurementsDataTableProps {
     isRefreshing?: boolean;
     lastRefreshed?: Date;
     isArchived?: boolean;
+    onArchivedChange?: (archived: boolean) => void;
 }
 
 export function DataTableCheckbox({ checked, indeterminate = false, onCheckedChange, disabled = false, title }: DataTableCheckboxProps) {
@@ -131,6 +132,7 @@ export function ProcurementsDataTable({
     isRefreshing,
     lastRefreshed,
     isArchived,
+    onArchivedChange,
 }: ProcurementsDataTableProps) {
     const [sorting, setSorting] = useState<SortingState>([{ id: 'last_updated', desc: true }]);
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -190,7 +192,7 @@ export function ProcurementsDataTable({
         );
     if (data.length === 0) {
         // Check URL params for active filters
-        const params = new URLSearchParams(window.location.search);
+        const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
         const hasSearch = Boolean(params.get('search'));
         const hasStage = params.get('stage') && params.get('stage') !== 'all';
         const hasFilters = hasSearch || hasStage || isArchived;
@@ -219,6 +221,7 @@ export function ProcurementsDataTable({
                             isRefreshing={isRefreshing}
                             lastRefreshed={lastRefreshed}
                             isArchived={isArchived}
+                            onArchivedChange={onArchivedChange}
                         />
                     </CardHeader>
                 )}
@@ -275,6 +278,7 @@ export function ProcurementsDataTable({
                         isRefreshing={isRefreshing}
                         lastRefreshed={lastRefreshed}
                         isArchived={isArchived}
+                        onArchivedChange={onArchivedChange}
                     />
                 )}
                 {table.getRowModel().rows.map((row) => (
@@ -320,6 +324,7 @@ export function ProcurementsDataTable({
                             isRefreshing={isRefreshing}
                             lastRefreshed={lastRefreshed}
                             isArchived={isArchived}
+                            onArchivedChange={onArchivedChange}
                         />
                     )}
                 </CardHeader>

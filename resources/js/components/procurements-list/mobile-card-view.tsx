@@ -1,19 +1,14 @@
-import { ActionButtons } from '@/components/procurements-list/action-buttons';
+import { ProcurementRowActions } from '@/components/procurements-list/procurement-row-actions';
 import { TruncateBadge } from '@/components/truncate-badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { getStageBadgeStyle, getStatusBadgeStyle } from '@/constants/procurement-badges';
 import { cn } from '@/lib/utils';
-import { show as adminShow } from '@/routes/admin/procurements';
-import { show as bacChairmanShow } from '@/routes/bac-chairman/procurements';
-import { show as bacSecretariatShow } from '@/routes/bac-secretariat/procurements';
-import { show as hopeShow } from '@/routes/hope/procurements';
 import type { Stage, Status } from '@/types';
 import { ProcurementListItem } from '@/types';
+import { procurementShowUrl } from '@/utils/procurement-urls';
 import { Link } from '@inertiajs/react';
-import { CalendarIcon, FileIcon, MoreVertical } from 'lucide-react';
+import { CalendarIcon, FileIcon } from 'lucide-react';
 
 interface MobileCardViewProps {
     procurement: ProcurementListItem;
@@ -52,26 +47,10 @@ export const MobileCardView = ({
     onOpenSupplementalBidBulletinDialog,
     userRole,
 }: MobileCardViewProps) => {
-    const getProcurementUrl = (id: string) => {
-        switch (userRole) {
-            case 'bac_secretariat':
-                return bacSecretariatShow.url(id);
-            case 'bac_chairman':
-                return bacChairmanShow.url(id);
-            case 'hope':
-                return hopeShow.url(id);
-            case 'admin':
-                return adminShow.url(id);
-            default:
-                return `/procurements-list/${id}`;
-        }
-    };
-
     return (
         <Card className={cn('transition-all duration-200', selected && 'ring-primary bg-muted/50 ring-2')}>
             <CardContent className="p-4">
                 <div className="flex items-start gap-3">
-                    {/* Selection Checkbox */}
                     <div className="pt-1">
                         <Checkbox
                             checked={selected}
@@ -81,12 +60,10 @@ export const MobileCardView = ({
                         />
                     </div>
 
-                    {/* Content */}
                     <div className="flex min-w-0 flex-1 flex-col gap-3">
-                        {/* ID and Actions */}
                         <div className="flex items-start justify-between gap-2">
                             <Link
-                                href={getProcurementUrl(procurement.id)}
+                                href={procurementShowUrl(userRole, procurement.id)}
                                 className="text-primary dark:text-primary font-medium hover:underline"
                                 aria-label={`View procurement ${procurement.id}`}
                             >
@@ -95,35 +72,26 @@ export const MobileCardView = ({
                                 </span>
                             </Link>
 
-                            {/* Actions Dropdown */}
-                            <DropdownMenu>
-                                <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Open actions menu" />}>
-                                    <MoreVertical />
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuGroup>
-                                        <ActionButtons
-                                            procurement={procurement}
-                                            onOpenPreProcurementDialog={onOpenPreProcurementDialog}
-                                            onOpenPreBidDialog={onOpenPreBidDialog}
-                                            onOpenSupplementalBidBulletinDialog={onOpenSupplementalBidBulletinDialog}
-                                        />
-                                    </DropdownMenuGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                            <ProcurementRowActions
+                                procurement={procurement}
+                                userRole={userRole}
+                                isArchived={procurement.is_archived}
+                                orientation="vertical"
+                                onOpenPreProcurementDialog={onOpenPreProcurementDialog}
+                                onOpenPreBidDialog={onOpenPreBidDialog}
+                                onOpenSupplementalBidBulletinDialog={onOpenSupplementalBidBulletinDialog}
+                            />
                         </div>
 
-                        {/* Title */}
                         <div>
                             <Link
-                                href={getProcurementUrl(procurement.id)}
+                                href={procurementShowUrl(userRole, procurement.id)}
                                 className="text-foreground hover:text-primary dark:text-foreground line-clamp-2 font-medium hover:underline"
                             >
                                 {procurement.title}
                             </Link>
                         </div>
 
-                        {/* Stage and Status with Labels */}
                         <div className="flex min-w-0 flex-col gap-2">
                             <div className="flex min-w-0 items-center gap-2">
                                 <span className="text-muted-foreground shrink-0 text-xs font-medium">Stage:</span>
@@ -153,7 +121,6 @@ export const MobileCardView = ({
                             )}
                         </div>
 
-                        {/* Meta Info */}
                         <div className="text-muted-foreground dark:text-muted-foreground flex items-center gap-4 text-sm">
                             <div className="flex items-center gap-1.5">
                                 <FileIcon className="h-3.5 w-3.5" aria-hidden="true" />

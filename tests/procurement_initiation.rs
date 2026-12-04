@@ -138,6 +138,100 @@ async fn only_bac_secretariat_can_initiate_procurements(app: Application) -> lar
     Ok(())
 }
 
+async fn create_listed_procurement(app: &Application, user: &User, pr_number: &str) -> laravel::Result<Procurement> {
+    app.post("/bac-secretariat/initiate-procurement")
+        .acting_as(user)
+        .json(initiation_payload(pr_number))
+        .await
+        .assert_status(202);
+
+    Procurement::query()
+        .filter(Procurement::pr_number.eq(pr_number))
+        .first_or_fail()
+        .await
+}
+
+#[laravel::test]
+async fn procurement_list_filters_by_search_stage_and_status(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let user = secretariat().await?;
+    create_listed_procurement(&app, &user, "PR-2026-001-0101").await?;
+    let mut bidding = create_listed_procurement(&app, &user, "PR-2026-001-0102").await?;
+    update!(bidding {
+        current_stage: Some("bidding_documents".to_owned()),
+        current_status: Some("bidding_documents_published".to_owned()),
+        procurement_mode: "small_value_procurement".to_owned(),
+    })
+    .await?;
+
+    app.get("/bac-secretariat/procurements-list?search=pr-2026-001-0102")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("pagination.total", 1)
+        .equals("procurements.0.pr_number", "PR-2026-001-0102");
+
+    app.get("/bac-secretariat/procurements-list?stage=bidding_documents")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("pagination.total", 1)
+        .equals("procurements.0.pr_number", "PR-2026-001-0102")
+        .equals("procurements.0.procurement_mode_label", "Small Value Procurement");
+
+    app.get("/bac-secretariat/procurements-list?status=bidding_documents_published")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("pagination.total", 1)
+        .equals("procurements.0.pr_number", "PR-2026-001-0102");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn procurement_list_paginates_and_exposes_row_metadata(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let user = secretariat().await?;
+    create_listed_procurement(&app, &user, "PR-2026-001-0201").await?;
+    create_listed_procurement(&app, &user, "PR-2026-001-0202").await?;
+    create_listed_procurement(&app, &user, "PR-2026-001-0203").await?;
+
+    app.get("/bac-secretariat/procurements-list?page=1&per_page=2")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("pagination.total", 3)
+        .equals("pagination.page", 1)
+        .equals("pagination.per_page", 2)
+        .has_count("procurements", 2)
+        .first("procurements", |procurement| {
+            procurement
+                .equals("pr_number", "PR-2026-001-0203")
+                .equals("stage", "procurement_initiation")
+                .equals("document_count", 0)
+                .has("last_updated")
+                .etc()
+        })
+        .has("stageOptions.procurement_initiation");
+
+    app.get("/bac-secretariat/procurements-list?page=2&per_page=2")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("pagination.total", 3)
+        .equals("pagination.page", 2)
+        .has_count("procurements", 1)
+        .equals("procurements.0.pr_number", "PR-2026-001-0201");
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn publishing_a_procurement_writes_metadata_and_status_to_multichain(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();

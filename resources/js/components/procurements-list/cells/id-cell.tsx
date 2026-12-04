@@ -1,38 +1,19 @@
-import { show as adminShow } from '@/routes/admin/procurements';
-import { show as bacChairmanShow } from '@/routes/bac-chairman/procurements';
-import { show as bacSecretariatShow } from '@/routes/bac-secretariat/procurements';
-import { show as hopeShow } from '@/routes/hope/procurements';
 import { SharedData } from '@/types';
+import { procurementShowUrl } from '@/utils/procurement-urls';
 import { Link, usePage } from '@inertiajs/react';
 
 interface IdCellProps {
     id: string;
 }
 
-const getProcurementShowUrl = (role: string, id: string): string => {
-    switch (role) {
-        case 'bac_secretariat':
-            return bacSecretariatShow.url(id);
-        case 'bac_chairman':
-            return bacChairmanShow.url(id);
-        case 'hope':
-            return hopeShow.url(id);
-        case 'admin':
-            return adminShow.url(id);
-        default:
-            return `/procurements-list/${id}`;
-    }
-};
-
 export const IdCell = ({ id }: IdCellProps) => {
     const { auth } = usePage<SharedData>().props;
     const userRole = auth?.role || auth?.user?.role || 'guest';
-    const procurementUrl = getProcurementShowUrl(userRole, id);
 
     return (
         <div className="text-primary dark:text-primary font-medium">
             <Link
-                href={procurementUrl}
+                href={procurementShowUrl(userRole, id)}
                 className="flex items-center transition-all duration-150 hover:underline"
                 prefetch="hover"
                 cacheFor="5m"

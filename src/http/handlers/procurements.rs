@@ -10,6 +10,14 @@ use crate::services::workflow;
 #[laravel::query]
 pub struct ProcurementListFilter {
     archived: Option<String>,
+    #[validate(max_length(100))]
+    search: Option<String>,
+    #[validate(max_length(50))]
+    status: Option<String>,
+    #[validate(max_length(50))]
+    stage: Option<String>,
+    page: Option<i64>,
+    per_page: Option<i64>,
 }
 
 pub async fn index(
@@ -37,38 +45,106 @@ pub async fn index(
         .archived
         .as_deref()
         .is_some_and(|value| matches!(value, "1" | "true"));
+    let search = filter.search.as_deref().unwrap_or_default().trim().to_lowercase();
+    let stage_filter = filter.stage.as_deref().filter(|stage| *stage != "all");
+    let status_filter = filter.status.as_deref().filter(|status| *status != "all");
+
     let procurements: Vec<_> = records
         .iter()
         .filter(|procurement| archived_ids.contains(&procurement.id) == show_archived)
+        .filter(|procurement| {
+            search.is_empty()
+                || procurement.title.to_lowercase().contains(&search)
+                || procurement.pr_number.to_lowercase().contains(&search)
+        })
+        .filter(|procurement| stage_filter.is_none_or(|stage| effective_stage(procurement) == stage))
+        .filter(|procurement| status_filter.is_none_or(|status| effective_status(procurement) == status))
         .map(|procurement| {
+            let stage = effective_stage(procurement);
+            let status = effective_status(procurement);
+
             json!({
                 "id": procurement.pr_number,
                 "pr_number": procurement.pr_number,
                 "title": procurement.title,
-                "category": procurement.category,
+                "stage": stage,
+                "current_status": status,
+                "document_count": procurement.documents_count,
+                "last_updated": procurement.updated_at,
+                "timestamp": procurement.initiated_at.unwrap_or(procurement.updated_at),
+                "user_address": procurement.user_address,
                 "procurement_mode": procurement.procurement_mode,
+                "procurement_mode_label": mode_label(&procurement.procurement_mode),
                 "abc_amount": procurement.abc_amount.to_string(),
-                "current_stage": procurement.current_stage,
-                "current_status": procurement.current_status,
+                "category": procurement.category,
+                "is_archived": archived_ids.contains(&procurement.id),
                 "blockchain_write_status": procurement.blockchain_write_status,
                 "blockchain_write_error": procurement.blockchain_write_error,
-                "documents_count": procurement.documents_count,
-                "initiated_at": procurement.initiated_at,
-                "is_archived": archived_ids.contains(&procurement.id),
+                "workflow_actions": [],
+                "static_actions": [],
             })
         })
         .collect();
+
+    let page = filter.page.unwrap_or(1).max(1) as usize;
+    let per_page = filter.per_page.unwrap_or(10).max(1) as usize;
     let total = procurements.len();
+    let offset = (page - 1).saturating_mul(per_page).min(total);
+    let end = offset.saturating_add(per_page).min(total);
+    let page_items = procurements[offset..end].to_vec();
 
     Ok(inertia::render(
         "procurements/procurements-list",
         props! {
-            procurements,
-            total,
+            procurements => page_items,
+            pagination => json!({
+                "total": total,
+                "page": page,
+                "per_page": per_page,
+            }),
+            stageOptions => stage_options(),
+            filters => json!({
+                "search": filter.search,
+                "status": filter.status,
+                "stage": filter.stage,
+            }),
             isArchived => show_archived,
+            total,
             error => Option::<String>::None,
         },
     ))
+}
+
+fn effective_stage(procurement: &Procurement) -> &str {
+    procurement.current_stage.as_deref().unwrap_or("procurement_initiation")
+}
+
+fn effective_status(procurement: &Procurement) -> &str {
+    procurement.current_status.as_deref().unwrap_or("procurement_initiated")
+}
+
+fn mode_label(mode: &str) -> String {
+    workflow::defaults()
+        .iter()
+        .find(|workflow| workflow["mode"] == mode)
+        .and_then(|workflow| workflow["name"].as_str())
+        .unwrap_or(mode)
+        .to_owned()
+}
+
+fn stage_options() -> serde_json::Map<String, Value> {
+    let mut options = serde_json::Map::new();
+    for workflow in workflow::defaults() {
+        for stage in workflow["stages"].as_array().into_iter().flatten() {
+            if let (Some(id), Some(name)) = (stage["id"].as_str(), stage["name"].as_str()) {
+                options.entry(id.to_owned()).or_insert_with(|| json!(name));
+            }
+        }
+    }
+    options
+        .entry("completed".to_owned())
+        .or_insert_with(|| json!("Completed"));
+    options
 }
 
 pub async fn show(

@@ -9,6 +9,7 @@ import type { ProcurementAction } from './workflow';
 
 export interface ProcurementListItem {
     id: string;
+    pr_number?: string;
     title: string;
     stage: Stage | string;
     current_status: Status | string;
@@ -18,6 +19,10 @@ export interface ProcurementListItem {
     last_updated: string;
     procurement_mode?: string | null;
     procurement_mode_label?: string | null;
+    category?: string | null;
+    abc_amount?: string | null;
+    blockchain_write_status?: string | null;
+    blockchain_write_error?: string | null;
     workflow_actions?: ProcurementAction[];
     static_actions?: ProcurementAction[];
     is_archived?: boolean;

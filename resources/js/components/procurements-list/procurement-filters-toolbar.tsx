@@ -23,6 +23,7 @@ export interface ProcurementFiltersToolbarProps {
     isRefreshing?: boolean;
     lastRefreshed?: Date;
     isArchived?: boolean;
+    onArchivedChange?: (archived: boolean) => void;
     className?: string;
 }
 
@@ -52,6 +53,7 @@ export function ProcurementFiltersToolbar({
     isRefreshing = false,
     lastRefreshed,
     isArchived,
+    onArchivedChange,
     className,
 }: ProcurementFiltersToolbarProps) {
     const selectedStageLabel = stageOptions.find((option) => option.value === stageValue)?.label ?? stageOptions[0]?.label ?? 'Select stage';
@@ -98,7 +100,11 @@ export function ProcurementFiltersToolbar({
                             variant="ghost"
                             size="sm"
                             onClick={() => {
-                                router.get(window.location.pathname, { archived: null }, { preserveState: true, preserveScroll: true });
+                                if (onArchivedChange) {
+                                    onArchivedChange(false);
+                                } else {
+                                    router.get(window.location.pathname, { archived: null }, { preserveState: true, preserveScroll: true });
+                                }
                             }}
                             className={cn(
                                 'h-8 rounded-md px-3 text-xs font-medium transition-all',
@@ -111,7 +117,11 @@ export function ProcurementFiltersToolbar({
                             variant="ghost"
                             size="sm"
                             onClick={() => {
-                                router.get(window.location.pathname, { archived: 1 }, { preserveState: true, preserveScroll: true });
+                                if (onArchivedChange) {
+                                    onArchivedChange(true);
+                                } else {
+                                    router.get(window.location.pathname, { archived: 1 }, { preserveState: true, preserveScroll: true });
+                                }
                             }}
                             className={cn(
                                 'h-8 rounded-md px-3 text-xs font-medium transition-all',
