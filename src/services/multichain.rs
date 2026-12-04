@@ -85,6 +85,65 @@ impl MultiChain {
         Ok(())
     }
 
+    /// Whether a stream exists on the node.
+    pub async fn stream_exists(&self, stream: &str) -> bool {
+        self.call("getstreaminfo", json!([stream])).await.is_ok()
+    }
+
+    /// Create a stream on the node.
+    pub async fn create_stream(&self, stream: &str, description: &str, purpose: &str) -> laravel::Result<()> {
+        self.call(
+            "create",
+            json!(["stream", stream, true, { "description": description, "purpose": purpose }]),
+        )
+        .await?;
+        Ok(())
+    }
+
+    /// Grant a permission to an address, globally or on a single stream.
+    pub async fn grant(&self, address: &str, permission: &str) -> laravel::Result<()> {
+        self.call("grant", json!([address, permission])).await?;
+        Ok(())
+    }
+
+    /// The filters deployed on the node for stream items.
+    pub async fn list_stream_filters(&self) -> laravel::Result<Vec<Value>> {
+        serde_json::from_value(self.call("liststreamfilters", json!([])).await?).map_err(|_| laravel::abort(502))
+    }
+
+    /// The filters deployed on the node for transactions.
+    pub async fn list_tx_filters(&self) -> laravel::Result<Vec<Value>> {
+        serde_json::from_value(self.call("listtxfilters", json!([])).await?).map_err(|_| laravel::abort(502))
+    }
+
+    /// Deploy a smart filter, either for stream items or for transactions.
+    pub async fn create_filter(&self, kind: &str, name: &str, code: &str) -> laravel::Result<()> {
+        self.call("create", json!([kind, name, false, code])).await?;
+        Ok(())
+    }
+
+    /// Approve or withdraw a smart filter.
+    pub async fn approve_filter(
+        &self,
+        address: &str,
+        filter: &str,
+        approve: bool,
+        stream: Option<&str>,
+    ) -> laravel::Result<()> {
+        let params = match stream {
+            Some(stream) => json!({ "for": stream, "approve": approve }),
+            None => json!(approve),
+        };
+
+        self.call("approvefrom", json!([address, filter, params])).await?;
+        Ok(())
+    }
+
+    /// The addresses the node knows about.
+    pub async fn get_addresses(&self) -> laravel::Result<Vec<Value>> {
+        serde_json::from_value(self.call("getaddresses", json!([])).await?).map_err(|_| laravel::abort(502))
+    }
+
     pub async fn list_stream_key_items_from(
         &self,
         stream: &str,

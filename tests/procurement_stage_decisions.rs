@@ -165,6 +165,7 @@ async fn held_decision_publishes_its_status_and_event(app: Application) -> larav
         was_held: true,
         user_address: "secretariat-address".to_owned(),
         user_name: user.name,
+        user_id: Some(user.id),
     })
     .await
     .assert_succeeded();
@@ -206,6 +207,7 @@ async fn skipped_bulletin_decision_publishes_transition_to_bid_opening(app: Appl
         was_held: false,
         user_address: "secretariat-address".to_owned(),
         user_name: user.name,
+        user_id: Some(user.id),
     })
     .await
     .assert_succeeded();

@@ -1,7 +1,9 @@
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use crate::jobs::resolve_login_location::ResolveLoginLocation;
 use crate::models::{BlockedIp, User, UserLoginLog};
+use crate::services::{audit_streams, login_locations};
 
 /// Device details detected from a request's user agent.
 #[derive(Debug, Default, Clone)]
@@ -17,7 +19,7 @@ pub async fn log_success(user_id: i64, request: &Request) -> laravel::Result<()>
     let user_agent = request.header("user-agent").map(|agent| agent.to_owned());
     let device = detect_device(user_agent.as_deref());
 
-    create!(UserLoginLog {
+    let log = create!(UserLoginLog {
         user_id: Some(user_id),
         ip_address,
         user_agent,
@@ -29,6 +31,8 @@ pub async fn log_success(user_id: i64, request: &Request) -> laravel::Result<()>
         login_at: laravel::now(),
     })
     .await?;
+    audit_streams::login_session(&log).await;
+    resolve_location(&log).await;
 
     Ok(())
 }
@@ -48,7 +52,7 @@ pub async fn log_failure(email: Option<&str>, request: &Request) -> laravel::Res
     let user_agent = request.header("user-agent").map(|agent| agent.to_owned());
     let device = detect_device(user_agent.as_deref());
 
-    create!(UserLoginLog {
+    let log = create!(UserLoginLog {
         user_id,
         ip_address,
         user_agent,
@@ -60,8 +64,26 @@ pub async fn log_failure(email: Option<&str>, request: &Request) -> laravel::Res
         login_at: laravel::now(),
     })
     .await?;
+    audit_streams::login_session(&log).await;
 
     Ok(())
+}
+
+/// Work out where the sign-in came from, without holding up the request.
+async fn resolve_location(log: &UserLoginLog) {
+    if login_locations::is_local_address(&log.ip_address) {
+        return;
+    }
+
+    if let Err(error) = (ResolveLoginLocation {
+        login_log_id: log.id,
+        ip_address: log.ip_address.clone(),
+    })
+    .dispatch()
+    .await
+    {
+        tracing::warn!(%error, login_log_id = log.id, "Failed to queue the login location lookup");
+    }
 }
 
 /// Close the most recent open session of the given user.

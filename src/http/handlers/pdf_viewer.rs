@@ -23,10 +23,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(file_key): Pa
     let stage_display = stage
         .and_then(|stage| stage["name"].as_str())
         .unwrap_or(&document.stage);
-    let phase = stage.and_then(|stage| stage["phase"].as_str()).unwrap_or("procurement");
-    let phase_display = stage
-        .and_then(|stage| stage["phase_display_name"].as_str())
-        .unwrap_or("Procurement");
+    let phase = workflow::phase_for_stage(&document.stage);
     let document_data = json!({
         "id": document.id,
         "pr_number": procurement.pr_number,
@@ -44,8 +41,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, Params(file_key): Pa
             .or(procurement.user_address)
             .unwrap_or_else(|| "no-blockchain-address".to_owned()),
         "current_status": procurement.current_status,
-        "phase": phase,
-        "phase_display_name": phase_display,
+        "phase": phase.key,
+        "phase_display_name": phase.display_name,
     });
     let pdf_url = format!("/files/{file_key}");
 

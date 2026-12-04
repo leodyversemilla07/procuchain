@@ -175,9 +175,8 @@ async fn dashboard_data(user: &User) -> laravel::Result<DashboardData> {
                 "procurement_mode": procurement.procurement_mode,
                 "procurement_mode_label": mode_label(&procurement.procurement_mode),
             });
-            if let Some(definition) = workflow::stage_definition(&procurement.procurement_mode, stage_id)
-                && let Some(phase) = definition["phase"].as_str()
-            {
+            if workflow::stage_definition(&procurement.procurement_mode, stage_id).is_some() {
+                let phase = workflow::phase_for_stage(stage_id).key;
                 phase_groups.entry(phase.to_owned()).or_default().push(item.clone());
             }
             item
@@ -413,14 +412,7 @@ fn priority_action(procurement: &Procurement) -> Option<Value> {
     let route = if stage == "procurement_initiation" {
         format!("/bac-secretariat/procurement-initiation/{pr_number}")
     } else {
-        let phase = workflow::stage_definition(&procurement.procurement_mode, stage)
-            .and_then(|definition| definition["phase"].as_str())
-            .unwrap_or("procurement");
-        let phase_path = match phase {
-            "pre_procurement" => "pre-procurement",
-            "post_procurement" => "post-procurement",
-            _ => "procurement",
-        };
+        let phase_path = workflow::phase_for_stage(stage).slug;
         format!("/bac-secretariat/{phase_path}/{pr_number}/{stage}")
     };
 

@@ -1,0 +1,14 @@
+<h1>New login location</h1>
+
+<p>Hello {{ name }},</p>
+
+<p>Your ProcuChain account was used from a location we have not seen before.</p>
+
+<ul>
+    <li><strong>Location:</strong> {{ location }}</li>
+    <li><strong>IP address:</strong> {{ ip_address }}</li>
+    {% if user_agent %}<li><strong>Device:</strong> {{ user_agent }}</li>{% endif %}
+    <li><strong>Signed in at:</strong> {{ login_time }}</li>
+</ul>
+
+<p>If this was not you, reset your password and contact your administrator.</p>

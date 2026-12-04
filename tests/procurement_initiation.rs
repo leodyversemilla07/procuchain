@@ -314,6 +314,7 @@ async fn publishing_a_procurement_writes_metadata_and_status_to_multichain(app: 
     app.job(PublishProcurement {
         procurement,
         user_name: user.name.clone(),
+        user_id: Some(user.id),
     })
     .await
     .assert_succeeded();

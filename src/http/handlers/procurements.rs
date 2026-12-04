@@ -165,7 +165,7 @@ fn workflow_actions(procurement: &Procurement, role: Option<&str>, archived: boo
     else {
         return Vec::new();
     };
-    let phase = definition["phase"].as_str().unwrap_or("pre_procurement");
+    let phase = workflow::phase_for_stage(stage).slug;
 
     vec![json!({
         "type": "upload",
@@ -285,7 +285,7 @@ pub async fn show(
             json!({
                 "value": id,
                 "display_name": stage["name"],
-                "url": stage_path(&procurement.pr_number, id, stage["phase"].as_str().unwrap_or("procurement")),
+                "url": stage_path(&procurement.pr_number, id, workflow::phase_for_stage(id).slug),
                 "is_completed": current_index.is_some_and(|current| index < current),
                 "is_current": id == current_stage,
                 "is_optional": stage["optional"] == true,
@@ -306,12 +306,9 @@ pub async fn show(
     let stage_description = current_definition
         .and_then(|stage| stage["description"].as_str())
         .unwrap_or_default();
-    let phase = current_definition
-        .and_then(|stage| stage["phase"].as_str())
-        .unwrap_or("pre_procurement");
-    let phase_display_name = current_definition
-        .and_then(|stage| stage["phase_display_name"].as_str())
-        .unwrap_or("Pre-Procurement");
+    let phase = workflow::phase_for_stage(current_stage);
+    let phase_key = phase.key;
+    let phase_display_name = phase.display_name;
     let status_formatted = title_case(procurement.current_status.as_deref().unwrap_or_default());
     let progress = current_index
         .map(|index| ((index + 1) as f64 / stage_list.len() as f64) * 100.0)
@@ -397,8 +394,8 @@ pub async fn show(
                     .and_then(|definition| definition["description"].as_str())
                     .unwrap_or_default(),
                 "stage_order": stage_order(&stage_list, &stage.stage),
-                "phase": phase_for_stage(&stage_list, &stage.stage).0,
-                "phase_display": phase_for_stage(&stage_list, &stage.stage).1,
+                "phase": workflow::phase_for_stage(&stage.stage).key,
+                "phase_display": workflow::phase_for_stage(&stage.stage).display_name,
                 "current_status": status,
                 "status": status,
                 "status_formatted": title_case(status),
@@ -440,7 +437,7 @@ pub async fn show(
             "user_address": procurement.user_address,
             "progress": progress,
             "total_stages": stage_list.len(),
-            "phase": phase,
+            "phase": phase_key,
             "phase_display_name": phase_display_name,
         },
         "details": {
@@ -531,27 +528,10 @@ fn stage_order(stages: &[Value], stage: &str) -> usize {
         .map_or(0, |index| index + 1)
 }
 
-fn phase_for_stage(stages: &[Value], stage: &str) -> (&'static str, &'static str) {
-    let definition = stages.iter().find(|definition| definition["id"] == stage);
-
-    match definition.and_then(|definition| definition["phase"].as_str()) {
-        Some("pre_procurement") => ("pre_procurement", "Pre-Procurement"),
-        Some("post_procurement") => ("post_procurement", "Post-Procurement"),
-        Some(_) => ("procurement", "Procurement"),
-        None => ("pre_procurement", "Pre-Procurement"),
-    }
-}
-
 fn stage_path(pr_number: &str, stage: &str, phase: &str) -> String {
     if stage == "procurement_initiation" {
         return format!("/bac-secretariat/procurement/{pr_number}/{stage}");
     }
-
-    let phase = match phase {
-        "pre_procurement" => "pre-procurement",
-        "post_procurement" => "post-procurement",
-        _ => "procurement",
-    };
 
     format!("/bac-secretariat/{phase}/{pr_number}/{stage}")
 }

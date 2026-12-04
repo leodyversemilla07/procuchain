@@ -5,7 +5,8 @@ use laravel::container::Inject;
 use crate::config::services::MultiChainConfig;
 use crate::services::{blockchain_network, multichain::MultiChain, shared_ledger};
 
-const STREAMS: &[&str] = &[
+/// The streams every peer node is expected to be subscribed to.
+pub const STREAMS: &[&str] = &[
     "procurement.metadata",
     "procurement.status",
     "procurement.documents",
@@ -19,6 +20,10 @@ const STREAMS: &[&str] = &[
     "user.registrations",
     "integrity.violations",
     "audit.trail",
+    "document.access",
+    "config.workflows",
+    "config.stage_docs",
+    "user.login_sessions",
 ];
 
 /// Check peer node stream subscriptions and optionally re-subscribe dropped streams.

@@ -10,7 +10,7 @@ use crate::jobs::publish_procurement_document_correction::PublishProcurementDocu
 use crate::models::{
     Procurement, ProcurementDocument, ProcurementDocumentCorrection, ProcurementDocumentCorrectionPolicy, User,
 };
-use crate::services::audit_logs;
+use crate::services::{audit_logs, blockchain_jobs};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -115,6 +115,7 @@ pub async fn store(
     })
     .await?;
     let pr_number = procurement.pr_number.clone();
+    let procurement_id = procurement.id;
     let correction_reason = input.correction_reason.clone();
     let job_id = PublishProcurementDocumentCorrection {
         procurement,
@@ -125,6 +126,7 @@ pub async fn store(
         corrected_file_size,
         corrected_file_hash,
         corrected_file_key,
+        user_id: Some(user.id),
     }
     .dispatch()
     .await?
@@ -133,6 +135,9 @@ pub async fn store(
         job_id: Some(job_id.clone())
     })
     .await?;
+    if let Err(error) = blockchain_jobs::start(&job_id, procurement_id).await {
+        tracing::warn!(%error, %job_id, "Failed to initialize blockchain job status");
+    }
     audit_logs::record(
         "document.corrected",
         Some("document"),

@@ -5,7 +5,7 @@ use laravel::validation::{InvalidInput, Valid};
 
 use crate::jobs::transition_procurement_stage::TransitionProcurementStage;
 use crate::models::{Procurement, ProcurementPolicy, User};
-use crate::services::{audit_logs, workflow};
+use crate::services::{audit_logs, blockchain_jobs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -58,6 +58,7 @@ pub async fn store(
         document_count: 0,
         user_address: user.blockchain_address.clone().unwrap_or_else(|| user.email.clone()),
         user_name: user.name,
+        user_id: Some(user.id),
     };
     let job_id = transition.dispatch().await?.to_string();
     update!(procurement {
@@ -66,6 +67,9 @@ pub async fn store(
         blockchain_write_error: None::<String>,
     })
     .await?;
+    if let Err(error) = blockchain_jobs::start(&job_id, procurement.id).await {
+        tracing::warn!(%error, %job_id, "Failed to initialize blockchain job status");
+    }
     audit_logs::record(
         "procurement.stage_repeated",
         Some("procurement"),

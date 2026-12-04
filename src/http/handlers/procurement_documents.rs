@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 
 use crate::jobs::publish_procurement_document::PublishProcurementDocument;
 use crate::models::{Procurement, ProcurementDocument, ProcurementDocumentPolicy, ProcurementPolicy, User};
-use crate::services::{audit_logs, workflow};
+use crate::services::{audit_logs, blockchain_jobs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -154,7 +154,7 @@ async fn store_stage(
     let file_key = format!(
         "{}/{}/{}/{}_{}_{}.pdf",
         procurement.pr_number,
-        phase_for_stage(stage),
+        workflow::phase_for_stage(stage).slug,
         stage,
         input.document_type,
         uploaded_at.format("%Y%m%d%H%M%S%f"),
@@ -184,6 +184,7 @@ async fn store_stage(
     let job_id = PublishProcurementDocument {
         procurement: procurement.clone(),
         document: document.clone(),
+        user_id: Some(user.id),
     }
     .dispatch()
     .await?
@@ -198,6 +199,9 @@ async fn store_stage(
         blockchain_write_error: None::<String>,
     })
     .await?;
+    if let Err(error) = blockchain_jobs::start(&job_id, procurement.id).await {
+        tracing::warn!(%error, %job_id, "Failed to initialize blockchain job status");
+    }
     audit_logs::record(
         "procurement.document_uploaded",
         Some("document"),
@@ -430,12 +434,14 @@ fn document_guide(stage: &Value, stage_id: &str, workflow_config: &Value) -> Val
     };
     let required_documents = map_documents("required_documents");
     let optional_documents = map_documents("optional_documents");
+    let phase = workflow::phase_for_stage(stage_id);
     json!({
         "stage": stage_id,
         "is_optional": stage["optional"] == true,
         "is_repeatable": stage["repeatable"] == true,
         "stage_display_name": stage["name"],
-        "phase": phase_for_stage(stage_id),
+        "phase": phase.slug,
+        "phase_key": phase.key,
         "description": stage["description"],
         "mode": workflow_config["mode"],
         "mode_display_name": workflow_config["name"],
@@ -449,12 +455,4 @@ fn document_guide(stage: &Value, stage_id: &str, workflow_config: &Value) -> Val
         "required_documents": required_documents,
         "optional_documents": optional_documents,
     })
-}
-
-fn phase_for_stage(stage: &str) -> &'static str {
-    match stage {
-        "procurement_initiation" | "pre_procurement_conference" | "bidding_documents" => "pre-procurement",
-        "contract_implementation" | "notice_to_proceed" | "contract_completion" => "post-procurement",
-        _ => "procurement",
-    }
 }

@@ -4,6 +4,9 @@ use serde_json::Value;
 #[model]
 pub struct ProcurementWorkflowConfig {
     pub id: i64,
+    pub txid: Option<String>,
+    pub data_hash: Option<String>,
+    pub blockchain_synced_at: Option<laravel::time::Timestamp>,
     pub procurement_mode: String,
     pub display_name: String,
     pub description: Option<String>,

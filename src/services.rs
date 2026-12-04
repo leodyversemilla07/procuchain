@@ -1,11 +1,14 @@
 pub mod account_lockout_notifications;
 pub mod audit_logs;
+pub mod audit_streams;
+pub mod blockchain_jobs;
 pub mod blockchain_network;
 pub mod blockchain_sync;
 pub mod dashboard_analytics;
 pub mod integrity_notifications;
 pub mod integrity_repairs;
 pub mod integrity_verification;
+pub mod login_locations;
 pub mod login_logs;
 pub mod multichain;
 pub mod notification_preferences;

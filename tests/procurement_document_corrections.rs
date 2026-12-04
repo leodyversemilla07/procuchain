@@ -218,6 +218,7 @@ async fn document_correction_job_publishes_stream_record_and_replacement_metadat
         corrected_file_size: Some(24),
         corrected_file_hash: Some("corrected-hash".to_owned()),
         corrected_file_key: Some("PR-2026-001-0804/corrected.pdf".to_owned()),
+        user_id: Some(user.id),
     })
     .await
     .assert_succeeded();

@@ -4,6 +4,9 @@ use laravel::time::Timestamp;
 #[model]
 pub struct UserLoginLog {
     pub id: i64,
+    pub txid: Option<String>,
+    pub data_hash: Option<String>,
+    pub blockchain_synced_at: Option<Timestamp>,
     pub user_id: Option<i64>,
     pub ip_address: String,
     pub user_agent: Option<String>,

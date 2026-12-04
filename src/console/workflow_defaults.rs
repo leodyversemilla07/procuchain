@@ -3,7 +3,7 @@ use laravel::model::create;
 use serde_json::json;
 
 use crate::models::{ProcurementWorkflowConfig, StageDocumentConfig};
-use crate::services::workflow;
+use crate::services::{audit_streams, workflow};
 
 /// Materialize missing default workflow and stage-document configurations.
 #[command("workflow:sync-defaults")]
@@ -19,7 +19,7 @@ pub async fn sync_defaults(console: &mut Console) -> laravel::Result<()> {
             .await?;
 
         if !workflow_exists {
-            create!(ProcurementWorkflowConfig {
+            let config = create!(ProcurementWorkflowConfig {
                 procurement_mode: mode,
                 display_name: definition["name"].as_str().unwrap_or_default(),
                 description: definition["description"].as_str(),
@@ -29,6 +29,7 @@ pub async fn sync_defaults(console: &mut Console) -> laravel::Result<()> {
                 ..
             })
             .await?;
+            audit_streams::workflow_config(&config, false).await;
             created_workflow_configs += 1;
         }
 
@@ -43,7 +44,7 @@ pub async fn sync_defaults(console: &mut Console) -> laravel::Result<()> {
                 continue;
             }
 
-            create!(StageDocumentConfig {
+            let config = create!(StageDocumentConfig {
                 stage: stage_id,
                 procurement_mode: mode,
                 stage_display_name: stage["name"].as_str().unwrap_or_default(),
@@ -53,6 +54,7 @@ pub async fn sync_defaults(console: &mut Console) -> laravel::Result<()> {
                 ..
             })
             .await?;
+            audit_streams::stage_document_config(&config, false).await;
             created_document_configs += 1;
         }
     }

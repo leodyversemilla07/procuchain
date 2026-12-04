@@ -1,0 +1,16 @@
+<h1>Procurement correction submitted</h1>
+
+<p>Hello {{ name }},</p>
+
+<p>A correction was submitted for "{{ procurement_title }}".</p>
+
+<ul>
+    <li><strong>Procurement number:</strong> {{ pr_number }}</li>
+    <li><strong>Corrected by:</strong> {{ corrected_by }}</li>
+    <li><strong>Reason:</strong> {{ reason }}</li>
+    {% if changed_fields %}<li><strong>Changed fields:</strong> {{ changed_fields | join(", ") }}</li>{% endif %}
+    {% if correction_txid %}<li><strong>Blockchain transaction:</strong> {{ correction_txid }}</li>{% endif %}
+    <li><strong>Submitted at:</strong> {{ timestamp }}</li>
+</ul>
+
+<p><a href="{{ action_url }}">Review the correction</a></p>

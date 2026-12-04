@@ -1,0 +1,16 @@
+<h1>Procurement update</h1>
+
+<p>Hello {{ name }},</p>
+
+<p>The <strong>{{ stage_identifier }}</strong> stage of "{{ procurement_title }}" was updated.</p>
+
+<ul>
+    <li><strong>Procurement number:</strong> {{ pr_number }}</li>
+    <li><strong>Stage:</strong> {{ stage_identifier }}</li>
+    <li><strong>Current status:</strong> {{ current_status }}</li>
+    <li><strong>Documents uploaded:</strong> {{ document_count }}</li>
+    <li><strong>Recorded at:</strong> {{ timestamp }}</li>
+    {% if next_stage %}<li><strong>Moving to:</strong> {{ next_stage }}</li>{% endif %}
+</ul>
+
+<p><a href="{{ action_url }}">View the procurement</a></p>

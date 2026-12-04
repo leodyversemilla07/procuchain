@@ -241,6 +241,7 @@ async fn initiation_completion_publishes_stage_completion_and_enters_the_next_st
         document_count: 1,
         user_address: "secretariat-address".to_owned(),
         user_name: user.name,
+        user_id: Some(user.id),
     })
     .await
     .assert_succeeded();
@@ -263,7 +264,7 @@ async fn initiation_completion_publishes_stage_completion_and_enters_the_next_st
     assert!(next_stage.completed_at.is_none());
     assert_eq!(ProcurementStage::query().count().await?, 2);
     let notification = Notification::query()
-        .filter(Notification::user_id.eq(admin.id))
+        .filter(Notification::user_id.eq(admin.id) & Notification::kind.eq("info"))
         .first_or_fail()
         .await?;
     assert_eq!(notification.data["pr_number"], "PR-2026-001-0305");
@@ -307,6 +308,7 @@ async fn stage_completion_publishes_transition_and_stores_the_next_status_txid(
         document_count: 2,
         user_address: "secretariat-address".to_owned(),
         user_name: user.name,
+        user_id: Some(user.id),
     })
     .await
     .assert_succeeded();
@@ -358,6 +360,7 @@ async fn repeat_publishes_an_event_and_ongoing_status_without_leaving_the_stage(
         document_count: 0,
         user_address: "secretariat-address".to_owned(),
         user_name: user.name,
+        user_id: Some(user.id),
     })
     .await
     .assert_succeeded();

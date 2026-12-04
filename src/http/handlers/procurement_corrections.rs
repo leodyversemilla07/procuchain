@@ -11,7 +11,7 @@ use crate::models::{
     Procurement, ProcurementDocument, ProcurementDocumentCorrection, ProcurementMetadataCorrection, ProcurementPolicy,
     User,
 };
-use crate::services::audit_logs;
+use crate::services::{audit_logs, blockchain_jobs, notifications};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -201,6 +201,11 @@ pub async fn store(
     }
 
     let correction_type = correction_type(&corrected_fields);
+    let correction_reason = input.correction_reason.clone();
+    let changed_field_names = changed_fields
+        .as_object()
+        .map(|changes| changes.keys().cloned().collect::<Vec<_>>())
+        .unwrap_or_default();
     let job_id = PublishProcurementCorrection {
         procurement: procurement.clone(),
         corrected_fields,
@@ -208,16 +213,20 @@ pub async fn store(
         reason: input.correction_reason,
         corrected_by: user.name.clone(),
         user_address: user.blockchain_address.clone().unwrap_or_else(|| user.email.clone()),
+        user_id: Some(user.id),
     }
     .dispatch()
     .await?
     .to_string();
     update!(procurement {
-        job_id: Some(job_id),
+        job_id: Some(job_id.clone()),
         blockchain_write_status: "pending".to_owned(),
         blockchain_write_error: None::<String>,
     })
     .await?;
+    if let Err(error) = blockchain_jobs::start(&job_id, procurement.id).await {
+        tracing::warn!(%error, %job_id, "Failed to initialize blockchain job status");
+    }
     audit_logs::record(
         "procurement.corrected",
         Some("procurement"),
@@ -226,6 +235,19 @@ pub async fn store(
         Some(corrected_values),
     )
     .await;
+
+    if let Err(error) = notifications::correction_submitted(
+        &procurement.pr_number,
+        &procurement.title,
+        &user.name,
+        &correction_reason,
+        changed_field_names,
+        None,
+    )
+    .await
+    {
+        tracing::warn!(%error, "Failed to notify reviewers about the correction");
+    }
 
     Ok(Redirect::back().with("status", "Procurement correction submitted successfully."))
 }

@@ -1,0 +1,14 @@
+<h1>Security alert</h1>
+
+<p>Hello {{ name }},</p>
+
+<p><strong>{{ actor_name }}</strong> performed <strong>{{ action }}</strong> on the system.</p>
+
+<ul>
+    {% if subject_type %}<li><strong>Subject:</strong> {{ subject_type }}{% if subject_id %} #{{ subject_id }}{% endif %}</li>{% endif %}
+    {% if details %}<li><strong>Details:</strong> {{ details }}</li>{% endif %}
+    <li><strong>Severity:</strong> {{ severity }}</li>
+    <li><strong>Recorded at:</strong> {{ timestamp }}</li>
+</ul>
+
+<p><a href="{{ action_url }}">Review the activity</a></p>

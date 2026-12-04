@@ -5,6 +5,9 @@ use serde_json::Value;
 #[model(table = "document_views")]
 pub struct DocumentViewLog {
     pub id: i64,
+    pub txid: Option<String>,
+    pub data_hash: Option<String>,
+    pub blockchain_synced_at: Option<Timestamp>,
     pub user_id: i64,
     pub file_key: String,
     pub pr_number: String,

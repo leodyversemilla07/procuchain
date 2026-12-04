@@ -169,6 +169,7 @@ async fn correction_job_publishes_history_and_updates_procurement(app: Applicati
         reason: "Correcting a metadata error".to_owned(),
         corrected_by: user.name,
         user_address: "secretariat-address".to_owned(),
+        user_id: Some(user.id),
     })
     .await
     .assert_succeeded();

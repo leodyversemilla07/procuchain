@@ -1,12 +1,12 @@
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{FoundOrCreated, create};
 use laravel::prelude::*;
 use laravel::validation::Valid;
 use serde_json::json;
 
 use crate::models::{SettingsPolicy, StageDocumentConfig, User};
-use crate::services::{audit_logs, workflow};
+use crate::services::{audit_logs, audit_streams, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -149,7 +149,7 @@ pub async fn update_config(
     }
     let required_count = required.len();
     let optional_count = optional.len();
-    StageDocumentConfig::update_or_create(
+    let config = StageDocumentConfig::update_or_create(
         StageDocumentConfig::procurement_mode.eq(&mode) & StageDocumentConfig::stage.eq(&stage_id),
         create!(StageDocumentConfig {
             stage_display_name: stage["name"].as_str().unwrap_or_default(),
@@ -160,7 +160,11 @@ pub async fn update_config(
             ..
         }),
     )
+    .found_or_created()
     .await?;
+    let updated = matches!(config, FoundOrCreated::Found(_));
+    let config = config.into_model();
+    audit_streams::stage_document_config(&config, updated).await;
     let subject_id = format!("{mode}:{stage_id}");
     audit_logs::record(
         "admin.stage_document_config_updated",

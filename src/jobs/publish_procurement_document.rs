@@ -1,16 +1,18 @@
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::queue::{Queueable, job};
+use laravel::queue::{Attempt, Queueable, job};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
 use crate::models::{Procurement, ProcurementDocument, ProcurementStage};
-use crate::services::multichain::MultiChain;
+use crate::services::{blockchain_jobs, multichain::MultiChain, notifications};
 
 #[derive(Queueable)]
 pub struct PublishProcurementDocument {
     pub procurement: Procurement,
     pub document: ProcurementDocument,
+    /// The user who uploaded the document, told when the write fails.
+    pub user_id: Option<i64>,
 }
 
 #[job(
@@ -20,7 +22,21 @@ pub struct PublishProcurementDocument {
     timeout = 300.seconds(),
 )]
 impl PublishProcurementDocument {
-    pub async fn handle(self, multichain: Inject<MultiChain>) -> laravel::Result<()> {
+    pub async fn handle(self, attempt: &Attempt, multichain: Inject<MultiChain>) -> laravel::Result<()> {
+        let procurement_id = self.procurement.id;
+        let document_job_id = self.document.job_id.clone();
+
+        if let Err(error) = blockchain_jobs::mark_retry_if_needed(
+            attempt,
+            document_job_id.as_deref(),
+            procurement_id,
+            "Retrying the blockchain write.",
+        )
+        .await
+        {
+            tracing::warn!(%error, "Failed to store retrying document job status");
+        }
+
         let mut document = self.document;
         let bytes = laravel::storage::get_with_limit(&document.storage_path, 50 * 1024 * 1024).await?;
         let data_key = document.file_key.replace('/', "_");
@@ -200,7 +216,7 @@ impl PublishProcurementDocument {
         .await?;
 
         update!(document {
-            txid: Some(file_txid),
+            txid: Some(file_txid.clone()),
             blockchain_write_status: "done".to_owned(),
             blockchain_write_error: None::<String>,
         })
@@ -220,10 +236,26 @@ impl PublishProcurementDocument {
         tracing::debug!(%document_txid, "Published procurement document metadata");
 
         laravel::storage::delete(&document.storage_path).await?;
+
+        let result = json!({
+            "document_id": document.id,
+            "filename": document.filename,
+            "txid": file_txid,
+        });
+        if let Err(error) =
+            blockchain_jobs::complete_attempt(attempt, document_job_id.as_deref(), procurement_id, result).await
+        {
+            tracing::warn!(%error, "Failed to store completed document job status");
+        }
+
         Ok(())
     }
 
-    pub async fn failed(self, error: &laravel::Error) -> laravel::Result<()> {
+    pub async fn failed(self, error: &laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
+        let procurement_id = self.procurement.id;
+        let document_job_id = self.document.job_id.clone();
+        let pr_number = self.procurement.pr_number.clone();
+        let user_id = self.user_id;
         let mut document = self.document;
         let message = error.to_string();
         update!(document {
@@ -238,6 +270,25 @@ impl PublishProcurementDocument {
         })
         .await?;
         laravel::storage::delete(&document.storage_path).await?;
+
+        if let Err(error) =
+            blockchain_jobs::fail_attempt(attempt, document_job_id.as_deref(), procurement_id, &message).await
+        {
+            tracing::warn!(%error, "Failed to store failed document job status");
+        }
+
+        if let Err(error) = notifications::blockchain_job_failed(
+            user_id,
+            "upload_document",
+            &pr_number,
+            document_job_id.as_deref().unwrap_or_default(),
+            &message,
+        )
+        .await
+        {
+            tracing::warn!(%error, "Failed to notify the user about the failed blockchain job");
+        }
+
         Ok(())
     }
 }

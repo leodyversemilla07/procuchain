@@ -216,6 +216,7 @@ async fn document_job_publishes_file_data_and_document_metadata_to_multichain(ap
     app.job(PublishProcurementDocument {
         procurement: procurement.clone(),
         document: document.clone(),
+        user_id: Some(user.id),
     })
     .await
     .assert_succeeded();
@@ -284,9 +285,13 @@ async fn large_document_is_chunked_before_multichain_publication(app: Applicatio
             .push(json!({ "result": "status-txid", "error": null }))
             .push(json!({ "result": "event-txid", "error": null })),
     );
-    app.job(PublishProcurementDocument { procurement, document })
-        .await
-        .assert_succeeded();
+    app.job(PublishProcurementDocument {
+        procurement,
+        document,
+        user_id: Some(user.id),
+    })
+    .await
+    .assert_succeeded();
 
     http.assert_sent_count(6);
     http.assert_sent(|request| {

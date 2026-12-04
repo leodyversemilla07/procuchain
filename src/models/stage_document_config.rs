@@ -4,6 +4,9 @@ use serde_json::Value;
 #[model]
 pub struct StageDocumentConfig {
     pub id: i64,
+    pub txid: Option<String>,
+    pub data_hash: Option<String>,
+    pub blockchain_synced_at: Option<laravel::time::Timestamp>,
     pub stage: String,
     pub procurement_mode: String,
     pub stage_display_name: String,

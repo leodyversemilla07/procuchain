@@ -159,6 +159,7 @@ pub async fn record(
         }
     };
 
+    let actor_name = context.actor_name.clone().unwrap_or_else(|| "System".to_owned());
     let payload = json!({
         "id": entry.id,
         "user_id": entry.user_id,
@@ -170,7 +171,7 @@ pub async fn record(
         "new_values": new_values,
         "ip_address": context.ip_address,
         "user_agent": context.user_agent,
-        "actor_name": context.actor_name.unwrap_or_else(|| "System".to_owned()),
+        "actor_name": actor_name,
         "actor_blockchain_address": context.blockchain_address,
         "created_at": entry.created_at,
     });
@@ -187,6 +188,71 @@ pub async fn record(
     {
         tracing::error!(%error, audit_log_id = entry.id, "Failed to queue audit log publication");
     }
+
+    if is_critical(&action) {
+        let details = build_details(
+            &action,
+            subject_type.as_deref(),
+            subject_id.as_deref(),
+            old_values,
+            new_values,
+        );
+        if let Err(error) = crate::services::notifications::audit_event(
+            &action,
+            &actor_name,
+            subject_type.as_deref(),
+            subject_id.as_deref(),
+            &details,
+        )
+        .await
+        {
+            tracing::warn!(%error, action, "Failed to notify administrators about the audit event");
+        }
+    }
+}
+
+/// The sentence an audit notification describes the change with.
+fn build_details(
+    action: &str,
+    subject_type: Option<&str>,
+    subject_id: Option<&str>,
+    old_values: Option<Value>,
+    new_values: Option<Value>,
+) -> String {
+    let label = action_label(action);
+    let mut subject = subject_type.unwrap_or_default().to_owned();
+    if let Some(subject_id) = subject_id {
+        subject.push_str(&format!(" #{subject_id}"));
+    }
+
+    let mut details = if subject.is_empty() {
+        label
+    } else {
+        format!("{label}: {subject}")
+    };
+
+    match (old_values, new_values) {
+        (Some(old_values), Some(new_values)) => {
+            let mut changes = Vec::new();
+            if let (Some(old_values), Some(new_values)) = (old_values.as_object(), new_values.as_object()) {
+                for (key, new_value) in new_values {
+                    let old_value = old_values.get(key).unwrap_or(&Value::Null);
+                    if old_value != new_value {
+                        changes.push(format!("{key}: {old_value} -> {new_value}"));
+                    }
+                }
+            }
+            if !changes.is_empty() {
+                details.push_str(&format!(" — {}", changes.join("; ")));
+            }
+        }
+        (None, Some(new_values)) => {
+            details.push_str(&format!(" — {new_values}"));
+        }
+        _ => {}
+    }
+
+    details
 }
 
 pub fn action_label(action: &str) -> String {

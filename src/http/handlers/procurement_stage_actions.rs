@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::jobs::transition_procurement_stage::TransitionProcurementStage;
 use crate::models::{Procurement, ProcurementDocument, ProcurementPolicy, User};
-use crate::services::{audit_logs, workflow};
+use crate::services::{audit_logs, blockchain_jobs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -88,6 +88,7 @@ async fn complete_stage(user: &User, pr_number: &str, stage: &str) -> laravel::R
         document_count: documents.len() as i32,
         user_address: user.blockchain_address.clone().unwrap_or_else(|| user.email.clone()),
         user_name: user.name.clone(),
+        user_id: Some(user.id),
     };
     let job_id = queue_transition(&mut procurement, transition).await?;
     audit_logs::record(
@@ -153,6 +154,7 @@ async fn skip_stage(
         document_count: 0,
         user_address: user.blockchain_address.clone().unwrap_or_else(|| user.email.clone()),
         user_name: user.name.clone(),
+        user_id: Some(user.id),
     };
     let job_id = queue_transition(&mut procurement, transition).await?;
     audit_logs::record(
@@ -182,6 +184,9 @@ async fn queue_transition(
         blockchain_write_error: None::<String>,
     })
     .await?;
+    if let Err(error) = blockchain_jobs::start(&job_id, procurement.id).await {
+        tracing::warn!(%error, %job_id, "Failed to initialize blockchain job status");
+    }
 
     Ok(job_id)
 }

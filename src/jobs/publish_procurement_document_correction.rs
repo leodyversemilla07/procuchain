@@ -1,10 +1,10 @@
 use laravel::model::update;
 use laravel::prelude::*;
-use laravel::queue::{Queueable, job};
+use laravel::queue::{Attempt, Queueable, job};
 use serde_json::{Value, json};
 
 use crate::models::{Procurement, ProcurementDocumentCorrection};
-use crate::services::multichain::MultiChain;
+use crate::services::{blockchain_jobs, multichain::MultiChain, notifications};
 
 #[derive(Queueable)]
 pub struct PublishProcurementDocumentCorrection {
@@ -16,6 +16,8 @@ pub struct PublishProcurementDocumentCorrection {
     pub corrected_file_size: Option<i64>,
     pub corrected_file_hash: Option<String>,
     pub corrected_file_key: Option<String>,
+    /// The user who submitted the correction, told when the write fails.
+    pub user_id: Option<i64>,
 }
 
 #[job(
@@ -25,7 +27,21 @@ pub struct PublishProcurementDocumentCorrection {
     timeout = 300.seconds(),
 )]
 impl PublishProcurementDocumentCorrection {
-    pub async fn handle(mut self, multichain: Inject<MultiChain>) -> laravel::Result<()> {
+    pub async fn handle(mut self, attempt: &Attempt, multichain: Inject<MultiChain>) -> laravel::Result<()> {
+        let procurement_id = self.procurement.id;
+        let correction_job_id = self.correction.job_id.clone();
+
+        if let Err(error) = blockchain_jobs::mark_retry_if_needed(
+            attempt,
+            correction_job_id.as_deref(),
+            procurement_id,
+            "Retrying the blockchain write.",
+        )
+        .await
+        {
+            tracing::warn!(%error, "Failed to store retrying correction job status");
+        }
+
         let corrected_metadata = if let Some(path) = self.corrected_file_path.as_deref() {
             Some(
                 publish_corrected_file(
@@ -65,7 +81,7 @@ impl PublishProcurementDocumentCorrection {
             .await?;
 
         update!(self.correction {
-            txid: Some(txid),
+            txid: Some(txid.clone()),
             corrected_metadata: corrected_metadata.clone(),
             blockchain_write_status: "done".to_owned(),
             blockchain_write_error: None::<String>,
@@ -76,10 +92,25 @@ impl PublishProcurementDocumentCorrection {
             laravel::storage::delete(path).await?;
         }
 
+        let result = json!({
+            "correction_id": self.correction.id,
+            "txid": txid,
+            "corrected_metadata": corrected_metadata,
+        });
+        if let Err(error) =
+            blockchain_jobs::complete_attempt(attempt, correction_job_id.as_deref(), procurement_id, result).await
+        {
+            tracing::warn!(%error, "Failed to store completed correction job status");
+        }
+
         Ok(())
     }
 
-    pub async fn failed(mut self, error: &laravel::Error) -> laravel::Result<()> {
+    pub async fn failed(mut self, error: &laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
+        let procurement_id = self.procurement.id;
+        let correction_job_id = self.correction.job_id.clone();
+        let pr_number = self.procurement.pr_number.clone();
+        let user_id = self.user_id;
         update!(self.correction {
             blockchain_write_status: "failed".to_owned(),
             blockchain_write_error: Some(error.to_string().chars().take(200).collect::<String>()),
@@ -88,6 +119,30 @@ impl PublishProcurementDocumentCorrection {
         if let Some(path) = self.corrected_file_path.as_deref() {
             laravel::storage::delete(path).await?;
         }
+
+        if let Err(error) = blockchain_jobs::fail_attempt(
+            attempt,
+            correction_job_id.as_deref(),
+            procurement_id,
+            &error.to_string(),
+        )
+        .await
+        {
+            tracing::warn!(%error, "Failed to store failed correction job status");
+        }
+
+        if let Err(error) = notifications::blockchain_job_failed(
+            user_id,
+            "correct_document",
+            &pr_number,
+            correction_job_id.as_deref().unwrap_or_default(),
+            &error.to_string(),
+        )
+        .await
+        {
+            tracing::warn!(%error, "Failed to notify the user about the failed blockchain job");
+        }
+
         Ok(())
     }
 }

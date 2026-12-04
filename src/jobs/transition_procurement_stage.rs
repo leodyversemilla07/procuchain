@@ -1,10 +1,10 @@
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::queue::{Queueable, job};
+use laravel::queue::{Attempt, Queueable, job};
 use serde_json::{Value, json};
 
 use crate::models::{Procurement, ProcurementStage};
-use crate::services::{multichain::MultiChain, notifications};
+use crate::services::{blockchain_jobs, multichain::MultiChain, notifications};
 
 #[derive(Queueable)]
 pub struct TransitionProcurementStage {
@@ -18,6 +18,8 @@ pub struct TransitionProcurementStage {
     pub document_count: i32,
     pub user_address: String,
     pub user_name: String,
+    /// The user who submitted the transition, told when the write fails.
+    pub user_id: Option<i64>,
 }
 
 #[job(
@@ -27,9 +29,25 @@ pub struct TransitionProcurementStage {
     timeout = 90.seconds(),
 )]
 impl TransitionProcurementStage {
-    pub async fn handle(self, multichain: Inject<MultiChain>) -> laravel::Result<()> {
+    pub async fn handle(self, attempt: &Attempt, multichain: Inject<MultiChain>) -> laravel::Result<()> {
+        let procurement_id = self.procurement.id;
+        let persisted_job_id = self.procurement.job_id.clone();
+
+        if let Err(error) = blockchain_jobs::mark_retry_if_needed(
+            attempt,
+            persisted_job_id.as_deref(),
+            procurement_id,
+            "Retrying the blockchain write.",
+        )
+        .await
+        {
+            tracing::warn!(%error, "Failed to store retrying blockchain job status");
+        }
+
         if self.action == "repeat" {
-            return self.handle_repeat(multichain).await;
+            return self
+                .handle_repeat(multichain, attempt, procurement_id, persisted_job_id)
+                .await;
         }
 
         let mut procurement = self.procurement;
@@ -223,15 +241,27 @@ impl TransitionProcurementStage {
         };
 
         update!(procurement {
-            current_stage: Some(current_stage),
+            current_stage: Some(current_stage.clone()),
             previous_status: procurement.current_status.clone(),
-            current_status: Some(current_status),
+            current_status: Some(current_status.clone()),
             status_txid: Some(current_status_txid.clone()),
-            txid: Some(current_status_txid),
+            txid: Some(current_status_txid.clone()),
             blockchain_write_status: "done".to_owned(),
             blockchain_write_error: None::<String>,
         })
         .await?;
+
+        let result = json!({
+            "pr_number": procurement.pr_number,
+            "stage": current_stage,
+            "status": current_status,
+            "txid": current_status_txid,
+        });
+        if let Err(error) =
+            blockchain_jobs::complete_attempt(attempt, persisted_job_id.as_deref(), procurement_id, result).await
+        {
+            tracing::warn!(%error, "Failed to store completed stage transition job status");
+        }
 
         if self.action == "complete"
             && let Err(error) = notifications::stage_updated(
@@ -249,7 +279,13 @@ impl TransitionProcurementStage {
         Ok(())
     }
 
-    async fn handle_repeat(self, multichain: Inject<MultiChain>) -> laravel::Result<()> {
+    async fn handle_repeat(
+        self,
+        multichain: Inject<MultiChain>,
+        attempt: &Attempt,
+        procurement_id: i64,
+        persisted_job_id: Option<String>,
+    ) -> laravel::Result<()> {
         let mut procurement = self.procurement;
         let repeated_at = laravel::now().timestamp();
         let ongoing_status = ongoing_status(&self.stage);
@@ -311,20 +347,41 @@ impl TransitionProcurementStage {
         })
         .await?;
         update!(procurement {
-            current_stage: Some(self.stage),
+            current_stage: Some(self.stage.clone()),
             previous_status: procurement.current_status.clone(),
             current_status: Some(ongoing_status.to_owned()),
             status_txid: Some(status_txid.clone()),
-            txid: Some(status_txid),
+            txid: Some(status_txid.clone()),
             blockchain_write_status: "done".to_owned(),
             blockchain_write_error: None::<String>,
         })
         .await?;
 
+        let result = json!({
+            "pr_number": procurement.pr_number,
+            "stage": self.stage,
+            "status": ongoing_status,
+            "txid": status_txid,
+        });
+        if let Err(error) =
+            blockchain_jobs::complete_attempt(attempt, persisted_job_id.as_deref(), procurement_id, result).await
+        {
+            tracing::warn!(%error, "Failed to store completed stage repetition job status");
+        }
+
         Ok(())
     }
 
-    pub async fn failed(self, error: &laravel::Error) -> laravel::Result<()> {
+    pub async fn failed(self, error: &laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
+        let procurement_id = self.procurement.id;
+        let persisted_job_id = self.procurement.job_id.clone();
+        let pr_number = self.procurement.pr_number.clone();
+        let user_id = self.user_id;
+        let operation = match self.action.as_str() {
+            "skip" => "skip_stage",
+            "repeat" => "repeat_stage",
+            _ => "mark_stage_complete",
+        };
         let mut procurement = self.procurement;
         let message = error.to_string();
         update!(procurement {
@@ -332,6 +389,25 @@ impl TransitionProcurementStage {
             blockchain_write_error: Some(message.chars().take(200).collect::<String>()),
         })
         .await?;
+
+        if let Err(error) =
+            blockchain_jobs::fail_attempt(attempt, persisted_job_id.as_deref(), procurement_id, &message).await
+        {
+            tracing::warn!(%error, "Failed to store failed stage transition job status");
+        }
+
+        if let Err(error) = notifications::blockchain_job_failed(
+            user_id,
+            operation,
+            &pr_number,
+            persisted_job_id.as_deref().unwrap_or_default(),
+            &message,
+        )
+        .await
+        {
+            tracing::warn!(%error, "Failed to notify the user about the failed blockchain job");
+        }
+
         Ok(())
     }
 }

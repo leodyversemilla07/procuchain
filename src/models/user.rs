@@ -3,7 +3,10 @@ use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::notification::{Receives, ReceivesMail};
 use laravel::time::Timestamp;
+
+use crate::notifications::web_push::WebPush;
 
 #[model]
 #[derive(Authenticatable, MustVerifyEmail)]
@@ -58,6 +61,52 @@ impl User {
 
     pub fn has_enabled_two_factor(&self) -> bool {
         self.two_factor_confirmed_at.is_some() && self.two_factor_secret.is_some()
+    }
+
+    pub fn can_manage_procurement(&self) -> bool {
+        matches!(self.role.as_deref(), Some("admin" | "bac_secretariat"))
+    }
+
+    pub fn can_approve_procurement(&self) -> bool {
+        matches!(self.role.as_deref(), Some("admin" | "bac_chairman" | "hope"))
+    }
+
+    pub fn can_manage_documents(&self) -> bool {
+        matches!(self.role.as_deref(), Some("admin" | "bac_secretariat"))
+    }
+
+    pub fn can_view_documents(&self) -> bool {
+        matches!(
+            self.role.as_deref(),
+            Some("admin" | "bac_secretariat" | "bac_chairman" | "hope")
+        )
+    }
+
+    pub fn can_manage_stages(&self) -> bool {
+        matches!(self.role.as_deref(), Some("admin" | "bac_secretariat"))
+    }
+
+    pub fn can_access_blockchain(&self) -> bool {
+        matches!(
+            self.role.as_deref(),
+            Some("admin" | "bac_secretariat" | "bac_chairman" | "hope")
+        )
+    }
+
+    pub fn can_manage_users(&self) -> bool {
+        self.role.as_deref() == Some("admin")
+    }
+}
+
+impl ReceivesMail for User {
+    fn mail_address(&self) -> Option<Address> {
+        Some(Address::new(&self.email).with_name(&self.name))
+    }
+}
+
+impl Receives<WebPush> for User {
+    fn route(&self) -> Option<i64> {
+        Some(self.id)
     }
 }
 

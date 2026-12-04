@@ -11,6 +11,12 @@ pub struct Sentry {
 pub struct WebPushConfig {
     #[env("VAPID_PUBLIC_KEY")]
     pub public_key: Option<String>,
+    /// The VAPID private key, either a PEM document or a base64url encoded key.
+    #[env("VAPID_PRIVATE_KEY")]
+    pub private_key: Option<String>,
+    /// The contact the push service uses to reach the application owner.
+    #[env("VAPID_SUBJECT")]
+    pub subject: Option<String>,
 }
 
 #[derive(Debug, Clone, Section)]
@@ -45,4 +51,6 @@ pub struct MultiChainConfig {
     pub timeout: ExactDuration,
     #[env("MULTICHAIN_NETWORK_NODES_JSON")]
     pub network_nodes_json: Option<String>,
+    #[env("MULTICHAIN_AUDIT_STREAMS_ENABLED", default = true)]
+    pub audit_streams_enabled: bool,
 }

@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use sha2::{Digest, Sha256};
 
 use crate::models::{DocumentViewLog, Procurement, ProcurementDocument, ProcurementDocumentPolicy, User};
-use crate::services::{audit_logs, multichain::MultiChain};
+use crate::services::{audit_logs, audit_streams, multichain::MultiChain};
 
 pub async fn show(
     Authenticated(user): Authenticated<User>,
@@ -33,7 +33,7 @@ pub async fn show(
         return Err(laravel::abort(502));
     }
 
-    create!(DocumentViewLog {
+    let view = create!(DocumentViewLog {
         user_id: user.id,
         file_key: document.file_key.clone(),
         pr_number: procurement.pr_number.clone(),
@@ -48,6 +48,7 @@ pub async fn show(
         ..
     })
     .await?;
+    audit_streams::document_access(&view).await;
     audit_logs::record(
         "document.downloaded",
         Some("document"),

@@ -39,6 +39,7 @@ pub async fn show(
     let report = verification_report(&procurement, &documents, workflow, stage, None, &user, &multichain).await?;
     let status_stage = procurement.current_stage.as_deref().unwrap_or(stage);
     let status = procurement.current_status.as_deref().unwrap_or_default();
+    let phase = workflow::phase_for_stage(status_stage);
 
     Ok(inertia::render(
         "procurements/verification",
@@ -50,8 +51,8 @@ pub async fn show(
                 "stage_formatted": title_case(status_stage),
                 "current_status": status,
                 "status_formatted": title_case(status),
-                "phase": phase_for_stage(status_stage),
-                "phase_display_name": title_case(phase_for_stage(status_stage)),
+                "phase": phase.key,
+                "phase_display_name": phase.display_name,
             }),
         },
     ))
@@ -547,12 +548,4 @@ fn title_case(value: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
-}
-
-fn phase_for_stage(stage: &str) -> &'static str {
-    match stage {
-        "procurement_initiation" | "pre_procurement_conference" | "bidding_documents" => "pre-procurement",
-        "contract_implementation" | "notice_to_proceed" | "contract_completion" => "post-procurement",
-        _ => "procurement",
-    }
 }

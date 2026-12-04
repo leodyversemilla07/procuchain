@@ -6,7 +6,7 @@ use serde_json::json;
 
 use crate::jobs::publish_procurement_decision::PublishProcurementDecision;
 use crate::models::{Procurement, ProcurementPolicy, User};
-use crate::services::{audit_logs, workflow};
+use crate::services::{audit_logs, blockchain_jobs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -107,6 +107,7 @@ async fn dispatch(
         was_held,
         user_address: user.blockchain_address.clone().unwrap_or_else(|| user.email.clone()),
         user_name: user.name.clone(),
+        user_id: Some(user.id),
     }
     .dispatch()
     .await?
@@ -117,6 +118,9 @@ async fn dispatch(
         blockchain_write_error: None::<String>,
     })
     .await?;
+    if let Err(error) = blockchain_jobs::start(&job_id, procurement.id).await {
+        tracing::warn!(%error, %job_id, "Failed to initialize blockchain job status");
+    }
     let action = match decision_type {
         "pre_bid_conference" => "procurement.pre_bid_decision_published",
         "supplemental_bid_bulletin" => "procurement.supplemental_bulletin_published",

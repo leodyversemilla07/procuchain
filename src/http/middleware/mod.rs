@@ -1,11 +1,15 @@
+mod check_blocked_ip;
 mod handle_inertia_requests;
+mod security_headers;
 
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
 use crate::models::User;
 
+pub use check_blocked_ip::check_blocked_ip as check_blocked_ip_middleware;
 pub use handle_inertia_requests::HandleInertiaRequests;
+pub use security_headers::security_headers as security_headers_middleware;
 
 #[middleware]
 pub async fn example_middleware(request: Request, next: Next) -> Response {

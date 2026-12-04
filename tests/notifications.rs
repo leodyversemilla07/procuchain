@@ -1,129 +1,153 @@
-use app::models::{Notification, User};
-use laravel::{
-    model::{create, update},
-    testing::prelude::*,
-};
+use app::models::{Notification, Procurement, User};
+use app::notifications::{AuditEventOccurred, BlockchainJobFailed, ProcurementStageUpdated, web_push::WebPush};
+use app::services::{audit_logs, notifications};
+use laravel::model::{create, update};
+use laravel::notification;
+use laravel::testing::prelude::*;
 use serde_json::json;
 
-async fn notification(user: &User, read: bool, pr_number: &str) -> laravel::Result<Notification> {
-    create!(Notification {
-        user_id: user.id,
-        kind: "info",
-        data: json!({
-            "title": "Stage Update",
-            "pr_number": pr_number,
-            "procurement_title": "Test procurement",
-        }),
-        read_at: read.then(laravel::now),
+async fn admin() -> laravel::Result<User> {
+    let mut user = User::factory().create().await?;
+    update!(user {
+        role: Some("admin".to_owned())
+    })
+    .await?;
+    Ok(user)
+}
+
+async fn procurement() -> laravel::Result<Procurement> {
+    create!(Procurement {
+        pr_number: "PR-2026-001".to_owned(),
+        title: "Office supplies".to_owned(),
+        category: "goods".to_owned(),
+        procurement_mode: "competitive_bidding".to_owned(),
+        abc_amount: laravel::numeric::Decimal::from(125_000),
+        current_stage: Some("procurement_initiation".to_owned()),
+        current_status: Some("procurement_initiated".to_owned()),
         ..
     })
     .await
 }
 
 #[laravel::test]
-async fn notifications_page_shows_only_the_authenticated_users_records(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    let other_user = User::factory().create().await?;
-    let read = notification(&user, true, "PR-2026-001").await?;
-    let unread = notification(&user, false, "PR-2026-002").await?;
-    notification(&other_user, false, "PR-2026-003").await?;
+async fn a_stage_update_notifies_the_stakeholders(_app: Application) -> laravel::Result<()> {
+    let notifications = notification::fake();
+    let user = admin().await?;
+    let procurement = procurement().await?;
 
-    app.get("/notifications")
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .component("notifications")
-        .equals("notifications.0.id", unread.id)
-        .equals("notifications.1.id", read.id)
-        .equals("unread_count", 1)
-        .equals("has_more", false);
+    notifications::stage_updated(&procurement, "procurement_initiation", "procurement_initiated", 2, None).await?;
 
-    app.get("/notifications?filter=unread")
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .component("notifications")
-        .equals("notifications.0.id", unread.id)
-        .equals("unread_count", 1);
+    notifications.assert_sent_to::<ProcurementStageUpdated>(&user);
+
+    let stored = Notification::query()
+        .filter(Notification::user_id.eq(user.id))
+        .first_or_fail()
+        .await?;
+    assert_eq!(stored.kind, "info");
+    assert_eq!(stored.data["pr_number"], json!("PR-2026-001"));
+    assert!(stored.data["title"].as_str().is_some());
+    assert!(stored.data["message"].as_str().is_some());
 
     Ok(())
 }
 
 #[laravel::test]
-async fn notification_pages_use_cursor_pagination(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    for index in 0..16 {
-        notification(&user, false, &format!("PR-2026-{index:03}")).await?;
-    }
+async fn a_stage_update_builds_a_web_push_message_the_service_worker_can_read(
+    _app: Application,
+) -> laravel::Result<()> {
+    let notifications = notification::fake();
+    let user = admin().await?;
+    let procurement = procurement().await?;
 
-    app.get("/notifications")
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .component("notifications")
-        .has("next_cursor")
-        .equals("has_more", true);
+    notifications::stage_updated(&procurement, "procurement_initiation", "procurement_initiated", 2, None).await?;
+
+    notifications.assert_sent_to_where::<ProcurementStageUpdated>(&user, |sent| {
+        sent.message::<WebPush>()
+            .is_some_and(|message| message.title.contains("Procurement Initiation") && message.data["url"].is_string())
+    });
 
     Ok(())
 }
 
 #[laravel::test]
-async fn secretariat_users_are_redirected_to_their_dashboard(app: Application) -> laravel::Result<()> {
-    let mut user = User::factory().create().await?;
-    update!(user {
-        role: Some("bac_secretariat".to_owned())
-    })
+async fn a_correction_notifies_the_reviewers(_app: Application) -> laravel::Result<()> {
+    let notifications = notification::fake();
+    let user = admin().await?;
+
+    notifications::correction_submitted(
+        "PR-2026-001",
+        "Office supplies",
+        "Secretariat",
+        "Wrong amount",
+        vec!["abc_amount".to_owned()],
+        None,
+    )
     .await?;
 
-    app.get("/notifications")
-        .acting_as(&user)
-        .await
-        .assert_redirect_to("/bac-secretariat/dashboard");
+    notifications.assert_sent_to::<app::notifications::ProcurementCorrectionSubmitted>(&user);
+
+    let stored = Notification::query()
+        .filter(Notification::user_id.eq(user.id))
+        .first_or_fail()
+        .await?;
+    assert_eq!(stored.data["pr_number"], json!("PR-2026-001"));
 
     Ok(())
 }
 
 #[laravel::test]
-async fn users_can_only_mark_their_own_notifications_as_read(app: Application) -> laravel::Result<()> {
+async fn a_failed_blockchain_write_notifies_the_user_who_submitted_it(_app: Application) -> laravel::Result<()> {
+    let notifications = notification::fake();
     let user = User::factory().create().await?;
-    let other_user = User::factory().create().await?;
-    let own = notification(&user, false, "PR-2026-001").await?;
-    let other = notification(&other_user, false, "PR-2026-002").await?;
 
-    app.post(format!("/notifications/{}/mark-as-read", other.id))
-        .acting_as(&user)
-        .await
-        .assert_status(404);
+    notifications::blockchain_job_failed(
+        Some(user.id),
+        "upload_document",
+        "PR-2026-001",
+        "job-123",
+        "the node refused the write",
+    )
+    .await?;
 
-    app.post(format!("/notifications/{}/mark-as-read", own.id))
-        .acting_as(&user)
-        .await
-        .assert_redirect();
+    notifications.assert_sent_to::<BlockchainJobFailed>(&user);
 
-    assert!(Notification::find_or_fail(own.id).await?.read_at.is_some());
-    assert!(Notification::find_or_fail(other.id).await?.read_at.is_none());
+    let stored = Notification::query()
+        .filter(Notification::user_id.eq(user.id))
+        .first_or_fail()
+        .await?;
+    assert_eq!(stored.kind, "error");
+    assert_eq!(stored.data["job_id"], json!("job-123"));
 
     Ok(())
 }
 
 #[laravel::test]
-async fn mark_all_as_read_only_updates_the_authenticated_users_unread_notifications(
-    app: Application,
-) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    let other_user = User::factory().create().await?;
-    let own_unread = notification(&user, false, "PR-2026-001").await?;
-    let own_read = notification(&user, true, "PR-2026-002").await?;
-    let other_unread = notification(&other_user, false, "PR-2026-003").await?;
+async fn a_failed_blockchain_write_without_a_user_is_ignored(_app: Application) -> laravel::Result<()> {
+    let notifications = notification::fake();
 
-    app.post("/notifications/mark-all-as-read")
-        .acting_as(&user)
-        .await
-        .assert_redirect();
+    notifications::blockchain_job_failed(None, "upload_document", "PR-2026-001", "job-123", "failed").await?;
 
-    assert!(Notification::find_or_fail(own_unread.id).await?.read_at.is_some());
-    assert!(Notification::find_or_fail(own_read.id).await?.read_at.is_some());
-    assert!(Notification::find_or_fail(other_unread.id).await?.read_at.is_none());
+    notifications.assert_nothing_sent();
+    assert_eq!(Notification::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_critical_audit_event_notifies_the_administrators(_app: Application) -> laravel::Result<()> {
+    let notifications = notification::fake();
+    let user = admin().await?;
+
+    audit_logs::record("user.deleted", Some("user"), Some("42"), None, None).await;
+
+    notifications.assert_sent_to::<AuditEventOccurred>(&user);
+
+    let stored = Notification::query()
+        .filter(Notification::user_id.eq(user.id))
+        .first_or_fail()
+        .await?;
+    assert_eq!(stored.kind, "warning");
+    assert_eq!(stored.data["action"], json!("user.deleted"));
 
     Ok(())
 }

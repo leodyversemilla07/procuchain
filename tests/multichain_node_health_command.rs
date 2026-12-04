@@ -1,3 +1,4 @@
+use app::console::multichain_node_health::STREAMS;
 use laravel::http::client::{self, Request};
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -41,7 +42,7 @@ async fn healthy_nodes_report_every_subscribed_stream(app: Application) -> larav
         .assert_successful()
         .assert_error_output_contains("1 healthy, 0 repaired, 0 unhealthy");
 
-    http.assert_sent_count(14);
+    http.assert_sent_count(STREAMS.len() + 1);
     http.assert_sent(|request| request.data()["method"] == "getinfo");
     http.assert_sent(|request| {
         request.data()["method"] == "liststreamitems" && request.data()["params"][0] == "procurement.metadata"
@@ -84,7 +85,7 @@ async fn missing_streams_are_resubscribed_unless_the_node_was_intentionally_purg
             && request.data()["method"] == "subscribe"
             && request.data()["params"][0] == "procurement.metadata"
     });
-    http.assert_sent_count(16);
+    http.assert_sent_count(STREAMS.len() + 3);
 
     Ok(())
 }

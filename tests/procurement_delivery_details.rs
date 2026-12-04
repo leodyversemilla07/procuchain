@@ -126,6 +126,7 @@ async fn publishing_delivery_details_updates_procurement_and_multichain(app: App
         delivery_date,
         delivery_term_days: 30,
         user_address: "secretariat-address".to_owned(),
+        user_id: Some(user.id),
     })
     .await
     .assert_succeeded();

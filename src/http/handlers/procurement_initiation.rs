@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::jobs::publish_procurement::PublishProcurement;
 use crate::models::{Procurement, ProcurementPolicy, User};
-use crate::services::{audit_logs, workflow};
+use crate::services::{audit_logs, blockchain_jobs, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -191,6 +191,7 @@ pub async fn store(
     let job_id = PublishProcurement {
         procurement: procurement.clone(),
         user_name: user.name.clone(),
+        user_id: Some(user.id),
     }
     .dispatch()
     .await?
@@ -199,6 +200,9 @@ pub async fn store(
         job_id: Some(job_id.clone())
     })
     .await?;
+    if let Err(error) = blockchain_jobs::start(&job_id, procurement.id).await {
+        tracing::warn!(%error, %job_id, "Failed to initialize blockchain job status");
+    }
     audit_logs::record(
         "procurement.initiated",
         Some("procurement"),

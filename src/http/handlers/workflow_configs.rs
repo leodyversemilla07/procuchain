@@ -1,12 +1,12 @@
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{FoundOrCreated, create};
 use laravel::prelude::*;
 use laravel::validation::Valid;
 use serde_json::json;
 
 use crate::models::{ProcurementWorkflowConfig, SettingsPolicy, User};
-use crate::services::{audit_logs, workflow};
+use crate::services::{audit_logs, audit_streams, workflow};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -119,7 +119,7 @@ pub async fn update_config(
     let stage_count = input.stages.len();
     let optional_stage_count = optional.len();
     let definition = workflow::mode_definition(&mode).expect("validated workflow mode");
-    ProcurementWorkflowConfig::update_or_create(
+    let config = ProcurementWorkflowConfig::update_or_create(
         ProcurementWorkflowConfig::procurement_mode.eq(&mode),
         create!(ProcurementWorkflowConfig {
             display_name: definition["name"].as_str().unwrap_or_default(),
@@ -131,7 +131,11 @@ pub async fn update_config(
             ..
         }),
     )
+    .found_or_created()
     .await?;
+    let updated = matches!(config, FoundOrCreated::Found(_));
+    let config = config.into_model();
+    audit_streams::workflow_config(&config, updated).await;
     audit_logs::record(
         "admin.workflow_config_updated",
         Some("workflow_config"),

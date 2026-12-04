@@ -14,6 +14,60 @@ static DOCUMENTS: LazyLock<Vec<Value>> = LazyLock::new(|| {
         .expect("PHP document types must be valid JSON")
 });
 
+#[derive(Clone, Copy)]
+pub struct ProcurementPhase {
+    pub key: &'static str,
+    pub slug: &'static str,
+    pub display_name: &'static str,
+}
+
+pub fn phase_for_stage(stage: &str) -> ProcurementPhase {
+    match stage {
+        "procurement_initiation" | "pre_procurement_conference" | "bidding_documents" | "request_for_quotation" => {
+            ProcurementPhase {
+                key: "pre_procurement",
+                slug: "pre-procurement",
+                display_name: "Pre-Procurement",
+            }
+        }
+        "notice_of_award"
+        | "performance_bond_contract_and_po"
+        | "notice_to_proceed"
+        | "monitoring"
+        | "completion"
+        | "completed" => ProcurementPhase {
+            key: "post_procurement",
+            slug: "post-procurement",
+            display_name: "Post-Procurement",
+        },
+        _ => ProcurementPhase {
+            key: "procurement",
+            slug: "procurement",
+            display_name: "Procurement",
+        },
+    }
+}
+
+pub fn phase_from_key(key: &str) -> ProcurementPhase {
+    match key {
+        "pre_procurement" | "pre-procurement" => ProcurementPhase {
+            key: "pre_procurement",
+            slug: "pre-procurement",
+            display_name: "Pre-Procurement",
+        },
+        "post_procurement" | "post-procurement" => ProcurementPhase {
+            key: "post_procurement",
+            slug: "post-procurement",
+            display_name: "Post-Procurement",
+        },
+        _ => ProcurementPhase {
+            key: "procurement",
+            slug: "procurement",
+            display_name: "Procurement",
+        },
+    }
+}
+
 pub fn defaults() -> &'static [Value] {
     &WORKFLOWS
 }

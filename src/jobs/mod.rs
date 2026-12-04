@@ -1,5 +1,6 @@
 pub mod integrity_breach_digest;
 pub mod publish_audit_log;
+pub mod publish_audit_stream;
 pub mod publish_delivery_details;
 pub mod publish_procurement;
 pub mod publish_procurement_correction;
@@ -7,5 +8,6 @@ pub mod publish_procurement_decision;
 pub mod publish_procurement_document;
 pub mod publish_procurement_document_correction;
 pub mod publish_user_registration;
+pub mod resolve_login_location;
 pub mod run_integrity_verification;
 pub mod transition_procurement_stage;

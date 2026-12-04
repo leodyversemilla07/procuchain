@@ -1,0 +1,16 @@
+<h1>Blockchain operation failed</h1>
+
+<p>Hello {{ name }},</p>
+
+<p>A blockchain operation you submitted failed permanently after all retry attempts.</p>
+
+<ul>
+    <li><strong>Operation:</strong> {{ operation_label }}</li>
+    <li><strong>Procurement number:</strong> {{ pr_number }}</li>
+    <li><strong>Job ID:</strong> {{ job_id }}</li>
+    <li><strong>Error:</strong> {{ error_message }}</li>
+</ul>
+
+<p>Please re-submit the action. If the problem persists, contact your system administrator and provide the Job ID above.</p>
+
+<p><a href="{{ action_url }}">Go to the procurement</a></p>
