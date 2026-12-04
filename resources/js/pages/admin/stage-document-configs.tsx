@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AdminSettingsLayout } from '@/layouts/admin-settings-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Edit, FileText } from 'lucide-react';
@@ -41,18 +42,23 @@ export default function StageDocumentConfigs(props: Props) {
                 <label htmlFor="mode" className="font-medium">
                     Procurement mode
                 </label>
-                <select
+                <Select
                     id="mode"
-                    className="h-9 rounded-md border bg-background px-3"
+                    items={props.modes.map((mode) => ({ value: mode.value, label: mode.display_name }))}
                     value={props.selectedMode}
-                    onChange={(event) => router.get('/admin/stage-documents', { mode: event.target.value })}
+                    onValueChange={(value) => value && router.get('/admin/stage-documents', { mode: value })}
                 >
-                    {props.modes.map((mode) => (
-                        <option key={mode.value} value={mode.value}>
-                            {mode.display_name}
-                        </option>
-                    ))}
-                </select>
+                    <SelectTrigger className="h-9">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {props.modes.map((mode) => (
+                            <SelectItem key={mode.value} value={mode.value}>
+                                {mode.display_name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
                 <Badge variant="outline">{props.selectedModeDisplayName}</Badge>
             </div>
             <div className="space-y-6">

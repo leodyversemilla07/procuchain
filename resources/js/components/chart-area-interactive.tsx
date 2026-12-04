@@ -136,7 +136,11 @@ export default function Component() {
                     <CardTitle>Area Chart - Interactive</CardTitle>
                     <CardDescription>Showing total visitors for the last 3 months</CardDescription>
                 </div>
-                <Select value={timeRange} onValueChange={(value) => value && setTimeRange(value)}>
+                <Select
+                    items={{ '90d': 'Last 3 months', '30d': 'Last 30 days', '7d': 'Last 7 days' }}
+                    value={timeRange}
+                    onValueChange={(value) => value && setTimeRange(value)}
+                >
                     <SelectTrigger className="w-[160px] rounded-lg sm:ml-auto" aria-label="Select a value">
                         <SelectValue placeholder="Last 3 months" />
                     </SelectTrigger>

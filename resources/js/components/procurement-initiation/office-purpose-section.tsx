@@ -44,7 +44,7 @@ export function OfficePurposeSection({
                             <span className="text-destructive">*</span>
                         </FieldLabel>
                         <FieldDescription>Select the office requesting this procurement</FieldDescription>
-                        <Select value={data.office} onValueChange={(value) => value && handleFieldChange('office', value)}>
+                        <Select id="office" value={data.office} onValueChange={(value) => value && handleFieldChange('office', value)}>
                             <SelectTrigger className={hasError('office') ? 'border-destructive ring-destructive/30' : ''}>
                                 <SelectValue placeholder="Select office">{() => selectedOfficeLabel}</SelectValue>
                             </SelectTrigger>
@@ -66,6 +66,7 @@ export function OfficePurposeSection({
                         <FieldLabel htmlFor="end_user">End User (Optional)</FieldLabel>
                         <FieldDescription>If different from the office, specify the actual end user</FieldDescription>
                         <Select
+                            id="end_user"
                             value={data.end_user}
                             onValueChange={(value) => {
                                 if (!value) return;

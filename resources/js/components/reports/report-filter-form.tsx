@@ -36,8 +36,8 @@ const FILTER_TYPE_LABELS: Record<ReportFilters['filter_type'], string> = {
 function YearSelect({ value, onChange, years }: { value?: number; onChange: (v: number) => void; years: number[] }) {
     return (
         <div className="flex flex-col gap-2">
-            <Label>Year</Label>
-            <Select value={value?.toString()} onValueChange={(v) => v && onChange(parseInt(v))}>
+            <Label htmlFor="report-year">Year</Label>
+            <Select id="report-year" value={value?.toString() ?? ''} onValueChange={(v) => v && onChange(parseInt(v))}>
                 <SelectTrigger className="w-full">
                     <SelectValue>{() => value?.toString() ?? 'Year'}</SelectValue>
                 </SelectTrigger>
@@ -72,8 +72,12 @@ export function ReportFilterForm({ filters, onFilterChange, onGenerate, onExport
             <CardContent className="flex flex-col gap-4">
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     <div className="flex flex-col gap-2">
-                        <Label>Filter Type</Label>
-                        <Select value={filters.filter_type} onValueChange={(value) => value && onFilterChange('filter_type', value)}>
+                        <Label htmlFor="report-filter-type">Filter Type</Label>
+                        <Select
+                            id="report-filter-type"
+                            value={filters.filter_type}
+                            onValueChange={(value) => value && onFilterChange('filter_type', value)}
+                        >
                             <SelectTrigger className="w-full">
                                 <SelectValue>{() => selectedFilterTypeLabel}</SelectValue>
                             </SelectTrigger>
@@ -91,9 +95,10 @@ export function ReportFilterForm({ filters, onFilterChange, onGenerate, onExport
                     {filters.filter_type === 'month' && (
                         <>
                             <div className="flex flex-col gap-2">
-                                <Label>Month</Label>
+                                <Label htmlFor="report-month">Month</Label>
                                 <Select
-                                    value={filters.month?.toString()}
+                                    id="report-month"
+                                    value={filters.month?.toString() ?? ''}
                                     onValueChange={(value) => value && onFilterChange('month', parseInt(value))}
                                 >
                                     <SelectTrigger className="w-full">
@@ -117,9 +122,10 @@ export function ReportFilterForm({ filters, onFilterChange, onGenerate, onExport
                     {filters.filter_type === 'quarter' && (
                         <>
                             <div className="flex flex-col gap-2">
-                                <Label>Quarter</Label>
+                                <Label htmlFor="report-quarter">Quarter</Label>
                                 <Select
-                                    value={filters.quarter?.toString()}
+                                    id="report-quarter"
+                                    value={filters.quarter?.toString() ?? ''}
                                     onValueChange={(value) => value && onFilterChange('quarter', parseInt(value))}
                                 >
                                     <SelectTrigger className="w-full">

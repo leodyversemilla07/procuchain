@@ -77,8 +77,18 @@ export const Pagination: React.FC<PaginationProps> = ({
                 {onPageSizeChange && (
                     <div className="order-2 flex items-center gap-2 sm:order-1">
                         <span className="text-muted-foreground text-sm whitespace-nowrap">Rows per page</span>
-                        <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
-                            <SelectTrigger className="focus:ring-ring focus:border-ring bg-background h-8 w-[70px] rounded border px-2">
+                        <Select
+                            items={[
+                                ...pageSizeOptions.map((size) => ({ value: String(size), label: String(size) })),
+                                { value: '9999', label: 'All' },
+                            ]}
+                            value={String(pageSize)}
+                            onValueChange={(v) => onPageSizeChange(Number(v))}
+                        >
+                            <SelectTrigger
+                                className="focus:ring-ring focus:border-ring bg-background h-8 w-[70px] rounded border px-2"
+                                aria-label="Rows per page"
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

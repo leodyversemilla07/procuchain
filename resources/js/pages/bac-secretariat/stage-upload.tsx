@@ -1,6 +1,15 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { DeliveryDetailsPanel } from '@/components/procurement/stage-upload/delivery-details-panel';
 import { useBlockchainJob } from '@/hooks/use-blockchain-job';
 import BacSecretariatLayout from '@/layouts/bac-secretariat-layout';
@@ -179,33 +188,41 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
                                     <label htmlFor="document-type" className="text-sm font-medium">
                                         Document type
                                     </label>
-                                    <select
+                                    <Select
                                         id="document-type"
+                                        items={options.map((option) => ({
+                                            value: option.value,
+                                            label: option.display_name,
+                                        }))}
                                         value={documentType}
-                                        onChange={(event) => setDocumentType(event.target.value)}
-                                        className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-                                        required
+                                        onValueChange={(value) => value && setDocumentType(value)}
                                     >
-                                        <option value="">Select a stage document</option>
-                                        {documentGuide.required_documents.length > 0 && (
-                                            <optgroup label="Required">
-                                                {documentGuide.required_documents.map((item) => (
-                                                    <option key={item.value} value={item.value}>
-                                                        {item.display_name}
-                                                    </option>
-                                                ))}
-                                            </optgroup>
-                                        )}
-                                        {documentGuide.optional_documents.length > 0 && (
-                                            <optgroup label="Optional">
-                                                {documentGuide.optional_documents.map((item) => (
-                                                    <option key={item.value} value={item.value}>
-                                                        {item.display_name}
-                                                    </option>
-                                                ))}
-                                            </optgroup>
-                                        )}
-                                    </select>
+                                        <SelectTrigger className="h-10 w-full">
+                                            <SelectValue placeholder="Select a stage document" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {documentGuide.required_documents.length > 0 && (
+                                                <SelectGroup>
+                                                    <SelectLabel>Required</SelectLabel>
+                                                    {documentGuide.required_documents.map((item) => (
+                                                        <SelectItem key={item.value} value={item.value}>
+                                                            {item.display_name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            )}
+                                            {documentGuide.optional_documents.length > 0 && (
+                                                <SelectGroup>
+                                                    <SelectLabel>Optional</SelectLabel>
+                                                    {documentGuide.optional_documents.map((item) => (
+                                                        <SelectItem key={item.value} value={item.value}>
+                                                            {item.display_name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            )}
+                                        </SelectContent>
+                                    </Select>
                                     {errors.document_type && (
                                         <p className="text-destructive text-sm">{errors.document_type}</p>
                                     )}

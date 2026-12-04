@@ -148,6 +148,7 @@ export function BasicInfoSection({
                         </FieldLabel>
                         <FieldDescription>Type of items/services to be procured</FieldDescription>
                         <Select
+                            id="description"
                             value={data.description}
                             onValueChange={(value) => {
                                 if (!value) return;

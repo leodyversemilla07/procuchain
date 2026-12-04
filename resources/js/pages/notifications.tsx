@@ -212,8 +212,12 @@ export default function Notifications() {
                     description="Stay updated with your procurement activities and updates."
                     actions={
                         <div className="flex flex-wrap items-center gap-2">
-                            <Select value={filter} onValueChange={applyFilter}>
-                                <SelectTrigger className="w-36">
+                            <Select
+                                items={{ all: 'All', unread: 'Unread', read: 'Read' }}
+                                value={filter}
+                                onValueChange={applyFilter}
+                            >
+                                <SelectTrigger className="w-36" aria-label="Filter notifications">
                                     <Filter data-icon="inline-start" />
                                     <SelectValue placeholder="Filter notifications" />
                                 </SelectTrigger>

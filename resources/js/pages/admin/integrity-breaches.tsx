@@ -275,10 +275,11 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                     </CardHeader>
                     <CardContent className="flex flex-wrap items-center gap-3">
                         <Select
+                            items={{ __all: 'All violation types', ...breachTypes }}
                             value={violationType || '__all'}
                             onValueChange={(value) => setViolationType(value === '__all' ? '' : (value ?? ''))}
                         >
-                            <SelectTrigger className="w-56">
+                            <SelectTrigger className="w-56" aria-label="Filter by violation type">
                                 <SelectValue placeholder="Violation type" />
                             </SelectTrigger>
                             <SelectContent>
@@ -291,10 +292,11 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                             </SelectContent>
                         </Select>
                         <Select
+                            items={{ __all: 'All streams', ...streams }}
                             value={stream || '__all'}
                             onValueChange={(value) => setStream(value === '__all' ? '' : (value ?? ''))}
                         >
-                            <SelectTrigger className="w-64">
+                            <SelectTrigger className="w-64" aria-label="Filter by stream">
                                 <SelectValue placeholder="Stream" />
                             </SelectTrigger>
                             <SelectContent>
@@ -306,8 +308,18 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                                 ))}
                             </SelectContent>
                         </Select>
-                        <Select value={status || 'pending'} onValueChange={(value) => setStatus(value ?? 'pending')}>
-                            <SelectTrigger className="w-44">
+                        <Select
+                            items={{
+                                pending: 'Pending',
+                                restored: 'Restored',
+                                failed: 'Failed',
+                                skipped: 'Skipped',
+                                __all: 'All statuses',
+                            }}
+                            value={status || 'pending'}
+                            onValueChange={(value) => setStatus(value ?? 'pending')}
+                        >
+                            <SelectTrigger className="w-44" aria-label="Filter by status">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
                             <SelectContent>

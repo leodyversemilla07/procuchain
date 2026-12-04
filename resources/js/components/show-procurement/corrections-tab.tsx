@@ -14,6 +14,26 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Textarea } from '@/components/ui/textarea';
 import { router } from '@inertiajs/react';
 
+const CATEGORY_OPTIONS = [
+    { value: 'goods', label: 'Goods' },
+    { value: 'services', label: 'Services' },
+    { value: 'works', label: 'Works' },
+] as const;
+
+const PROCUREMENT_MODE_OPTIONS = [
+    { value: 'competitive_bidding', label: 'Competitive Bidding' },
+    { value: 'limited_source_bidding', label: 'Limited Source Bidding' },
+    { value: 'competitive_dialogue', label: 'Competitive Dialogue' },
+    { value: 'unsolicited_offer_with_bid_matching', label: 'Unsolicited Offer with Bid Matching' },
+    { value: 'direct_contracting', label: 'Direct Contracting' },
+    { value: 'direct_acquisition', label: 'Direct Acquisition' },
+    { value: 'repeat_order', label: 'Repeat Order' },
+    { value: 'small_value_procurement', label: 'Small Value Procurement' },
+    { value: 'negotiated_procurement', label: 'Negotiated Procurement' },
+    { value: 'direct_sales', label: 'Direct Sales' },
+    { value: 'direct_procurement_for_sti', label: 'Direct Procurement for STI' },
+] as const;
+
 interface ProcurementCorrection {
     pr_number: string;
     timestamp: string;
@@ -219,6 +239,8 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="category">Category</Label>
                                         <Select
+                                            id="category"
+                                            items={CATEGORY_OPTIONS}
                                             value={correctionForm.category}
                                             onValueChange={(value) => value && setCorrectionForm((prev) => ({ ...prev, category: value }))}
                                         >
@@ -227,9 +249,11 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
-                                                    <SelectItem value="goods">Goods</SelectItem>
-                                                    <SelectItem value="services">Services</SelectItem>
-                                                    <SelectItem value="works">Works</SelectItem>
+                                                    {CATEGORY_OPTIONS.map((option) => (
+                                                        <SelectItem key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </SelectItem>
+                                                    ))}
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>
@@ -237,6 +261,8 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="procurement_mode">Procurement Mode</Label>
                                         <Select
+                                            id="procurement_mode"
+                                            items={PROCUREMENT_MODE_OPTIONS}
                                             value={correctionForm.procurement_mode}
                                             onValueChange={(value) => value && setCorrectionForm((prev) => ({ ...prev, procurement_mode: value }))}
                                         >
@@ -245,19 +271,11 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectGroup>
-                                                    <SelectItem value="competitive_bidding">Competitive Bidding</SelectItem>
-                                                    <SelectItem value="limited_source_bidding">Limited Source Bidding</SelectItem>
-                                                    <SelectItem value="competitive_dialogue">Competitive Dialogue</SelectItem>
-                                                    <SelectItem value="unsolicited_offer_with_bid_matching">
-                                                        Unsolicited Offer with Bid Matching
-                                                    </SelectItem>
-                                                    <SelectItem value="direct_contracting">Direct Contracting</SelectItem>
-                                                    <SelectItem value="direct_acquisition">Direct Acquisition</SelectItem>
-                                                    <SelectItem value="repeat_order">Repeat Order</SelectItem>
-                                                    <SelectItem value="small_value_procurement">Small Value Procurement</SelectItem>
-                                                    <SelectItem value="negotiated_procurement">Negotiated Procurement</SelectItem>
-                                                    <SelectItem value="direct_sales">Direct Sales</SelectItem>
-                                                    <SelectItem value="direct_procurement_for_sti">Direct Procurement for STI</SelectItem>
+                                                    {PROCUREMENT_MODE_OPTIONS.map((option) => (
+                                                        <SelectItem key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </SelectItem>
+                                                    ))}
                                                 </SelectGroup>
                                             </SelectContent>
                                         </Select>

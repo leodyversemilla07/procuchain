@@ -47,7 +47,12 @@ const MunicipalOfficeSelect: React.FC<MunicipalOfficeSelectProps> = ({
                 </FieldLabel>
             )}
 
-            <Select value={value} onValueChange={(nextValue) => nextValue && onValueChange(nextValue)} disabled={disabled}>
+            <Select
+                items={MUNICIPAL_OFFICES}
+                value={value}
+                onValueChange={(nextValue) => nextValue && onValueChange(nextValue)}
+                disabled={disabled}
+            >
                 <SelectTrigger
                     id={selectId}
                     className={cn(

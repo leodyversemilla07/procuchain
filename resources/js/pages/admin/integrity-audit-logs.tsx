@@ -167,10 +167,11 @@ export default function IntegrityAuditLogs({
                     </CardHeader>
                     <CardContent className="flex flex-wrap items-center gap-3">
                         <Select
+                            items={{ __all: 'All types', ...violationTypes }}
                             value={violationType || '__all'}
                             onValueChange={(value) => setViolationType(value === '__all' ? '' : (value ?? ''))}
                         >
-                            <SelectTrigger className="w-56">
+                            <SelectTrigger className="w-56" aria-label="Filter by violation type">
                                 <SelectValue placeholder="Violation type" />
                             </SelectTrigger>
                             <SelectContent>
@@ -183,10 +184,11 @@ export default function IntegrityAuditLogs({
                             </SelectContent>
                         </Select>
                         <Select
+                            items={{ __all: 'All severity', ...severityLevels }}
                             value={severity || '__all'}
                             onValueChange={(value) => setSeverity(value === '__all' ? '' : (value ?? ''))}
                         >
-                            <SelectTrigger className="w-40">
+                            <SelectTrigger className="w-40" aria-label="Filter by severity">
                                 <SelectValue placeholder="Severity" />
                             </SelectTrigger>
                             <SelectContent>
@@ -199,10 +201,11 @@ export default function IntegrityAuditLogs({
                             </SelectContent>
                         </Select>
                         <Select
+                            items={{ __all: 'All statuses', ...recoveryStatuses }}
                             value={recoveryStatus || '__all'}
                             onValueChange={(value) => setRecoveryStatus(value === '__all' ? '' : (value ?? ''))}
                         >
-                            <SelectTrigger className="w-40">
+                            <SelectTrigger className="w-40" aria-label="Filter by recovery status">
                                 <SelectValue placeholder="Recovery status" />
                             </SelectTrigger>
                             <SelectContent>
@@ -215,10 +218,11 @@ export default function IntegrityAuditLogs({
                             </SelectContent>
                         </Select>
                         <Select
+                            items={{ __all: 'All sources', ...sources }}
                             value={source || '__all'}
                             onValueChange={(value) => setSource(value === '__all' ? '' : (value ?? ''))}
                         >
-                            <SelectTrigger className="w-40">
+                            <SelectTrigger className="w-40" aria-label="Filter by source">
                                 <SelectValue placeholder="Source" />
                             </SelectTrigger>
                             <SelectContent>
