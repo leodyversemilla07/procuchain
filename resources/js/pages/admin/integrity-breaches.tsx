@@ -229,7 +229,7 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
         );
     };
 
-    const canRepairPr = status === 'pending' && /^PR-\\d{4}-\\d{3}(-\\d{4})?$/.test(prNumber);
+    const canRepairPr = status === 'pending' && /^PR-\d{4}-\d{3}(-\d{4})?$/.test(prNumber);
 
     return (
         <AppLayout
