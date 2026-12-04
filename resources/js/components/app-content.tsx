@@ -11,7 +11,7 @@ interface AppContentProps {
 export function AppContent({ variant = 'header', children, className, ...props }: AppContentProps) {
     if (variant === 'sidebar') {
         return (
-            <SidebarInset className={cn('min-w-0 overflow-x-hidden', className)} {...props}>
+            <SidebarInset className={cn('min-w-0 overflow-x-clip', className)} {...props}>
                 {children}
             </SidebarInset>
         );

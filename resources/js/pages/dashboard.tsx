@@ -138,7 +138,7 @@ export default function Dashboard() {
     return (
         <AppLayout breadcrumbs={[{ title: content.title, href: dashboardUrl }]}>
             <Head title={content.title} />
-            <div className="from-background to-muted/20 flex min-h-full flex-1 flex-col gap-4 rounded-xl bg-linear-to-b p-4 sm:gap-6 sm:p-6">
+            <div className="from-background to-muted/20 flex flex-1 flex-col gap-4 rounded-xl bg-linear-to-b p-4 sm:gap-6 sm:p-6">
                 <HeroCard
                     icon={Activity}
                     title={content.title}
