@@ -1,5 +1,6 @@
 mod blockchain_audit;
 mod blockchain_sync;
+mod cache_cleanup;
 mod inspire;
 mod multichain;
 pub mod multichain_node_health;
@@ -46,6 +47,12 @@ fn schedule(schedule: &mut Schedule, config: &Config) {
         .command("multichain:node-health --fix --notify")
         .every_six_hours()
         .name("multichain-node-health")
+        .without_overlapping()
+        .on_one_runner();
+    schedule
+        .command("cache:cleanup --hours=24")
+        .daily_at("03:00")
+        .name("cache-cleanup")
         .without_overlapping()
         .on_one_runner();
 
