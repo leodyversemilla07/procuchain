@@ -130,280 +130,296 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
     return (
         <BacSecretariatLayout>
             <Head title={`${documentGuide.stage_display_name} · ${procurement.pr_number}`} />
-            <Button
-                nativeButton={false}
-                variant="ghost"
-                className="mb-4 -ml-3"
-                render={
-                    <Link href={`/bac-secretariat/procurements-list/${encodeURIComponent(procurement.pr_number)}`} />
-                }
-            >
-                <ArrowLeft /> Back to procurement
-            </Button>
-            <div className="mb-6">
-                <p className="text-muted-foreground text-sm">
-                    {procurement.pr_number} · {workflowInfo.name ?? 'Procurement workflow'}
-                </p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight">{documentGuide.stage_display_name}</h1>
-                <p className="text-muted-foreground mt-2">{procurement.title}</p>
-            </div>
+            <div className="flex flex-1 flex-col gap-4 p-4 sm:gap-6 sm:p-6">
+                <Button
+                    nativeButton={false}
+                    variant="ghost"
+                    className="mb-4 -ml-3"
+                    render={
+                        <Link
+                            href={`/bac-secretariat/procurements-list/${encodeURIComponent(procurement.pr_number)}`}
+                        />
+                    }
+                >
+                    <ArrowLeft /> Back to procurement
+                </Button>
+                <div className="mb-6">
+                    <p className="text-muted-foreground text-sm">
+                        {procurement.pr_number} · {workflowInfo.name ?? 'Procurement workflow'}
+                    </p>
+                    <h1 className="mt-1 text-3xl font-semibold tracking-tight">{documentGuide.stage_display_name}</h1>
+                    <p className="text-muted-foreground mt-2">{procurement.title}</p>
+                </div>
 
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Stage documents</CardTitle>
-                        <CardDescription>
-                            {documentGuide.description || 'Upload the documents required for this procurement stage.'}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                        {procurement.stage_value === 'notice_to_proceed' && (
-                            <DeliveryDetailsPanel
-                                deliveryForm={deliveryForm}
-                                isStageCompleted={!canManageCurrentStage}
-                                deliveryDetailsSaved={deliveryDetailsSaved}
-                                isStageFuture={!canManageCurrentStage}
-                                isSavingDelivery={isSavingDelivery}
-                                onDeliveryFormChange={(field, value) =>
-                                    setDeliveryForm((previous) => ({ ...previous, [field]: value }))
-                                }
-                                onSaveDeliveryDetails={saveDeliveryDetails}
-                            />
-                        )}
-                        <form onSubmit={submitUpload} className="space-y-4 rounded-lg border p-4">
-                            <div className="grid gap-2">
-                                <label htmlFor="document-type" className="text-sm font-medium">
-                                    Document type
-                                </label>
-                                <select
-                                    id="document-type"
-                                    value={documentType}
-                                    onChange={(event) => setDocumentType(event.target.value)}
-                                    className="border-input bg-background h-10 rounded-md border px-3 text-sm"
-                                    required
-                                >
-                                    <option value="">Select a stage document</option>
-                                    {documentGuide.required_documents.length > 0 && (
-                                        <optgroup label="Required">
-                                            {documentGuide.required_documents.map((item) => (
-                                                <option key={item.value} value={item.value}>
-                                                    {item.display_name}
-                                                </option>
-                                            ))}
-                                        </optgroup>
-                                    )}
-                                    {documentGuide.optional_documents.length > 0 && (
-                                        <optgroup label="Optional">
-                                            {documentGuide.optional_documents.map((item) => (
-                                                <option key={item.value} value={item.value}>
-                                                    {item.display_name}
-                                                </option>
-                                            ))}
-                                        </optgroup>
-                                    )}
-                                </select>
-                                {errors.document_type && (
-                                    <p className="text-destructive text-sm">{errors.document_type}</p>
-                                )}
-                                {selected && <p className="text-muted-foreground text-sm">{selected.description}</p>}
-                            </div>
-                            <div className="grid gap-2">
-                                <label htmlFor="document-file" className="text-sm font-medium">
-                                    PDF file
-                                </label>
-                                <input
-                                    id="document-file"
-                                    type="file"
-                                    accept="application/pdf,.pdf"
-                                    onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                                    className="border-input file:bg-muted file:text-foreground block w-full rounded-md border text-sm file:mr-4 file:border-0 file:px-3 file:py-2"
-                                    required
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Stage documents</CardTitle>
+                            <CardDescription>
+                                {documentGuide.description ||
+                                    'Upload the documents required for this procurement stage.'}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                            {procurement.stage_value === 'notice_to_proceed' && (
+                                <DeliveryDetailsPanel
+                                    deliveryForm={deliveryForm}
+                                    isStageCompleted={!canManageCurrentStage}
+                                    deliveryDetailsSaved={deliveryDetailsSaved}
+                                    isStageFuture={!canManageCurrentStage}
+                                    isSavingDelivery={isSavingDelivery}
+                                    onDeliveryFormChange={(field, value) =>
+                                        setDeliveryForm((previous) => ({ ...previous, [field]: value }))
+                                    }
+                                    onSaveDeliveryDetails={saveDeliveryDetails}
                                 />
-                                <p className="text-muted-foreground text-xs">
-                                    PDF only, up to 50 MB. The file and its integrity hash are published to MultiChain.
-                                </p>
-                                {errors.document_file && (
-                                    <p className="text-destructive text-sm">{errors.document_file}</p>
-                                )}
-                            </div>
-                            <div className="grid gap-2">
-                                <label htmlFor="description" className="text-sm font-medium">
-                                    Description <span className="text-muted-foreground">(optional)</span>
-                                </label>
-                                <textarea
-                                    id="description"
-                                    value={description}
-                                    onChange={(event) => setDescription(event.target.value)}
-                                    maxLength={500}
-                                    rows={2}
-                                    className="border-input bg-background rounded-md border px-3 py-2 text-sm"
-                                />
-                                {errors.description && <p className="text-destructive text-sm">{errors.description}</p>}
-                            </div>
-                            <Button type="submit" disabled={processing || !file || !documentType}>
-                                {processing ? <LoaderCircle className="animate-spin" /> : <Upload />}
-                                Upload document
-                            </Button>
-                        </form>
-
-                        <section className="space-y-3">
-                            <h2 className="font-medium">Uploaded for this stage</h2>
-                            {uploadedDocuments.length === 0 ? (
-                                <p className="text-muted-foreground rounded-lg border border-dashed py-8 text-center text-sm">
-                                    No documents uploaded yet.
-                                </p>
-                            ) : (
-                                uploadedDocuments.map((document) => {
-                                    const option = options.find((item) => item.value === document.document_type);
-                                    return (
-                                        <article
-                                            key={document.id}
-                                            className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
-                                        >
-                                            <FileText className="text-muted-foreground size-5" />
-                                            <div className="min-w-0 flex-1">
-                                                <p className="font-medium">
-                                                    {option?.display_name ?? document.document_type}
-                                                </p>
-                                                <p className="text-muted-foreground truncate text-sm">
-                                                    {document.filename}
-                                                </p>
-                                                {document.blockchain_write_error && (
-                                                    <p className="text-destructive mt-1 text-sm">
-                                                        {document.blockchain_write_error}
-                                                    </p>
-                                                )}
-                                            </div>
-                                            <Badge
-                                                variant={
-                                                    document.blockchain_write_status === 'done'
-                                                        ? 'default'
-                                                        : document.blockchain_write_status === 'failed'
-                                                          ? 'destructive'
-                                                          : 'outline'
-                                                }
-                                            >
-                                                {document.blockchain_write_status === 'done' ? (
-                                                    <CheckCircle2 />
-                                                ) : document.blockchain_write_status === 'pending' ? (
-                                                    <LoaderCircle className="animate-spin" />
-                                                ) : (
-                                                    <AlertCircle />
-                                                )}
-                                                {document.blockchain_write_status === 'done'
-                                                    ? 'Published'
-                                                    : document.blockchain_write_status === 'failed'
-                                                      ? 'Failed'
-                                                      : 'Publishing'}
-                                            </Badge>
-                                        </article>
-                                    );
-                                })
                             )}
-                        </section>
-                    </CardContent>
-                </Card>
+                            <form onSubmit={submitUpload} className="space-y-4 rounded-lg border p-4">
+                                <div className="grid gap-2">
+                                    <label htmlFor="document-type" className="text-sm font-medium">
+                                        Document type
+                                    </label>
+                                    <select
+                                        id="document-type"
+                                        value={documentType}
+                                        onChange={(event) => setDocumentType(event.target.value)}
+                                        className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+                                        required
+                                    >
+                                        <option value="">Select a stage document</option>
+                                        {documentGuide.required_documents.length > 0 && (
+                                            <optgroup label="Required">
+                                                {documentGuide.required_documents.map((item) => (
+                                                    <option key={item.value} value={item.value}>
+                                                        {item.display_name}
+                                                    </option>
+                                                ))}
+                                            </optgroup>
+                                        )}
+                                        {documentGuide.optional_documents.length > 0 && (
+                                            <optgroup label="Optional">
+                                                {documentGuide.optional_documents.map((item) => (
+                                                    <option key={item.value} value={item.value}>
+                                                        {item.display_name}
+                                                    </option>
+                                                ))}
+                                            </optgroup>
+                                        )}
+                                    </select>
+                                    {errors.document_type && (
+                                        <p className="text-destructive text-sm">{errors.document_type}</p>
+                                    )}
+                                    {selected && (
+                                        <p className="text-muted-foreground text-sm">{selected.description}</p>
+                                    )}
+                                </div>
+                                <div className="grid gap-2">
+                                    <label htmlFor="document-file" className="text-sm font-medium">
+                                        PDF file
+                                    </label>
+                                    <input
+                                        id="document-file"
+                                        type="file"
+                                        accept="application/pdf,.pdf"
+                                        onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                                        className="border-input file:bg-muted file:text-foreground block w-full rounded-md border text-sm file:mr-4 file:border-0 file:px-3 file:py-2"
+                                        required
+                                    />
+                                    <p className="text-muted-foreground text-xs">
+                                        PDF only, up to 50 MB. The file and its integrity hash are published to
+                                        MultiChain.
+                                    </p>
+                                    {errors.document_file && (
+                                        <p className="text-destructive text-sm">{errors.document_file}</p>
+                                    )}
+                                </div>
+                                <div className="grid gap-2">
+                                    <label htmlFor="description" className="text-sm font-medium">
+                                        Description <span className="text-muted-foreground">(optional)</span>
+                                    </label>
+                                    <textarea
+                                        id="description"
+                                        value={description}
+                                        onChange={(event) => setDescription(event.target.value)}
+                                        maxLength={500}
+                                        rows={2}
+                                        className="border-input bg-background rounded-md border px-3 py-2 text-sm"
+                                    />
+                                    {errors.description && (
+                                        <p className="text-destructive text-sm">{errors.description}</p>
+                                    )}
+                                </div>
+                                <Button type="submit" disabled={processing || !file || !documentType}>
+                                    {processing ? <LoaderCircle className="animate-spin" /> : <Upload />}
+                                    Upload document
+                                </Button>
+                            </form>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Blocks className="size-4" /> Requirements
-                        </CardTitle>
-                        <CardDescription>Documents configured for this stage.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-5">
-                        <RequirementList
-                            title="Required"
-                            items={documentGuide.required_documents}
-                            uploaded={uploadedDocuments}
-                        />
-                        <RequirementList
-                            title="Optional"
-                            items={documentGuide.optional_documents}
-                            uploaded={uploadedDocuments}
-                        />
-                    </CardContent>
-                </Card>
+                            <section className="space-y-3">
+                                <h2 className="font-medium">Uploaded for this stage</h2>
+                                {uploadedDocuments.length === 0 ? (
+                                    <p className="text-muted-foreground rounded-lg border border-dashed py-8 text-center text-sm">
+                                        No documents uploaded yet.
+                                    </p>
+                                ) : (
+                                    uploadedDocuments.map((document) => {
+                                        const option = options.find((item) => item.value === document.document_type);
+                                        return (
+                                            <article
+                                                key={document.id}
+                                                className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                                            >
+                                                <FileText className="text-muted-foreground size-5" />
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="font-medium">
+                                                        {option?.display_name ?? document.document_type}
+                                                    </p>
+                                                    <p className="text-muted-foreground truncate text-sm">
+                                                        {document.filename}
+                                                    </p>
+                                                    {document.blockchain_write_error && (
+                                                        <p className="text-destructive mt-1 text-sm">
+                                                            {document.blockchain_write_error}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <Badge
+                                                    variant={
+                                                        document.blockchain_write_status === 'done'
+                                                            ? 'default'
+                                                            : document.blockchain_write_status === 'failed'
+                                                              ? 'destructive'
+                                                              : 'outline'
+                                                    }
+                                                >
+                                                    {document.blockchain_write_status === 'done' ? (
+                                                        <CheckCircle2 />
+                                                    ) : document.blockchain_write_status === 'pending' ? (
+                                                        <LoaderCircle className="animate-spin" />
+                                                    ) : (
+                                                        <AlertCircle />
+                                                    )}
+                                                    {document.blockchain_write_status === 'done'
+                                                        ? 'Published'
+                                                        : document.blockchain_write_status === 'failed'
+                                                          ? 'Failed'
+                                                          : 'Publishing'}
+                                                </Badge>
+                                            </article>
+                                        );
+                                    })
+                                )}
+                            </section>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Blocks className="size-4" /> Requirements
+                            </CardTitle>
+                            <CardDescription>Documents configured for this stage.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-5">
+                            <RequirementList
+                                title="Required"
+                                items={documentGuide.required_documents}
+                                uploaded={uploadedDocuments}
+                            />
+                            <RequirementList
+                                title="Optional"
+                                items={documentGuide.optional_documents}
+                                uploaded={uploadedDocuments}
+                            />
+                        </CardContent>
+                    </Card>
+                </div>
+                {canManageCurrentStage && (
+                    <section className="mt-6 flex flex-wrap items-center gap-3">
+                        {stageError && <p className="text-destructive w-full text-sm">{stageError}</p>}
+                        <Button
+                            disabled={
+                                processing ||
+                                procurement.blockchain_write_status === 'pending' ||
+                                !hasAllRequiredDocuments
+                            }
+                            onClick={() => {
+                                setProcessing(true);
+                                setStageError('');
+                                void submitAndPoll(`${stagePath}/complete`, new FormData())
+                                    .then(() =>
+                                        router.reload({ only: ['uploadedDocuments', 'procurement', 'workflowInfo'] }),
+                                    )
+                                    .catch((error: unknown) =>
+                                        setStageError(
+                                            error instanceof Error ? error.message : 'Unable to complete this stage.',
+                                        ),
+                                    )
+                                    .finally(() => setProcessing(false));
+                            }}
+                        >
+                            {processing ? <LoaderCircle className="animate-spin" /> : <CheckCircle2 />}
+                            Complete stage
+                        </Button>
+                        {documentGuide.is_optional && (
+                            <Button
+                                variant="outline"
+                                disabled={processing || procurement.blockchain_write_status === 'pending'}
+                                onClick={() => {
+                                    setProcessing(true);
+                                    setStageError('');
+                                    const formData = new FormData();
+                                    formData.append('reason', 'Optional stage skipped.');
+                                    void submitAndPoll(`${stagePath}/skip`, formData)
+                                        .then(() =>
+                                            router.reload({
+                                                only: ['uploadedDocuments', 'procurement', 'workflowInfo'],
+                                            }),
+                                        )
+                                        .catch((error: unknown) =>
+                                            setStageError(
+                                                error instanceof Error ? error.message : 'Unable to skip this stage.',
+                                            ),
+                                        )
+                                        .finally(() => setProcessing(false));
+                                }}
+                            >
+                                Skip optional stage
+                            </Button>
+                        )}
+                        {documentGuide.is_repeatable && (
+                            <Button
+                                variant="outline"
+                                disabled={processing || procurement.blockchain_write_status === 'pending'}
+                                onClick={() => {
+                                    setProcessing(true);
+                                    setStageError('');
+                                    const formData = new FormData();
+                                    formData.append('reason', 'Additional bulletin required');
+                                    void submitAndPoll(
+                                        `/bac-secretariat/procurement/${encodeURIComponent(procurement.pr_number)}/${encodeURIComponent(procurement.stage_value)}/repeat`,
+                                        formData,
+                                    )
+                                        .then(() =>
+                                            router.reload({
+                                                only: ['uploadedDocuments', 'procurement', 'workflowInfo'],
+                                            }),
+                                        )
+                                        .catch((error: unknown) =>
+                                            setStageError(
+                                                error instanceof Error ? error.message : 'Unable to repeat this stage.',
+                                            ),
+                                        )
+                                        .finally(() => setProcessing(false));
+                                }}
+                            >
+                                {processing ? <LoaderCircle className="animate-spin" /> : <RotateCcw />}
+                                Issue another bulletin
+                            </Button>
+                        )}
+                    </section>
+                )}
             </div>
-            {canManageCurrentStage && (
-                <section className="mt-6 flex flex-wrap items-center gap-3">
-                    {stageError && <p className="text-destructive w-full text-sm">{stageError}</p>}
-                    <Button
-                        disabled={
-                            processing || procurement.blockchain_write_status === 'pending' || !hasAllRequiredDocuments
-                        }
-                        onClick={() => {
-                            setProcessing(true);
-                            setStageError('');
-                            void submitAndPoll(`${stagePath}/complete`, new FormData())
-                                .then(() =>
-                                    router.reload({ only: ['uploadedDocuments', 'procurement', 'workflowInfo'] }),
-                                )
-                                .catch((error: unknown) =>
-                                    setStageError(
-                                        error instanceof Error ? error.message : 'Unable to complete this stage.',
-                                    ),
-                                )
-                                .finally(() => setProcessing(false));
-                        }}
-                    >
-                        {processing ? <LoaderCircle className="animate-spin" /> : <CheckCircle2 />}
-                        Complete stage
-                    </Button>
-                    {documentGuide.is_optional && (
-                        <Button
-                            variant="outline"
-                            disabled={processing || procurement.blockchain_write_status === 'pending'}
-                            onClick={() => {
-                                setProcessing(true);
-                                setStageError('');
-                                const formData = new FormData();
-                                formData.append('reason', 'Optional stage skipped.');
-                                void submitAndPoll(`${stagePath}/skip`, formData)
-                                    .then(() =>
-                                        router.reload({ only: ['uploadedDocuments', 'procurement', 'workflowInfo'] }),
-                                    )
-                                    .catch((error: unknown) =>
-                                        setStageError(
-                                            error instanceof Error ? error.message : 'Unable to skip this stage.',
-                                        ),
-                                    )
-                                    .finally(() => setProcessing(false));
-                            }}
-                        >
-                            Skip optional stage
-                        </Button>
-                    )}
-                    {documentGuide.is_repeatable && (
-                        <Button
-                            variant="outline"
-                            disabled={processing || procurement.blockchain_write_status === 'pending'}
-                            onClick={() => {
-                                setProcessing(true);
-                                setStageError('');
-                                const formData = new FormData();
-                                formData.append('reason', 'Additional bulletin required');
-                                void submitAndPoll(
-                                    `/bac-secretariat/procurement/${encodeURIComponent(procurement.pr_number)}/${encodeURIComponent(procurement.stage_value)}/repeat`,
-                                    formData,
-                                )
-                                    .then(() =>
-                                        router.reload({ only: ['uploadedDocuments', 'procurement', 'workflowInfo'] }),
-                                    )
-                                    .catch((error: unknown) =>
-                                        setStageError(
-                                            error instanceof Error ? error.message : 'Unable to repeat this stage.',
-                                        ),
-                                    )
-                                    .finally(() => setProcessing(false));
-                            }}
-                        >
-                            {processing ? <LoaderCircle className="animate-spin" /> : <RotateCcw />}
-                            Issue another bulletin
-                        </Button>
-                    )}
-                </section>
-            )}
         </BacSecretariatLayout>
     );
 }
