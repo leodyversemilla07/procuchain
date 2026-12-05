@@ -11,6 +11,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { DeliveryDetailsPanel } from '@/components/procurement/stage-upload/delivery-details-panel';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { useBlockchainJob } from '@/hooks/use-blockchain-job';
 import AppLayout from '@/layouts/app-layout';
 import type { SharedData } from '@/types';
@@ -21,7 +22,7 @@ import {
 } from '@/utils/breadcrumbs';
 import { Head, router, usePage } from '@inertiajs/react';
 import { AlertCircle, Blocks, CheckCircle2, FileText, LoaderCircle, RotateCcw, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 interface DocumentOption {
     value: string;
@@ -68,6 +69,7 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
     const [documentType, setDocumentType] = useState('');
     const [description, setDescription] = useState('');
     const [file, setFile] = useState<File | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
     const [stageError, setStageError] = useState('');
@@ -142,6 +144,7 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
             setDocumentType('');
             setDescription('');
             setFile(null);
+            if (fileInputRef.current) fileInputRef.current.value = '';
             router.reload({ only: ['uploadedDocuments', 'procurement'] });
         } catch (error) {
             setStageError(error instanceof Error ? error.message : 'Unable to upload this document.');
@@ -236,18 +239,44 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
                                     <label htmlFor="document-file" className="text-sm font-medium">
                                         PDF file
                                     </label>
-                                    <input
-                                        id="document-file"
-                                        type="file"
-                                        accept="application/pdf,.pdf"
-                                        onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                                        className="border-input file:bg-muted file:text-foreground block w-full rounded-md border text-sm file:mr-4 file:border-0 file:px-3 file:py-2"
-                                        required
-                                    />
-                                    <p className="text-muted-foreground text-xs">
-                                        PDF only, up to 50 MB. The file and its integrity hash are published to
-                                        MultiChain.
-                                    </p>
+                                    <Empty className="border bg-muted/20 py-8">
+                                        <EmptyHeader>
+                                            <EmptyMedia variant="icon">
+                                                <Upload aria-hidden="true" />
+                                            </EmptyMedia>
+                                            <EmptyTitle className="max-w-full truncate">
+                                                {file?.name ?? 'Choose a PDF document'}
+                                            </EmptyTitle>
+                                            <EmptyDescription id="document-file-description">
+                                                {file
+                                                    ? `${(file.size / (1024 * 1024)).toFixed(1)} MB selected. Choose another file to replace it.`
+                                                    : 'PDF only, up to 50 MB. Its integrity hash is published to MultiChain.'}
+                                            </EmptyDescription>
+                                        </EmptyHeader>
+                                        <EmptyContent>
+                                            <input
+                                                ref={fileInputRef}
+                                                id="document-file"
+                                                type="file"
+                                                accept="application/pdf,.pdf"
+                                                onChange={(event) => {
+                                                    setFile(event.currentTarget.files?.[0] ?? null);
+                                                    setErrors((previous) => ({ ...previous, document_file: '' }));
+                                                }}
+                                                className="sr-only"
+                                                aria-describedby="document-file-description"
+                                                required
+                                            />
+                                            <Button
+                                                nativeButton={false}
+                                                render={<label htmlFor="document-file" />}
+                                                variant="outline"
+                                            >
+                                                <Upload data-icon="inline-start" />
+                                                {file ? 'Replace file' : 'Browse files'}
+                                            </Button>
+                                        </EmptyContent>
+                                    </Empty>
                                     {errors.document_file && (
                                         <p className="text-destructive text-sm">{errors.document_file}</p>
                                     )}
