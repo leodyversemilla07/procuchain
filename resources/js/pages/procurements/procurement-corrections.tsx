@@ -2,7 +2,7 @@ import { ProcurementCorrectionsTab } from '@/components/show-procurement/correct
 import { DocumentCorrectionSheet } from '@/components/documents/document-correction-sheet';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import BacSecretariatLayout from '@/layouts/bac-secretariat-layout';
+import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { useState } from 'react';
@@ -64,7 +64,7 @@ export default function ProcurementCorrections({
         ProcurementCorrectionPageProps['documents'][number] | null
     >(null);
     return (
-        <BacSecretariatLayout>
+        <AppLayout>
             <Head title={`Corrections · ${procurement.pr_number}`} />
             <div className="flex flex-1 flex-col gap-4 p-4 sm:gap-6 sm:p-6">
                 <Button
@@ -173,6 +173,6 @@ export default function ProcurementCorrections({
                     />
                 )}
             </div>
-        </BacSecretariatLayout>
+        </AppLayout>
     );
 }

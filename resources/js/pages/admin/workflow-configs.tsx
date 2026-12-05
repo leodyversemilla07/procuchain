@@ -1,7 +1,8 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { AdminSettingsLayout } from '@/layouts/admin-settings-layout';
+import { AdminSettingsHeader } from '@/components/admin/admin-settings-header';
+import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Edit, Eye, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
@@ -29,55 +30,58 @@ export default function WorkflowConfigs({ workflows }: { workflows: WorkflowConf
         );
 
     return (
-        <AdminSettingsLayout title="Workflow Configuration">
-            <Head title="Workflow Configuration" />
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {workflows.map((workflow) => (
-                    <Card key={workflow.mode} className="flex flex-col">
-                        <CardHeader>
-                            <CardTitle className="text-lg">{workflow.display_name}</CardTitle>
-                            <CardDescription>{workflow.irr_section}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex-1 space-y-4">
-                            <div className="flex gap-2">
-                                <Badge variant={workflow.is_alternative_mode ? 'outline' : 'default'}>
-                                    {workflow.is_alternative_mode ? 'Alternative' : 'Competitive'}
-                                </Badge>
-                                {workflow.is_customized && <Badge variant="secondary">Customized</Badge>}
-                            </div>
-                            <p className="text-muted-foreground line-clamp-3 text-sm">{workflow.description}</p>
-                            <p className="text-sm">
-                                {workflow.stage_count} stages · {workflow.optional_stage_count} optional
-                            </p>
-                        </CardContent>
-                        <CardFooter className="flex gap-2 border-t">
-                            <Button
-                                variant="outline"
-                                nativeButton={false}
-                                render={<Link href={`/admin/workflow-config/${workflow.mode}/preview`} />}
-                            >
-                                <Eye /> Preview
-                            </Button>
-                            <Button
-                                nativeButton={false}
-                                render={<Link href={`/admin/workflow-config/${workflow.mode}/edit`} />}
-                                className="flex-1"
-                            >
-                                <Edit /> Configure
-                            </Button>
-                            {workflow.is_customized && (
+        <AppLayout>
+            <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
+                <Head title="Workflow Configuration" />
+                <AdminSettingsHeader title="Workflow Configuration" />
+                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    {workflows.map((workflow) => (
+                        <Card key={workflow.mode} className="flex flex-col">
+                            <CardHeader>
+                                <CardTitle className="text-lg">{workflow.display_name}</CardTitle>
+                                <CardDescription>{workflow.irr_section}</CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex-1 space-y-4">
+                                <div className="flex gap-2">
+                                    <Badge variant={workflow.is_alternative_mode ? 'outline' : 'default'}>
+                                        {workflow.is_alternative_mode ? 'Alternative' : 'Competitive'}
+                                    </Badge>
+                                    {workflow.is_customized && <Badge variant="secondary">Customized</Badge>}
+                                </div>
+                                <p className="text-muted-foreground line-clamp-3 text-sm">{workflow.description}</p>
+                                <p className="text-sm">
+                                    {workflow.stage_count} stages · {workflow.optional_stage_count} optional
+                                </p>
+                            </CardContent>
+                            <CardFooter className="flex gap-2 border-t">
                                 <Button
-                                    variant="ghost"
-                                    onClick={() => reset(workflow.mode)}
-                                    aria-label="Reset to defaults"
+                                    variant="outline"
+                                    nativeButton={false}
+                                    render={<Link href={`/admin/workflow-config/${workflow.mode}/preview`} />}
                                 >
-                                    <RotateCcw />
+                                    <Eye /> Preview
                                 </Button>
-                            )}
-                        </CardFooter>
-                    </Card>
-                ))}
+                                <Button
+                                    nativeButton={false}
+                                    render={<Link href={`/admin/workflow-config/${workflow.mode}/edit`} />}
+                                    className="flex-1"
+                                >
+                                    <Edit /> Configure
+                                </Button>
+                                {workflow.is_customized && (
+                                    <Button
+                                        variant="ghost"
+                                        onClick={() => reset(workflow.mode)}
+                                        aria-label="Reset to defaults"
+                                    >
+                                        <RotateCcw />
+                                    </Button>
+                                )}
+                            </CardFooter>
+                        </Card>
+                    ))}
+                </div>
             </div>
-        </AdminSettingsLayout>
+        </AppLayout>
     );
 }

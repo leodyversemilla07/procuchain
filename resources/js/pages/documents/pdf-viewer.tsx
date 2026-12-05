@@ -4,7 +4,7 @@ import PdfViewerPane from '@/components/pdf-viewer/pdf-viewer-pane';
 import RecentViewersCard from '@/components/pdf-viewer/recent-viewers-card';
 import StatisticsCards from '@/components/pdf-viewer/statistics-cards';
 import ViewsByRoleCard from '@/components/pdf-viewer/views-by-role-card';
-import BacSecretariatLayout from '@/layouts/bac-secretariat-layout';
+import AppLayout from '@/layouts/app-layout';
 import { DocumentView, PdfDocument, ViewStats } from '@/types';
 import { Head } from '@inertiajs/react';
 import { useRef, useState } from 'react';
@@ -23,7 +23,7 @@ export default function PdfViewer({ document, fileKey, pdfUrl, viewStats, recent
     const statisticsPanelRef = useRef<HTMLDivElement>(null);
 
     return (
-        <BacSecretariatLayout>
+        <AppLayout>
             <Head title={`PDF Viewer - ${document.document_type_display}`} />
             <div className="from-background to-muted/20 flex min-h-full flex-1 flex-col gap-4 rounded-xl bg-linear-to-b p-4 sm:gap-6 sm:p-6">
                 <PdfViewerHeader document={document} pdfUrl={pdfUrl} viewStats={viewStats} pdfError={pdfError} />
@@ -46,6 +46,6 @@ export default function PdfViewer({ document, fileKey, pdfUrl, viewStats, recent
                     </div>
                 </div>
             </div>
-        </BacSecretariatLayout>
+        </AppLayout>
     );
 }

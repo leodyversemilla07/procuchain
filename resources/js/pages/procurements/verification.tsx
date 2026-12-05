@@ -24,7 +24,7 @@ import { VerificationStatus } from '@/components/verification';
 import { VerificationDetailTabs } from '@/components/verification/verification-detail-tabs';
 import { VerificationSummaryCards } from '@/components/verification/verification-summary-cards';
 import { useVerificationReport, type VerificationPageProps } from '@/hooks/use-verification-report';
-import BacSecretariatLayout from '@/layouts/bac-secretariat-layout';
+import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { Head, Link } from '@inertiajs/react';
 
@@ -43,7 +43,7 @@ export default function VerificationPage(props: VerificationPageProps) {
     // Loading skeleton when report is not available
     if (!report) {
         return (
-            <BacSecretariatLayout>
+            <AppLayout>
                 <Head title={`Verification Report - ${displayPrNumber}`} />
                 <div className="flex h-full flex-1 flex-col p-3 sm:p-4 md:p-6 lg:p-8">
                     <div className="mb-6">
@@ -91,12 +91,12 @@ export default function VerificationPage(props: VerificationPageProps) {
                         </div>
                     </div>
                 </div>
-            </BacSecretariatLayout>
+            </AppLayout>
         );
     }
 
     return (
-        <BacSecretariatLayout>
+        <AppLayout>
             <Head title={`Verification Report - ${displayPrNumber}`} />
 
             <div className="flex h-full flex-1 flex-col p-3 sm:p-4 md:p-6 lg:p-8 print:p-0">
@@ -311,6 +311,6 @@ export default function VerificationPage(props: VerificationPageProps) {
                     </Card>
                 </div>
             </div>
-        </BacSecretariatLayout>
+        </AppLayout>
     );
 }

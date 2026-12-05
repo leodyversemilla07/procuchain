@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/select';
 import { DeliveryDetailsPanel } from '@/components/procurement/stage-upload/delivery-details-panel';
 import { useBlockchainJob } from '@/hooks/use-blockchain-job';
-import BacSecretariatLayout from '@/layouts/bac-secretariat-layout';
+import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { AlertCircle, ArrowLeft, Blocks, CheckCircle2, FileText, LoaderCircle, RotateCcw, Upload } from 'lucide-react';
 import { useState } from 'react';
@@ -137,7 +137,7 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
     }
 
     return (
-        <BacSecretariatLayout>
+        <AppLayout>
             <Head title={`${documentGuide.stage_display_name} · ${procurement.pr_number}`} />
             <div className="flex flex-1 flex-col gap-4 p-4 sm:gap-6 sm:p-6">
                 <Button
@@ -437,7 +437,7 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
                     </section>
                 )}
             </div>
-        </BacSecretariatLayout>
+        </AppLayout>
     );
 }
 

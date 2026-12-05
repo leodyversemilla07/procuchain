@@ -17,7 +17,7 @@ import {
     type NegotiatedProcurementTypeOption,
     type ProcurementModeOption,
 } from '@/hooks/use-procurement-initiation';
-import BacSecretariatLayout from '@/layouts/bac-secretariat-layout';
+import AppLayout from '@/layouts/app-layout';
 
 interface ProcurementInitiationFormProps {
     categories?: CategoryOption[];
@@ -66,7 +66,7 @@ export default function ProcurementInitiationForm({
     } = useProcurementInitiation({ categories, procurementModes, negotiatedProcurementTypes });
 
     return (
-        <BacSecretariatLayout breadcrumbs={breadcrumbs}>
+        <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Initiate Procurement" />
 
             <div className="from-background to-muted/20 flex h-full flex-1 flex-col gap-4 rounded-xl bg-linear-to-b p-4 sm:gap-6 sm:p-6">
@@ -260,6 +260,6 @@ export default function ProcurementInitiationForm({
                     </Card>
                 </form>
             </div>
-        </BacSecretariatLayout>
+        </AppLayout>
     );
 }
