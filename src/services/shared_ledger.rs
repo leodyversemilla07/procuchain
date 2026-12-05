@@ -57,7 +57,18 @@ pub async fn page(
     filters: LedgerFilters,
     route_node: &str,
 ) -> Value {
-    let nodes = blockchain_network::configured_nodes(config.network_nodes_json.as_deref());
+    let mut nodes = blockchain_network::configured_nodes(config.network_nodes_json.as_deref());
+    if config
+        .network_nodes_json
+        .as_deref()
+        .is_none_or(|nodes| nodes.trim().is_empty())
+    {
+        for node in &mut nodes {
+            node.ip.clone_from(&config.host);
+            node.private_ip.clone_from(&config.host);
+            node.rpc_port = config.port;
+        }
+    }
     let requested_node = filters.node.as_deref().filter(|node| !node.trim().is_empty());
     let selected_node = requested_node.unwrap_or(route_node);
     let selected_node = if selected_node == "all" || nodes.iter().any(|node| node.id == selected_node) {

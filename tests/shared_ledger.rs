@@ -22,6 +22,19 @@ fn shared_ledger_app() -> Application {
         .create()
 }
 
+fn shared_ledger_local_app() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("MULTICHAIN_RPC_HOST", "127.0.0.1"),
+            ("MULTICHAIN_RPC_PORT", "4786"),
+            ("MULTICHAIN_RPC_USERNAME", "test-user"),
+            ("MULTICHAIN_RPC_PASSWORD", "test-password"),
+            ("MULTICHAIN_CHAIN_NAME", "testchain"),
+            ("MULTICHAIN_NETWORK_NODES_JSON", ""),
+        ])
+        .create()
+}
+
 async fn admin() -> laravel::Result<User> {
     let mut user = User::factory().create().await?;
     update!(user {
@@ -134,6 +147,52 @@ async fn procurement_roles_view_their_configured_node_by_default(app: Applicatio
         .assert_inertia()
         .component("shared-ledger")
         .equals("selected_node", "bac-secretariat");
+
+    Ok(())
+}
+
+#[laravel::test(app = shared_ledger_local_app)]
+async fn shared_ledger_uses_the_primary_rpc_port_when_network_nodes_are_unconfigured(
+    app: Application,
+) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    update!(user {
+        role: Some("bac_secretariat".to_owned()),
+    })
+    .await?;
+    let _http = client::fake().with("127.0.0.1:4786/", |request: &Request| {
+        let result = match request.data()["method"].as_str().unwrap_or_default() {
+            "getinfo" => json!({ "blocks": 12, "chainname": "testchain" }),
+            "liststreamkeyitems" => json!([]),
+            "liststreamitems" => {
+                if request.data()["params"][0] == "procurement.events" {
+                    json!([{
+                        "txid": "local-event-txid",
+                        "keys": ["PR-2026-001"],
+                        "blocktime": 1_730_000_000,
+                        "data": { "json": {
+                            "pr_number": "PR-2026-001",
+                            "event_type": "stage_completed",
+                            "details": "Procurement initiation completed"
+                        }}
+                    }])
+                } else {
+                    json!([])
+                }
+            }
+            method => panic!("Unexpected local RPC method: {method}"),
+        };
+        json!({ "result": result, "error": null })
+    });
+
+    app.get("/bac-secretariat/shared-ledger")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("shared-ledger")
+        .equals("selected_node", "bac-secretariat")
+        .equals("pagination.total", 1)
+        .equals("entries.0.txid", "local-event-txid");
 
     Ok(())
 }
