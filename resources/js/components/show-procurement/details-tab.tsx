@@ -1,15 +1,12 @@
-import { Banknote, Building2, Calendar, ClipboardList, Clock, Copy, FileText, MapPin, User } from 'lucide-react';
+import { Banknote, Building2, Calendar, ClipboardList, Clock, FileText, MapPin, User } from 'lucide-react';
 import { type FC } from 'react';
-import { toast } from 'sonner';
 
 import { TruncateBadge } from '@/components/truncate-badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 
 interface ProcurementDetails {
-    pr_number: string;
     app_reference?: string;
     title: string;
     description: string;
@@ -18,8 +15,6 @@ interface ProcurementDetails {
     funding_source: string;
     category: string;
     category_label: string;
-    procurement_mode: string;
-    procurement_mode_label: string;
     office: string;
     end_user?: string;
     delivery_location?: string;
@@ -47,11 +42,6 @@ interface DetailsTabProps {
 export const DetailsTab: FC<DetailsTabProps> = ({ details }) => {
     if (!details) return null;
 
-    const copyToClipboard = (text: string, label: string) => {
-        navigator.clipboard.writeText(text);
-        toast.success(`${label} copied to clipboard`);
-    };
-
     return (
         <Card className="border shadow-sm">
             <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-4">
@@ -69,26 +59,7 @@ export const DetailsTab: FC<DetailsTabProps> = ({ details }) => {
                 <div className="grid gap-6 p-4 sm:p-6">
                     {/* Primary Info Section */}
                     <div className="bg-muted/30 flex flex-col gap-4 rounded-lg border p-4">
-                        <div className="flex flex-col gap-1">
-                            <label className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Procurement Title</label>
-                            <h3 className="text-base leading-tight font-semibold sm:text-lg">{details.title}</h3>
-                        </div>
-
-                        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
-                            <div className="flex flex-col gap-1">
-                                <label className="text-muted-foreground text-xs font-medium tracking-wide uppercase">PR Number</label>
-                                <div className="flex items-center gap-2">
-                                    <span className="font-mono font-medium">{details.pr_number}</span>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="text-muted-foreground hover:text-foreground h-6 w-6"
-                                        onClick={() => copyToClipboard(details.pr_number, 'PR Number')}
-                                    >
-                                        <Copy />
-                                    </Button>
-                                </div>
-                            </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
                             {details.app_reference && (
                                 <div className="flex flex-col gap-1">
                                     <label className="text-muted-foreground text-xs font-medium tracking-wide uppercase">AIP Code Reference</label>
@@ -119,14 +90,6 @@ export const DetailsTab: FC<DetailsTabProps> = ({ details }) => {
                                     value={
                                         <TruncateBadge variant="secondary" maxChars={22}>
                                             {details.category_label}
-                                        </TruncateBadge>
-                                    }
-                                />
-                                <DetailItem
-                                    label="Procurement Mode"
-                                    value={
-                                        <TruncateBadge variant="outline" maxChars={22}>
-                                            {details.procurement_mode_label}
                                         </TruncateBadge>
                                     }
                                 />

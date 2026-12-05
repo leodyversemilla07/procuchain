@@ -13,8 +13,14 @@ import {
 import { DeliveryDetailsPanel } from '@/components/procurement/stage-upload/delivery-details-panel';
 import { useBlockchainJob } from '@/hooks/use-blockchain-job';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
-import { AlertCircle, ArrowLeft, Blocks, CheckCircle2, FileText, LoaderCircle, RotateCcw, Upload } from 'lucide-react';
+import type { SharedData } from '@/types';
+import {
+    getDashboardBreadcrumb,
+    getProcurementDetailBreadcrumb,
+    getProcurementsListBreadcrumb,
+} from '@/utils/breadcrumbs';
+import { Head, router, usePage } from '@inertiajs/react';
+import { AlertCircle, Blocks, CheckCircle2, FileText, LoaderCircle, RotateCcw, Upload } from 'lucide-react';
 import { useState } from 'react';
 
 interface DocumentOption {
@@ -75,6 +81,14 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
         delivery_term_days: procurement.delivery_term_days?.toString() ?? '',
     });
     const { submitAndPoll } = useBlockchainJob();
+    const { auth } = usePage<SharedData>().props;
+    const role = auth.role ?? auth.user?.role ?? undefined;
+    const breadcrumbs = [
+        getDashboardBreadcrumb(role),
+        getProcurementsListBreadcrumb(role),
+        { ...getProcurementDetailBreadcrumb(role, procurement.pr_number), title: procurement.title },
+        { title: documentGuide.stage_display_name, href: '#' },
+    ];
     const options = [...documentGuide.required_documents, ...documentGuide.optional_documents];
     const selected = options.find((option) => option.value === documentType);
     const hasAllRequiredDocuments = documentGuide.required_documents.every((item) =>
@@ -137,21 +151,9 @@ export default function StageUpload({ procurement, documentGuide, uploadedDocume
     }
 
     return (
-        <AppLayout>
+        <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${documentGuide.stage_display_name} · ${procurement.pr_number}`} />
             <div className="flex flex-1 flex-col gap-4 p-4 sm:gap-6 sm:p-6">
-                <Button
-                    nativeButton={false}
-                    variant="ghost"
-                    className="mb-4 -ml-3"
-                    render={
-                        <Link
-                            href={`/bac-secretariat/procurements-list/${encodeURIComponent(procurement.pr_number)}`}
-                        />
-                    }
-                >
-                    <ArrowLeft /> Back to procurement
-                </Button>
                 <div className="mb-6">
                     <p className="text-muted-foreground text-sm">
                         {procurement.pr_number} · {workflowInfo.name ?? 'Procurement workflow'}
