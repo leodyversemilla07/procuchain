@@ -16,7 +16,6 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { dashboard } from '@/routes/admin';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
     flexRender,
@@ -281,7 +280,7 @@ export default function UserInvitations() {
     return (
         <AppLayout
             breadcrumbs={[
-                { title: 'Dashboard', href: dashboard.url() },
+                { title: 'Dashboard', href: '/admin/dashboard' },
                 { title: 'User Invitations', href: '/admin/invitations' },
             ]}
         >

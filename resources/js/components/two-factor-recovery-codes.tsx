@@ -1,7 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
-import { regenerateRecoveryCodes } from '@/routes/two-factor';
 import { Form } from '@inertiajs/react';
 import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -62,7 +61,7 @@ export default function TwoFactorRecoveryCodes({ recoveryCodesList, fetchRecover
                     </Button>
 
                     {canRegenerateCodes && (
-                        <Form action={regenerateRecoveryCodes()} options={{ preserveScroll: true }} onSuccess={fetchRecoveryCodes}>
+                        <Form action="/user/two-factor-recovery-codes" method="post" options={{ preserveScroll: true }} onSuccess={fetchRecoveryCodes}>
                             {({ processing }) => (
                                 <Button
                                     variant="secondary"

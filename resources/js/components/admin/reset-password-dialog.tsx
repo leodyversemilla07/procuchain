@@ -3,7 +3,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import admin from '@/routes/admin';
 import { router } from '@inertiajs/react';
 import { AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
@@ -30,7 +29,7 @@ export default function ResetPasswordDialog({ open, onOpenChange, user }: ResetP
         setIsSubmitting(true);
 
         router.post(
-            admin.users.resetPassword.url(user.id),
+            `/admin/users/${user.id}/reset-password`,
             {
                 reason: reason.trim(),
             },

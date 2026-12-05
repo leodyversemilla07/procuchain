@@ -1,8 +1,24 @@
 import { type ClassValue, clsx } from 'clsx';
+import type { InertiaLinkProps } from '@inertiajs/react';
 import { twMerge } from 'tailwind-merge';
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
+}
+
+/** Resolve an Inertia link target to its URL string. */
+export function toUrl(url: NonNullable<InertiaLinkProps['href']>): string {
+    return typeof url === 'string' ? url : url.url;
+}
+
+/**
+ * The CSRF token the PreventRequestForgery middleware writes to the XSRF-TOKEN
+ * cookie on every response. The Inertia client sends it back on its own; plain
+ * `fetch` calls have to send it in an X-XSRF-TOKEN header.
+ */
+export function xsrfToken(): string {
+    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
 }
 
 export const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB to match backend limits

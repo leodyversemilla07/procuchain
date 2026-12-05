@@ -1,6 +1,5 @@
 import { getUserColumns } from '@/components/user-management/user-columns';
 import { usePermissions } from '@/hooks/use-permissions';
-import admin from '@/routes/admin';
 import type { User } from '@/types/user';
 import { getRoleDisplayName } from '@/types/user';
 import { router, usePage, usePoll } from '@inertiajs/react';
@@ -165,7 +164,7 @@ export function useUserManagement() {
     // Handlers
     const handleCreateUser = (e: React.FormEvent) => {
         e.preventDefault();
-        router.post(admin.users.store.url(), formData, {
+        router.post('/admin/users', formData, {
             only: ['users'],
             onSuccess: () => {
                 setIsCreateModalOpen(false);
@@ -181,7 +180,7 @@ export function useUserManagement() {
     const handleEditUser = (e: React.FormEvent) => {
         e.preventDefault();
         if (!selectedUser) return;
-        router.put(admin.users.update.url({ user: selectedUser.id }), formData, {
+        router.put(`/admin/users/${selectedUser.id}`, formData, {
             only: ['users'],
             onSuccess: () => {
                 setIsEditModalOpen(false);
@@ -202,7 +201,7 @@ export function useUserManagement() {
 
     const confirmDeleteUser = () => {
         if (!userToDelete) return;
-        router.delete(admin.users.destroy.url({ user: userToDelete.id }), {
+        router.delete(`/admin/users/${userToDelete.id}`, {
             only: ['users'],
             onSuccess: () => {
                 toast.success('User deleted successfully');
@@ -228,7 +227,7 @@ export function useUserManagement() {
         const selectedRows = table.getFilteredSelectedRowModel().rows;
         if (selectedRows.length === 0) return;
         const userIds = selectedRows.map((row) => row.original.id);
-        router.delete(admin.users.bulkDelete.url(), {
+        router.delete('/admin/users', {
             data: { user_ids: userIds },
             only: ['users'],
             onSuccess: () => {

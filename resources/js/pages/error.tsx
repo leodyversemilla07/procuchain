@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { home } from '@/routes';
 import { Head, Link } from '@inertiajs/react';
 
 interface ErrorProps {
@@ -47,7 +46,7 @@ export default function ErrorPage({ error }: ErrorProps) {
                     <p className="text-muted-foreground mb-8 text-lg">{description || error.message}</p>
 
                     <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
-                        <Button size="lg" render={<Link href={home.url()} />}>
+                        <Button size="lg" render={<Link href={'/'} />}>
                             Go back home
                         </Button>
                         <Button size="lg" variant="outline" onClick={() => window.location.reload()}>

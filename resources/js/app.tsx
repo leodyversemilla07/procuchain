@@ -6,7 +6,7 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { useEffect } from 'react';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'ProcuChain';
 
 void createInertiaApp({
     serverHead: true,

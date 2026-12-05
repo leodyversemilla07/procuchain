@@ -8,8 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useLoginLogFilters, type LoginLog, type LoginStatistics } from '@/hooks/use-login-log-filters';
 import AppLayout from '@/layouts/app-layout';
-import { dashboard } from '@/routes/admin';
-import loginLogs from '@/routes/admin/login-logs';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 import { Clock, Download, RefreshCw, Shield } from 'lucide-react';
@@ -21,8 +19,8 @@ interface Props {
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Admin Dashboard', href: dashboard.url() },
-    { title: 'Login Logs', href: loginLogs.index.url() },
+    { title: 'Admin Dashboard', href: '/admin/dashboard' },
+    { title: 'Login Logs', href: '/admin/login-logs' },
 ];
 
 export default function LoginLogs({ recentLogins, statistics, suspiciousActivities }: Props) {

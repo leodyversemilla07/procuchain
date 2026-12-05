@@ -5,7 +5,6 @@ import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import admin from '@/routes/admin';
 import { Activity, AlertTriangle, CheckCircle2, Clock, Globe, History, MapPin, Monitor, Smartphone, Tablet, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -52,7 +51,7 @@ export default function UserLoginHistorySheet({ open, onOpenChange, userId, user
         setIsLoading(true);
         try {
             // Fetch recent logins from the existing endpoint
-            const response = await fetch(admin.loginLogs.recent.url({ query: { limit: 100 } }));
+            const response = await fetch('/admin/login-logs/recent?limit=100');
             const data = await response.json();
 
             if (data.success) {

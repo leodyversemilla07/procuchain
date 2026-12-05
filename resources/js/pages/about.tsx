@@ -15,7 +15,7 @@ export default function About() {
                 />
                 <meta
                     name="keywords"
-                    content="about procuchain, blockchain procurement, government transparency, procurement innovation, MultiChain, Laravel, React"
+                    content="about procuchain, blockchain procurement, government transparency, procurement innovation, MultiChain, Laravel for Rust, React"
                 />
 
                 {/* Open Graph / Facebook */}
@@ -209,7 +209,7 @@ export default function About() {
                                                     <p className="text-muted-foreground mb-3 text-sm sm:mb-4 sm:text-base">
                                                         The frontend is built using React with TypeScript for type
                                                         safety, and Tailwind CSS for responsive, modern UI components.
-                                                        Inertia.js bridges the gap between the Laravel backend and React
+                                                        Inertia.js bridges the gap between the Rust backend and React
                                                         frontend, creating a seamless single-page application
                                                         experience.
                                                     </p>
@@ -257,17 +257,18 @@ export default function About() {
                                                         Server & Database Architecture
                                                     </h3>
                                                     <p className="text-muted-foreground mb-3 text-sm sm:mb-4 sm:text-base">
-                                                        Laravel powers the backend, providing robust API development,
+                                                        Laravel for Rust powers the backend, providing robust routing,
                                                         authentication, and security features. The application uses a
-                                                        hybrid storage approach, with sensitive data in a MySQL database
-                                                        and document verification data stored on the blockchain.
+                                                        hybrid storage approach, with operational data in a PostgreSQL
+                                                        database and document verification data stored on the
+                                                        blockchain.
                                                     </p>
                                                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                                                         <div className="flex items-start">
                                                             <CheckCircle className="text-primary mt-1 mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                                             <div>
                                                                 <h4 className="text-xs font-medium sm:text-sm">
-                                                                    Laravel PHP Framework
+                                                                    Laravel for Rust
                                                                 </h4>
                                                                 <p className="text-muted-foreground text-xs">
                                                                     Secure application framework
@@ -278,7 +279,7 @@ export default function About() {
                                                             <CheckCircle className="text-primary mt-1 mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                                             <div>
                                                                 <h4 className="text-xs font-medium sm:text-sm">
-                                                                    MySQL Database
+                                                                    PostgreSQL Database
                                                                 </h4>
                                                                 <p className="text-muted-foreground text-xs">
                                                                     Relational data storage

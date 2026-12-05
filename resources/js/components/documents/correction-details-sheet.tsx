@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
-import { getXsrfToken } from '@/lib/csrf';
 import { AlertCircle, Calendar, FileCheck, FileText, FileX, Hash, History, User } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -61,7 +60,6 @@ export default function CorrectionDetailsSheet({ open, onOpenChange, correction,
                 headers: {
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-XSRF-TOKEN': getXsrfToken(),
                 },
                 credentials: 'same-origin',
             });

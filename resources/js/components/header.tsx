@@ -1,5 +1,4 @@
 import { useAppearance } from '@/hooks/use-appearance';
-import { about, contact, dashboard, home, login, workflow } from '@/routes';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { Menu, Monitor, Moon, Sun, X } from 'lucide-react';
@@ -39,7 +38,7 @@ export default function Header() {
         <>
             <header className="border-border/50 bg-background/95 sticky top-0 z-40 w-full border-b backdrop-blur">
                 <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-12 lg:px-16 xl:px-20">
-                    <Link href={home.url()} className="flex items-center gap-2 sm:gap-3">
+                    <Link href={'/'} className="flex items-center gap-2 sm:gap-3">
                         <div className="h-8 w-8 overflow-hidden rounded-lg sm:h-10 sm:w-10">
                             <AppLogoIcon className="h-full w-full" />
                         </div>
@@ -48,26 +47,26 @@ export default function Header() {
 
                     <nav className="hidden items-center gap-4 lg:flex lg:gap-6">
                         <Link
-                            href={home.url()}
-                            className={`text-sm font-medium transition-colors ${isRouteActive(home.url()) ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                            href={'/'}
+                            className={`text-sm font-medium transition-colors ${isRouteActive('/') ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             Home
                         </Link>
                         <Link
-                            href={about.url()}
-                            className={`text-sm font-medium transition-colors ${isRouteActive(about.url()) ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                            href={'/about'}
+                            className={`text-sm font-medium transition-colors ${isRouteActive('/about') ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             About
                         </Link>
                         <Link
-                            href={workflow.url()}
-                            className={`text-sm font-medium transition-colors ${isRouteActive(workflow.url()) ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                            href={'/workflow'}
+                            className={`text-sm font-medium transition-colors ${isRouteActive('/workflow') ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             Workflow
                         </Link>
                         <Link
-                            href={contact.url()}
-                            className={`text-sm font-medium transition-colors ${isRouteActive(contact.url()) ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                            href={'/contact'}
+                            className={`text-sm font-medium transition-colors ${isRouteActive('/contact') ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             Contact
                         </Link>
@@ -84,14 +83,14 @@ export default function Header() {
                         <div className="hidden lg:block">
                             {auth.user ? (
                                 <Link
-                                    href={dashboard.url()}
+                                    href={'/dashboard'}
                                     className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-3 py-2 text-sm font-medium transition-colors sm:px-4"
                                 >
                                     Dashboard
                                 </Link>
                             ) : (
                                 <Link
-                                    href={login.url()}
+                                    href={'/login'}
                                     className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-3 py-2 text-sm font-medium transition-colors sm:px-4"
                                 >
                                     Sign In
@@ -125,10 +124,10 @@ export default function Header() {
                             <nav className="flex-1 overflow-y-auto p-4">
                                 <div className="flex flex-col gap-1">
                                     <Link
-                                        href={home.url()}
+                                        href={'/'}
                                         onClick={() => setMobileMenuOpen(false)}
                                         className={`block rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
-                                            isRouteActive(home.url())
+                                            isRouteActive('/')
                                                 ? 'bg-primary/10 text-primary'
                                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                         }`}
@@ -136,10 +135,10 @@ export default function Header() {
                                         Home
                                     </Link>
                                     <Link
-                                        href={about.url()}
+                                        href={'/about'}
                                         onClick={() => setMobileMenuOpen(false)}
                                         className={`block rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
-                                            isRouteActive(about.url())
+                                            isRouteActive('/about')
                                                 ? 'bg-primary/10 text-primary'
                                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                         }`}
@@ -147,10 +146,10 @@ export default function Header() {
                                         About
                                     </Link>
                                     <Link
-                                        href={workflow.url()}
+                                        href={'/workflow'}
                                         onClick={() => setMobileMenuOpen(false)}
                                         className={`block rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
-                                            isRouteActive(workflow.url())
+                                            isRouteActive('/workflow')
                                                 ? 'bg-primary/10 text-primary'
                                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                         }`}
@@ -158,10 +157,10 @@ export default function Header() {
                                         Workflow
                                     </Link>
                                     <Link
-                                        href={contact.url()}
+                                        href={'/contact'}
                                         onClick={() => setMobileMenuOpen(false)}
                                         className={`block rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
-                                            isRouteActive(contact.url())
+                                            isRouteActive('/contact')
                                                 ? 'bg-primary/10 text-primary'
                                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                         }`}
@@ -182,7 +181,7 @@ export default function Header() {
 
                                 {auth.user ? (
                                     <Link
-                                        href={dashboard.url()}
+                                        href={'/dashboard'}
                                         onClick={() => setMobileMenuOpen(false)}
                                         className="bg-primary text-primary-foreground hover:bg-primary/90 block w-full rounded-lg px-4 py-3 text-center text-sm font-medium"
                                     >
@@ -190,7 +189,7 @@ export default function Header() {
                                     </Link>
                                 ) : (
                                     <Link
-                                        href={login.url()}
+                                        href={'/login'}
                                         onClick={() => setMobileMenuOpen(false)}
                                         className="bg-primary text-primary-foreground hover:bg-primary/90 block w-full rounded-lg px-4 py-3 text-center text-sm font-medium"
                                     >

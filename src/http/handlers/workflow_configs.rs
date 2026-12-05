@@ -3,7 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{FoundOrCreated, create};
 use laravel::prelude::*;
 use laravel::validation::Valid;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::models::{ProcurementWorkflowConfig, SettingsPolicy, User};
 use crate::services::{audit_logs, audit_streams, workflow};
@@ -46,15 +46,125 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
 pub async fn preview(Authenticated(user): Authenticated<User>, Params(mode): Params<String>) -> laravel::Result<Page> {
     user.authorize(SettingsPolicy::manage_workflow_config, ()).await?;
-    if workflow::mode_definition(&mode).is_none() {
+    let Some(definition) = workflow::mode_definition(&mode) else {
         return Err(laravel::abort(404));
+    };
+
+    let workflows = workflow::active_workflows().await?;
+    let stages = workflows
+        .iter()
+        .find(|workflow| workflow["mode"] == mode)
+        .and_then(|workflow| workflow["stages"].as_array())
+        .cloned()
+        .unwrap_or_default();
+
+    let mut pre_procurement = Vec::new();
+    let mut procurement = Vec::new();
+    let mut post_procurement = Vec::new();
+    let mut optional_stages = 0;
+    let mut total_required_documents = 0;
+    let mut total_optional_documents = 0;
+
+    for stage in &stages {
+        let stage_id = stage["id"].as_str().unwrap_or_default();
+        let required_documents = document_entries(&workflow::string_values(&stage["required_documents"]));
+        let optional_documents = document_entries(&workflow::string_values(&stage["optional_documents"]));
+        let is_optional = stage["optional"] == true;
+
+        optional_stages += usize::from(is_optional);
+        total_required_documents += required_documents.len();
+        total_optional_documents += optional_documents.len();
+
+        let phase = workflow::phase_for_stage(stage_id);
+        let entry = json!({
+            "stage": stage_id,
+            "display_name": stage["name"],
+            "description": stage["description"],
+            "phase": phase.key,
+            "phase_display_name": phase.display_name,
+            "is_optional": is_optional,
+            "required_documents": required_documents,
+            "optional_documents": optional_documents,
+            "document_counts": {
+                "required_count": required_documents.len(),
+                "optional_count": optional_documents.len(),
+                "total_count": required_documents.len() + optional_documents.len(),
+            },
+        });
+
+        match phase.key {
+            "pre_procurement" => pre_procurement.push(entry),
+            "post_procurement" => post_procurement.push(entry),
+            _ => procurement.push(entry),
+        }
     }
-    let workflows: Vec<_> = workflow::active_workflows()
-        .await?
-        .into_iter()
-        .filter(|workflow| workflow["mode"] == mode)
+
+    let phases = json!({
+        "pre_procurement": { "name": "Pre-Procurement Phase", "stages": pre_procurement },
+        "procurement": { "name": "Procurement Phase", "stages": procurement },
+        "post_procurement": { "name": "Post-Procurement Phase", "stages": post_procurement },
+    });
+
+    let summary = json!({
+        "total_stages": stages.len(),
+        "optional_stages": optional_stages,
+        "required_stages": stages.len() - optional_stages,
+        "total_required_documents": total_required_documents,
+        "total_optional_documents": total_optional_documents,
+    });
+
+    let all_modes: Vec<Value> = workflow::defaults()
+        .iter()
+        .map(|mode| {
+            json!({
+                "value": mode["mode"],
+                "display_name": mode["name"],
+                "description": mode["description"],
+                "irr_section": mode["irr_section"],
+                "is_alternative_mode": mode["is_alternative_mode"],
+            })
+        })
         .collect();
-    Ok(inertia::render("workflow", props! { workflows }))
+
+    let mode_data = json!({
+        "value": definition["mode"],
+        "display_name": definition["name"],
+        "description": definition["description"],
+        "irr_section": definition["irr_section"],
+        "is_alternative_mode": definition["is_alternative_mode"],
+    });
+
+    Ok(inertia::render(
+        "admin/workflow-preview",
+        props! {
+            mode => mode_data,
+            phases => phases,
+            summary => summary,
+            allModes => all_modes,
+        },
+    ))
+}
+
+fn document_entries(values: &[String]) -> Vec<Value> {
+    let documents = workflow::document_types();
+    values
+        .iter()
+        .map(|value| {
+            documents
+                .iter()
+                .find(|document| document["value"] == *value)
+                .map(|document| {
+                    json!({
+                        "value": value,
+                        "display_name": document["display_name"],
+                        "description": document["description"],
+                    })
+                })
+                .unwrap_or_else(
+                    || json!({ "value": value, "display_name": value.replace('_', " "), "description": "" }),
+                )
+        })
+        .collect()
 }
 
 pub async fn edit(Authenticated(user): Authenticated<User>, Params(mode): Params<String>) -> laravel::Result<Page> {

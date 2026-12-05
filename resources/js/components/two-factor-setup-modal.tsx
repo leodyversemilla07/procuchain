@@ -5,7 +5,6 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp
 import { Spinner } from '@/components/ui/spinner';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
-import { confirm } from '@/routes/two-factor';
 import { Form } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { Check, Copy, ScanLine } from 'lucide-react';
@@ -134,7 +133,7 @@ function TwoFactorVerificationStep({ onClose, onBack }: { onClose: () => void; o
     }, []);
 
     return (
-        <Form action={confirm()} onSuccess={() => onClose()} resetOnError resetOnSuccess>
+        <Form action="/user/confirmed-two-factor-authentication" method="post" onSuccess={() => onClose()} resetOnError resetOnSuccess>
             {({ processing, errors }: { processing: boolean; errors?: { code?: string } }) => (
                 <>
                     <div ref={pinInputContainerRef} className="relative flex w-full flex-col gap-3">

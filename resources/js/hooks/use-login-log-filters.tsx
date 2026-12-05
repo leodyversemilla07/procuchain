@@ -1,4 +1,3 @@
-import loginLogs from '@/routes/admin/login-logs';
 import { type SharedData } from '@/types';
 import { router, usePage, usePoll } from '@inertiajs/react';
 import { format } from 'date-fns';
@@ -393,7 +392,7 @@ export function useLoginLogFilters({ recentLogins, suspiciousActivities, flash }
             if (!ipToBlock) return;
             setIsBlocking(true);
             router.post(
-                loginLogs.blockIp.url(),
+                '/admin/login-logs/block-ip',
                 { ip_address: ipToBlock, reason, duration },
                 {
                     preserveScroll: true,

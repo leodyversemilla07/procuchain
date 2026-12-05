@@ -1,6 +1,3 @@
-import { about, contact, home, team, workflow } from '@/routes';
-import { policy } from '@/routes/privacy';
-import { service } from '@/routes/terms';
 import { Link } from '@inertiajs/react';
 import { Mail } from 'lucide-react';
 import AppLogoIcon from './app-logo-icon';
@@ -12,7 +9,7 @@ export default function Footer() {
         <footer className="bg-background border-t">
             <div className="container mx-auto px-4 py-8 sm:px-12 lg:px-16 xl:px-20">
                 <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
-                    <Link href={home.url()} className="flex items-center gap-2">
+                    <Link href="/" className="flex items-center gap-2">
                         <div className="h-8 w-8 overflow-hidden rounded-lg">
                             <AppLogoIcon className="h-full w-full" />
                         </div>
@@ -20,19 +17,19 @@ export default function Footer() {
                     </Link>
 
                     <nav className="flex flex-wrap justify-center gap-6">
-                        <Link href={home.url()} className="text-muted-foreground hover:text-foreground text-sm">
+                        <Link href="/" className="text-muted-foreground hover:text-foreground text-sm">
                             Home
                         </Link>
-                        <Link href={about.url()} className="text-muted-foreground hover:text-foreground text-sm">
+                        <Link href="/about" className="text-muted-foreground hover:text-foreground text-sm">
                             About
                         </Link>
-                        <Link href={workflow.url()} className="text-muted-foreground hover:text-foreground text-sm">
+                        <Link href="/workflow" className="text-muted-foreground hover:text-foreground text-sm">
                             Workflow
                         </Link>
-                        <Link href={team.url()} className="text-muted-foreground hover:text-foreground text-sm">
+                        <Link href="/team" className="text-muted-foreground hover:text-foreground text-sm">
                             Team
                         </Link>
-                        <Link href={contact.url()} className="text-muted-foreground hover:text-foreground text-sm">
+                        <Link href="/contact" className="text-muted-foreground hover:text-foreground text-sm">
                             Contact
                         </Link>
                     </nav>
@@ -49,10 +46,10 @@ export default function Footer() {
                 <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t pt-8 sm:flex-row">
                     <p className="text-muted-foreground text-sm">© {currentYear} ProcuChain. All rights reserved.</p>
                     <div className="flex gap-6">
-                        <Link href={policy.url()} className="text-muted-foreground hover:text-foreground text-sm">
+                        <Link href="/privacy" className="text-muted-foreground hover:text-foreground text-sm">
                             Privacy
                         </Link>
-                        <Link href={service.url()} className="text-muted-foreground hover:text-foreground text-sm">
+                        <Link href="/terms" className="text-muted-foreground hover:text-foreground text-sm">
                             Terms
                         </Link>
                     </div>

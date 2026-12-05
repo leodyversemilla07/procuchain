@@ -2,7 +2,6 @@ import { Can } from '@/components/auth/can';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
-import users from '@/routes/admin/users';
 import { Head } from '@inertiajs/react';
 import { CheckCircle2, Clock, Plus, RefreshCw, UserCheck, Users } from 'lucide-react';
 
@@ -14,7 +13,6 @@ import ResetPasswordDialog from '@/components/admin/reset-password-dialog';
 import UserDetailsSheet from '@/components/admin/user-details-sheet';
 import { HeroCard } from '@/components/hero-card';
 import { StatsGrid } from '@/components/stats-grid';
-import { dashboard } from '@/routes/admin';
 
 import { UserManagementFilterBar } from '@/components/admin/user-management-filter-bar';
 import { UserManagementTable } from '@/components/admin/user-management-table';
@@ -22,8 +20,8 @@ import { useUserManagement } from '@/hooks/use-user-management';
 import { getRoleDisplayName } from '@/types/user';
 
 const breadcrumbs = [
-    { title: 'Admin Dashboard', href: dashboard.url() },
-    { title: 'Users', href: users.index.url() },
+    { title: 'Admin Dashboard', href: '/admin/dashboard' },
+    { title: 'Users', href: '/admin/users' },
 ];
 
 export default function AdminUserManagement() {

@@ -7,8 +7,6 @@ import { Spinner } from '@/components/ui/spinner';
 import { useTwoFactorAuth } from '@/hooks/use-two-factor-auth';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
-import { show } from '@/routes/settings/two-factor';
-import { disable, enable } from '@/routes/two-factor';
 import { type BreadcrumbItem } from '@/types';
 import { Form, Head } from '@inertiajs/react';
 import { ShieldBan, ShieldCheck } from 'lucide-react';
@@ -22,7 +20,7 @@ interface TwoFactorProps {
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Two-Factor Authentication',
-        href: show.url(),
+        href: '/settings/two-factor',
     },
 ];
 
@@ -63,7 +61,7 @@ export default function TwoFactor({ requiresConfirmation = false, twoFactorEnabl
                             />
 
                             <div className="relative inline">
-                                <Form action={disable()}>
+                                <Form action="/user/two-factor-authentication" method="delete">
                                     {({ processing }) => (
                                         <Button
                                             variant="destructive"
@@ -93,7 +91,11 @@ export default function TwoFactor({ requiresConfirmation = false, twoFactorEnabl
                                         Continue Setup
                                     </Button>
                                 ) : (
-                                    <Form action={enable()} onSuccess={() => setShowSetupModal(true)}>
+                                    <Form
+                                        action="/user/two-factor-authentication"
+                                        method="post"
+                                        onSuccess={() => setShowSetupModal(true)}
+                                    >
                                         {({ processing }) => (
                                             <Button type="submit" disabled={processing} className="gap-2">
                                                 {processing ? <Spinner /> : <ShieldCheck />}

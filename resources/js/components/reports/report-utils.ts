@@ -1,4 +1,4 @@
-import { getXsrfToken } from '@/lib/csrf';
+import { xsrfToken } from '@/lib/utils';
 
 export interface ReportFilters {
     filter_type: 'month' | 'year' | 'quarter' | 'date_range';
@@ -47,7 +47,7 @@ export function downloadBlob(content: Blob | string, filename: string, mimeType:
 export function csrfHeaders(extra?: Record<string, string>): Record<string, string> {
     return {
         'Content-Type': 'application/json',
-        'X-XSRF-TOKEN': getXsrfToken(),
+        'X-XSRF-TOKEN': xsrfToken(),
         ...extra,
     };
 }

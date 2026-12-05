@@ -7,22 +7,14 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
     lint: {
-        ignorePatterns: [
-            'public/**',
-            'bootstrap/ssr/**',
-            'storage/**',
-            'target/**',
-            'crates/**',
-            'docs/**',
-            '.vscode/**',
-        ],
+        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', 'docs/**', '.vscode/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
     fmt: {
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**', 'crates/**', 'docs/**', '.vscode/**'],
+        ignorePatterns: ['**/*.md', 'resources/views/**', 'docs/**', '.vscode/**'],
     },
     plugins: lazyPlugins(() => [
         laravel({

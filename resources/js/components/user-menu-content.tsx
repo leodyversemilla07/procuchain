@@ -1,7 +1,6 @@
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
-import { logout } from '@/routes';
 import { type User } from '@/types';
 import { Link } from '@inertiajs/react';
 import { Bell, LogOut, Settings2 } from 'lucide-react';
@@ -27,7 +26,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                 <Settings2 className="mr-2" />
                 Settings
             </DropdownMenuItem>
-            <DropdownMenuItem render={<Link className="block w-full" method="post" href={logout.url()} as="button" onClick={cleanup} />}>
+            <DropdownMenuItem render={<Link className="block w-full" method="post" href="/logout" as="button" onClick={cleanup} />}>
                 <LogOut className="mr-2" />
                 Log out
             </DropdownMenuItem>

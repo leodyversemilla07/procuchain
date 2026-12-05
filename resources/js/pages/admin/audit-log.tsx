@@ -11,8 +11,6 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
-import { dashboard } from '@/routes/admin';
-import adminAuditLog from '@/routes/admin/audit-log';
 import { Head, router, usePage } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
 import { CalendarIcon, FileSearch, FilterX, ScrollText, Search } from 'lucide-react';
@@ -63,8 +61,8 @@ interface PageProps {
 }
 
 const breadcrumbs = [
-    { title: 'Admin Dashboard', href: dashboard.url() },
-    { title: 'Audit Log', href: adminAuditLog.index.url() },
+    { title: 'Admin Dashboard', href: '/admin/dashboard' },
+    { title: 'Audit Log', href: '/admin/audit-log' },
 ];
 
 const ACTION_LABELS: Record<string, string> = {

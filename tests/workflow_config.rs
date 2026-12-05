@@ -37,8 +37,11 @@ async fn administrators_can_view_workflow_configuration(app: Application) -> lar
         .await
         .assert_ok()
         .assert_inertia()
-        .component("workflow")
-        .equals("workflows.0.mode", "competitive_bidding");
+        .component("admin/workflow-preview")
+        .equals("mode.value", "competitive_bidding")
+        .has("phases.pre_procurement.stages")
+        .has("summary.total_stages")
+        .has("allModes.0.value");
 
     app.put("/admin/workflow-config/competitive_bidding")
         .acting_as(&user)

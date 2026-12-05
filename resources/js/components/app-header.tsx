@@ -9,10 +9,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
-import { dashboard as adminDashboard } from '@/routes/admin';
-import { dashboard as bacChairmanDashboard } from '@/routes/bac-chairman';
-import { dashboard as bacSecretariatDashboard } from '@/routes/bac-secretariat';
-import { dashboard as hopeDashboard } from '@/routes/hope';
 import { type BreadcrumbItem, type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { BookOpen, Folder, LayoutGrid, Menu } from 'lucide-react';
@@ -25,7 +21,7 @@ const getNavItemsByRole = (role: string): NavItem[] => {
             return [
                 {
                     title: 'Dashboard',
-                    href: bacSecretariatDashboard.url(),
+                    href: '/bac-secretariat/dashboard',
                     icon: LayoutGrid,
                 },
             ];
@@ -33,7 +29,7 @@ const getNavItemsByRole = (role: string): NavItem[] => {
             return [
                 {
                     title: 'Dashboard',
-                    href: bacChairmanDashboard.url(),
+                    href: '/bac-chairman/dashboard',
                     icon: LayoutGrid,
                 },
             ];
@@ -41,7 +37,7 @@ const getNavItemsByRole = (role: string): NavItem[] => {
             return [
                 {
                     title: 'Dashboard',
-                    href: hopeDashboard.url(),
+                    href: '/hope/dashboard',
                     icon: LayoutGrid,
                 },
             ];
@@ -49,7 +45,7 @@ const getNavItemsByRole = (role: string): NavItem[] => {
             return [
                 {
                     title: 'Dashboard',
-                    href: adminDashboard.url(),
+                    href: '/admin/dashboard',
                     icon: LayoutGrid,
                 },
             ];
@@ -96,13 +92,13 @@ export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
         const userRole = auth.role || auth.user.role;
         switch (userRole) {
             case 'admin':
-                return adminDashboard.url();
+                return '/admin/dashboard';
             case 'bac_chairman':
-                return bacChairmanDashboard.url();
+                return '/bac-chairman/dashboard';
             case 'bac_secretariat':
-                return bacSecretariatDashboard.url();
+                return '/bac-secretariat/dashboard';
             case 'hope':
-                return hopeDashboard.url();
+                return '/hope/dashboard';
             default:
                 return '/';
         }

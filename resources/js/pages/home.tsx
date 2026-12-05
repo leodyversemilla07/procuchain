@@ -1,7 +1,6 @@
 import Footer from '@/components/footer';
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
-import { about, dashboard, login } from '@/routes';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Database, FileText, Lock, Shield } from 'lucide-react';
@@ -67,7 +66,7 @@ export default function Home() {
                                 <Button
                                     size="lg"
                                     className="w-full sm:w-auto"
-                                    render={<Link href={auth.user ? dashboard.url() : login.url()} />}
+                                    render={<Link href={auth.user ? '/dashboard' : '/login'} />}
                                 >
                                     Get Started
                                 </Button>
@@ -75,7 +74,7 @@ export default function Home() {
                                     size="lg"
                                     variant="outline"
                                     className="w-full sm:w-auto"
-                                    render={<Link href={about.url()} />}
+                                    render={<Link href={'/about'} />}
                                 >
                                     Learn More
                                 </Button>

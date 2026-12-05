@@ -1,6 +1,4 @@
 import { usePermissions } from '@/hooks/use-permissions';
-import { dashboard } from '@/routes/admin';
-import accounts from '@/routes/admin/accounts';
 import { User, type BreadcrumbItem } from '@/types';
 import type { PageProps as InertiaPageProps } from '@inertiajs/core';
 import { router, usePage, usePoll } from '@inertiajs/react';
@@ -29,11 +27,11 @@ export interface LockedAccountsPageProps extends InertiaPageProps {
 export const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Admin Dashboard',
-        href: dashboard.url(),
+        href: '/admin/dashboard',
     },
     {
         title: 'Locked Accounts',
-        href: accounts.locked.url(),
+        href: '/admin/accounts/locked',
     },
 ];
 
@@ -271,7 +269,7 @@ export function useLockedAccounts() {
 
         const accountIds = Array.from(selectedAccounts);
         router.post(
-            accounts.bulkUnlock.url(),
+            '/admin/accounts/bulk-unlock',
             { account_ids: accountIds },
             {
                 only: ['lockedAccounts'],
@@ -294,7 +292,7 @@ export function useLockedAccounts() {
 
         const accountIds = Array.from(selectedAccounts);
         router.post(
-            accounts.bulkResetAttempts.url(),
+            '/admin/accounts/bulk-reset-attempts',
             { account_ids: accountIds },
             {
                 only: ['lockedAccounts'],
@@ -322,7 +320,7 @@ export function useLockedAccounts() {
     const confirmUnlockAccount = useCallback(() => {
         if (!selectedUser) return;
         router.post(
-            accounts.unlock.url(selectedUser.id),
+            `/admin/accounts/${selectedUser.id}/unlock`,
             { reason: 'Unlocked by administrator' },
             {
                 only: ['lockedAccounts'],
@@ -341,7 +339,7 @@ export function useLockedAccounts() {
     const confirmResetAttempts = useCallback(() => {
         if (!selectedUser) return;
         router.post(
-            accounts.resetAttempts.url(selectedUser.id),
+            `/admin/accounts/${selectedUser.id}/reset-attempts`,
             {},
             {
                 only: ['lockedAccounts'],

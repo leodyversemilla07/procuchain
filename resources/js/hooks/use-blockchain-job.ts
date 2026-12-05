@@ -1,4 +1,4 @@
-import { getXsrfToken } from '@/lib/csrf';
+import { xsrfToken } from '@/lib/utils';
 import { useCallback, useEffect, useRef } from 'react';
 
 export type BlockchainJobStatus = 'pending' | 'retrying' | 'done' | 'failed';
@@ -47,7 +47,6 @@ export function useBlockchainJob() {
                         const res = await fetch(`/blockchain-job/${jobId}/status`, {
                             headers: {
                                 Accept: 'application/json',
-                                'X-XSRF-TOKEN': getXsrfToken(),
                             },
                         });
 
@@ -85,7 +84,7 @@ export function useBlockchainJob() {
                 credentials: 'same-origin',
                 headers: {
                     Accept: 'application/json',
-                    'X-XSRF-TOKEN': getXsrfToken(),
+                    'X-XSRF-TOKEN': xsrfToken(),
                 },
             });
 
