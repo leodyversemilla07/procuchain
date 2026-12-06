@@ -215,11 +215,10 @@ Security controls are layered:
 
 Frontend code is organized around:
 
-- `resources/js/pages` — route-bound Inertia pages
-- `resources/js/components` — reusable UI components
-- `resources/js/layouts` — role-aware layouts
-- `resources/js/routes` and `resources/js/wayfinder` — route helpers used by the
-  frontend
+- `resources/js/pages` - route-bound Inertia pages
+- `resources/js/components` - reusable UI components
+- `resources/js/layouts` - role-aware layouts
+- `resources/js/hooks` and `resources/js/lib` - shared state and data helpers
 
 Build and type-check the frontend with:
 
