@@ -1,189 +1,290 @@
+import LockedAccountsFilterBar from '@/components/admin/locked-accounts-filter-bar';
+import LockedAccountsTable from '@/components/admin/locked-accounts-table';
+import UserDetailsSheet from '@/components/admin/user-details-sheet';
+import UserLoginHistorySheet from '@/components/admin/user-login-history-sheet';
+import { HeroCard } from '@/components/hero-card';
+import { StatsGrid } from '@/components/stats-grid';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Spinner } from '@/components/ui/spinner';
+import { breadcrumbs, useLockedAccounts } from '@/hooks/use-locked-accounts';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm } from '@inertiajs/react';
-import { RotateCcw, Shield, Unlock } from 'lucide-react';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { Head } from '@inertiajs/react';
+import { AlertTriangle, Clock, Download, RefreshCw, RotateCcw, Shield, ShieldOff, Unlock } from 'lucide-react';
 
-interface LockedAccount {
-    id: number;
-    name: string;
-    email: string;
-    role: string | null;
-    is_currently_locked: boolean;
-    locked_at: string | null;
-    lock_expires_at: string | null;
-    failed_login_attempts: number;
-    last_failed_login_at: string | null;
-    locked_reason: string | null;
-}
+export default function AdminLockedAccounts() {
+    const {
+        lockedAccounts,
+        flash,
+        filteredAccounts,
+        paginatedAccounts,
+        searchQuery,
+        setSearchQuery,
+        roleFilter,
+        setRoleFilter,
+        statusFilter,
+        setStatusFilter,
+        pageIndex,
+        setPageIndex,
+        pageSize,
+        setPageSize,
+        pageCount,
+        isLoading,
+        isRefreshing,
+        autoRefresh,
+        setAutoRefresh,
+        selectedAccounts,
+        isExporting,
+        isUnlockDialogOpen,
+        setIsUnlockDialogOpen,
+        isResetDialogOpen,
+        setIsResetDialogOpen,
+        isProfileDialogOpen,
+        setIsProfileDialogOpen,
+        isLoginHistoryDialogOpen,
+        setIsLoginHistoryDialogOpen,
+        selectedUser,
+        setSelectedUser,
+        hasPermission,
+        handleRefresh,
+        exportToCSV,
+        toggleSelectAll,
+        toggleAccountSelection,
+        handleBulkUnlock,
+        handleBulkResetAttempts,
+        handleUnlockAccount,
+        handleResetAttempts,
+        confirmUnlockAccount,
+        confirmResetAttempts,
+    } = useLockedAccounts();
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Admin Dashboard', href: '/admin/dashboard' },
-    { title: 'Locked Accounts', href: '/admin/accounts/locked' },
-];
-
-function AccountActions({ account }: { account: LockedAccount }) {
-    const { post, processing } = useForm({});
-
-    const act = (action: 'unlock' | 'reset-attempts') => {
-        post(`/admin/accounts/${account.id}/${action}`, {
-            preserveScroll: true,
-            onSuccess: () => toast.success(action === 'unlock' ? 'Account unlocked.' : 'Failed attempts reset.'),
-        });
-    };
-
-    return (
-        <div className="flex gap-2">
-            {account.is_currently_locked && (
-                <Button size="sm" variant="outline" disabled={processing} onClick={() => act('unlock')}>
-                    <Unlock /> Unlock
-                </Button>
-            )}
-            <Button size="sm" variant="ghost" disabled={processing} onClick={() => act('reset-attempts')}>
-                <RotateCcw /> Reset attempts
-            </Button>
-        </div>
-    );
-}
-
-export default function LockedAccounts({ lockedAccounts }: { lockedAccounts: LockedAccount[] }) {
-    const [selected, setSelected] = useState<number[]>([]);
-    const [processing, setProcessing] = useState(false);
-
-    const bulkAction = (action: 'bulk-unlock' | 'bulk-reset-attempts') => {
-        setProcessing(true);
-        router.post(
-            `/admin/accounts/${action}`,
-            { account_ids: selected },
-            {
-                preserveScroll: true,
-                onFinish: () => setProcessing(false),
-                onSuccess: () => {
-                    setSelected([]);
-                    toast.success(
-                        action === 'bulk-unlock' ? 'Selected accounts unlocked.' : 'Selected attempts reset.',
-                    );
-                },
-            },
-        );
-    };
+    const canManageUsers = hasPermission('manage users');
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Locked accounts" />
-            <div className="flex flex-col gap-6 p-4 sm:p-6">
-                <header className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 className="text-2xl font-semibold">Locked Accounts</h1>
-                        <p className="text-muted-foreground mt-1">
-                            Review accounts locked after repeated failed sign-in attempts.
-                        </p>
-                    </div>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="outline"
-                            disabled={!selected.length || processing}
-                            onClick={() => bulkAction('bulk-unlock')}
-                        >
-                            <Unlock /> Unlock selected
-                        </Button>
-                        <Button
-                            variant="outline"
-                            disabled={!selected.length || processing}
-                            onClick={() => bulkAction('bulk-reset-attempts')}
-                        >
-                            <RotateCcw /> Reset selected attempts
-                        </Button>
-                    </div>
-                </header>
+            <Head title="Locked Accounts - Admin" />
+            <div className="from-background to-muted/20 flex h-full flex-1 flex-col gap-4 rounded-xl bg-linear-to-b p-4 sm:gap-6 sm:p-6">
+                <HeroCard
+                    icon={Shield}
+                    title="Locked Accounts"
+                    description="Manage user accounts that have been locked due to security reasons"
+                    actions={
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button onClick={handleRefresh} disabled={isRefreshing} variant="outline">
+                                {isRefreshing ? (
+                                    <Spinner data-icon="inline-start" />
+                                ) : (
+                                    <RefreshCw data-icon="inline-start" />
+                                )}
+                                <span className="hidden sm:inline">Refresh</span>
+                            </Button>
+                            <Button
+                                onClick={() => setAutoRefresh(!autoRefresh)}
+                                variant={autoRefresh ? 'default' : 'outline'}
+                            >
+                                <Clock data-icon="inline-start" />
+                                <span className="hidden sm:inline">Auto</span>
+                            </Button>
+                            <Button onClick={exportToCSV} disabled={isExporting} variant="outline">
+                                <Download data-icon="inline-start" />
+                                <span className="hidden sm:inline">Export</span>
+                            </Button>
+                            {selectedAccounts.size > 0 && canManageUsers && (
+                                <>
+                                    <Button onClick={handleBulkUnlock} variant="default">
+                                        <Unlock data-icon="inline-start" />
+                                        <span className="hidden sm:inline">Unlock ({selectedAccounts.size})</span>
+                                        <span className="sm:hidden">{selectedAccounts.size}</span>
+                                    </Button>
+                                    <Button onClick={handleBulkResetAttempts} variant="outline">
+                                        <RotateCcw data-icon="inline-start" />
+                                        <span className="hidden sm:inline">Reset ({selectedAccounts.size})</span>
+                                    </Button>
+                                </>
+                            )}
+                        </div>
+                    }
+                />
+
+                <LockedAccountsFilterBar
+                    searchQuery={searchQuery}
+                    onSearchQueryChange={setSearchQuery}
+                    roleFilter={roleFilter}
+                    onRoleFilterChange={setRoleFilter}
+                    statusFilter={statusFilter}
+                    onStatusFilterChange={setStatusFilter}
+                    filteredCount={filteredAccounts.length}
+                    totalCount={lockedAccounts.length}
+                    selectedCount={selectedAccounts.size}
+                />
+
+                {flash.error && (
+                    <Card className="border-destructive/50 bg-destructive/10">
+                        <CardContent className="p-4">
+                            <div className="text-destructive flex items-center gap-2">
+                                <AlertTriangle />
+                                <span>{flash.error}</span>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                <StatsGrid
+                    items={[
+                        {
+                            label: 'Total Locked Accounts',
+                            value: filteredAccounts.length,
+                            icon: ShieldOff,
+                            iconClassName: 'bg-destructive/10 text-destructive',
+                        },
+                        {
+                            label: 'Currently Locked',
+                            value: filteredAccounts.filter((user) => user.is_currently_locked).length,
+                            icon: AlertTriangle,
+                            iconClassName: 'bg-warning/10 text-warning',
+                        },
+                        {
+                            label: 'Total Failed Attempts',
+                            value: filteredAccounts.reduce((sum, user) => sum + (user.failed_login_attempts || 0), 0),
+                            icon: Clock,
+                            iconClassName: 'bg-muted/50 text-muted-foreground',
+                        },
+                    ]}
+                />
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Shield /> {lockedAccounts.length} locked account{lockedAccounts.length === 1 ? '' : 's'}
+                        <CardTitle className="flex items-center justify-between text-base font-medium">
+                            <span>Lock Activity Insights</span>
+                            <Shield className="text-muted-foreground" />
                         </CardTitle>
                     </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>
-                                        <input
-                                            type="checkbox"
-                                            aria-label="Select all locked accounts"
-                                            checked={
-                                                lockedAccounts.length > 0 && selected.length === lockedAccounts.length
-                                            }
-                                            onChange={(event) =>
-                                                setSelected(
-                                                    event.target.checked ? lockedAccounts.map(({ id }) => id) : [],
-                                                )
-                                            }
-                                        />
-                                    </TableHead>
-                                    <TableHead>User</TableHead>
-                                    <TableHead>Lock status</TableHead>
-                                    <TableHead>Failed attempts</TableHead>
-                                    <TableHead>Locked at</TableHead>
-                                    <TableHead>Expires at</TableHead>
-                                    <TableHead>Reason</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {lockedAccounts.map((account) => (
-                                    <TableRow key={account.id}>
-                                        <TableCell>
-                                            <input
-                                                type="checkbox"
-                                                aria-label={`Select ${account.name}`}
-                                                checked={selected.includes(account.id)}
-                                                onChange={(event) =>
-                                                    setSelected((current) =>
-                                                        event.target.checked
-                                                            ? [...current, account.id]
-                                                            : current.filter((id) => id !== account.id),
-                                                    )
-                                                }
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="font-medium">{account.name}</div>
-                                            <div className="text-muted-foreground text-sm">{account.email}</div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge variant={account.is_currently_locked ? 'destructive' : 'secondary'}>
-                                                {account.is_currently_locked ? 'Active lock' : 'Expired'}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>{account.failed_login_attempts}</TableCell>
-                                        <TableCell>{account.locked_at ?? '—'}</TableCell>
-                                        <TableCell>{account.lock_expires_at ?? 'No expiry'}</TableCell>
-                                        <TableCell className="max-w-56 truncate">
-                                            {account.locked_reason ?? '—'}
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <AccountActions account={account} />
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                                {lockedAccounts.length === 0 && (
-                                    <TableRow>
-                                        <TableCell colSpan={8} className="text-muted-foreground h-24 text-center">
-                                            No locked accounts.
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
+                    <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="flex flex-col gap-2">
+                            <div className="text-muted-foreground text-sm">High-Risk Accounts</div>
+                            <div className="flex items-baseline gap-2">
+                                <span className="text-2xl font-bold">
+                                    {filteredAccounts.filter((user) => (user.failed_login_attempts || 0) >= 3).length}
+                                </span>
+                                <Badge variant="destructive" className="text-xs">
+                                    3+ attempts
+                                </Badge>
+                            </div>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                            <div className="text-muted-foreground text-sm">Accounts with 2FA</div>
+                            <div className="flex items-baseline gap-2">
+                                <span className="text-2xl font-bold">
+                                    {filteredAccounts.filter((user) => user.two_factor_enabled).length}
+                                </span>
+                                <Badge
+                                    variant="outline"
+                                    className="bg-success/10 text-success border-success/50 text-xs"
+                                >
+                                    Protected
+                                </Badge>
+                            </div>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                            <div className="text-muted-foreground text-sm">Expiring Soon</div>
+                            <div className="flex items-baseline gap-2">
+                                <span className="text-2xl font-bold">
+                                    {
+                                        filteredAccounts.filter((user) => {
+                                            if (!user.is_currently_locked || !user.lock_time_remaining) return false;
+                                            return user.lock_time_remaining.includes('minute');
+                                        }).length
+                                    }
+                                </span>
+                                <Badge variant="outline" className="text-xs">
+                                    {'<'}1 hour
+                                </Badge>
+                            </div>
+                        </div>
                     </CardContent>
                 </Card>
+
+                <LockedAccountsTable
+                    filteredAccounts={filteredAccounts}
+                    paginatedAccounts={paginatedAccounts}
+                    isLoading={isLoading}
+                    isRefreshing={isRefreshing}
+                    selectedAccounts={selectedAccounts}
+                    pageIndex={pageIndex}
+                    pageSize={pageSize}
+                    pageCount={pageCount}
+                    searchQuery={searchQuery}
+                    roleFilter={roleFilter}
+                    statusFilter={statusFilter}
+                    onToggleSelectAll={toggleSelectAll}
+                    onToggleAccountSelection={toggleAccountSelection}
+                    onPageChange={setPageIndex}
+                    onPageSizeChange={setPageSize}
+                    onUnlockAccount={handleUnlockAccount}
+                    onResetAttempts={handleResetAttempts}
+                    onViewProfile={(user) => {
+                        setSelectedUser(user);
+                        setIsProfileDialogOpen(true);
+                    }}
+                    onViewLoginHistory={(user) => {
+                        setSelectedUser(user);
+                        setIsLoginHistoryDialogOpen(true);
+                    }}
+                    canManageUsers={canManageUsers}
+                />
             </div>
+
+            <AlertDialog open={isUnlockDialogOpen} onOpenChange={setIsUnlockDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Unlock Account</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Are you sure you want to unlock the account for <strong>{selectedUser?.name}</strong>? This
+                            will immediately allow them to log in again and reset their failed login attempts.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={confirmUnlockAccount}>Unlock Account</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <AlertDialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Reset Failed Login Attempts</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Are you sure you want to reset the failed login attempts for{' '}
+                            <strong>{selectedUser?.name}</strong>? This will set their failed login attempts back to 0.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={confirmResetAttempts}>Reset Attempts</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <UserDetailsSheet open={isProfileDialogOpen} onOpenChange={setIsProfileDialogOpen} user={selectedUser} />
+
+            <UserLoginHistorySheet
+                open={isLoginHistoryDialogOpen}
+                onOpenChange={setIsLoginHistoryDialogOpen}
+                userId={selectedUser?.id ?? null}
+                userName={selectedUser?.name}
+            />
         </AppLayout>
     );
 }

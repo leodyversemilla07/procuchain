@@ -42,11 +42,14 @@ pub async fn index(Authenticated(actor): Authenticated<User>) -> laravel::Result
                 "role": user.role,
                 "account_locked": user.account_locked,
                 "is_currently_locked": user.is_currently_locked(),
+                "two_factor_enabled": user.has_enabled_two_factor(),
+                "two_factor_confirmed_at": user.two_factor_confirmed_at.map(|date| date.format("%Y-%m-%d %H:%M:%S")),
                 "locked_at": user.locked_at.map(|date| date.format("%Y-%m-%d %H:%M:%S")),
                 "lock_expires_at": user.lock_expires_at.map(|date| date.format("%Y-%m-%d %H:%M:%S")),
                 "failed_login_attempts": user.failed_login_attempts,
                 "last_failed_login_at": user.last_failed_login_at.map(|date| date.format("%Y-%m-%d %H:%M:%S")),
                 "locked_reason": user.locked_reason,
+                "lock_time_remaining": user.lock_time_remaining(),
             })
         })
         .collect();
