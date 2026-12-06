@@ -1,9 +1,9 @@
-import type { AddressInfo, BlockInfo, BlockchainOverview, PeerInfo, SearchResults, StreamInfo } from '@/types';
+import type { AddressInfo, BlockInfo, BlockchainOverview, HealthStatus, PeerInfo, SearchResults, StreamInfo } from '@/types';
 import { router, usePoll } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
-export type { AddressInfo, BlockInfo, BlockchainOverview, PeerInfo, SearchResults, StreamInfo } from '@/types';
+export type { AddressInfo, BlockInfo, BlockchainOverview, HealthStatus, PeerInfo, SearchResults, StreamInfo } from '@/types';
 
 interface UseBlockchainExplorerOptions {
     overview: BlockchainOverview | null;
@@ -11,9 +11,10 @@ interface UseBlockchainExplorerOptions {
     streams: StreamInfo[];
     addresses: AddressInfo[];
     peers: PeerInfo[];
+    health: HealthStatus | null;
 }
 
-export function useBlockchainExplorer({ overview, latestBlocks, streams, addresses, peers }: UseBlockchainExplorerOptions) {
+export function useBlockchainExplorer({ overview, latestBlocks, streams, addresses, peers, health }: UseBlockchainExplorerOptions) {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedTab, setSelectedTab] = useState('overview');
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -22,11 +23,15 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
     const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
     const [expandedBlocks, setExpandedBlocks] = useState<Set<string>>(new Set());
     const [expandedPeers, setExpandedPeers] = useState<Set<number>>(new Set());
+    const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+
+    const isHealthy = health?.status === 'healthy';
+    const isCircuitOpen = health?.circuit_breaker.is_open ?? false;
 
     const { stop, start } = usePoll(
         30000,
         {
-            only: ['overview', 'latestBlocks', 'streams', 'addresses', 'peers'],
+            only: ['overview', 'latestBlocks', 'streams', 'addresses', 'peers', 'health'],
         },
         {
             autoStart: false,
@@ -76,6 +81,26 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
         }
     }, [searchQuery]);
 
+    const handleResetCircuitBreaker = useCallback(() => {
+        router.post(
+            '/admin/blockchain-explorer/reset-circuit-breaker',
+            {},
+            {
+                onSuccess: () => {
+                    toast.success('Circuit breaker reset', {
+                        description: 'Blockchain requests will now resume normally',
+                    });
+                    router.reload({ only: ['health'] });
+                    setIsResetDialogOpen(false);
+                },
+                onError: () => {
+                    toast.error('Failed to reset circuit breaker');
+                    setIsResetDialogOpen(false);
+                },
+            },
+        );
+    }, []);
+
     const handleRefresh = useCallback(() => {
         setIsRefreshing(true);
         router.reload({
@@ -116,6 +141,7 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
         streams,
         addresses,
         peers,
+        health,
         searchQuery,
         setSearchQuery,
         selectedTab,
@@ -127,7 +153,12 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
         searchResults,
         expandedBlocks,
         expandedPeers,
+        isResetDialogOpen,
+        setIsResetDialogOpen,
+        isHealthy,
+        isCircuitOpen,
         handleSearch,
+        handleResetCircuitBreaker,
         handleRefresh,
         toggleBlockExpansion,
         togglePeerExpansion,

@@ -1,4 +1,6 @@
 import { ExplorerTabs } from '@/components/admin/blockchain-explorer/explorer-tabs';
+import { HealthTab } from '@/components/admin/blockchain-explorer/health-tab';
+import { MirrorStatusTab } from '@/components/admin/blockchain-explorer/mirror-status-tab';
 import { NetworkStatusCard } from '@/components/admin/blockchain-explorer/network-status-card';
 import { OverviewStatsGrid } from '@/components/admin/blockchain-explorer/overview-stats-grid';
 import { SearchBar } from '@/components/admin/blockchain-explorer/search-bar';
@@ -7,10 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useBlockchainExplorer } from '@/hooks/use-blockchain-explorer';
 import AppLayout from '@/layouts/app-layout';
-import type { AddressInfo, BlockInfo, BlockchainOverview, PeerInfo, StreamInfo } from '@/types';
+import type { AddressInfo, BlockInfo, BlockchainOverview, HealthStatus, PeerInfo, StreamInfo } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { Blocks, RefreshCw } from 'lucide-react';
 
@@ -21,6 +23,8 @@ const tabs = [
     { value: 'addresses', label: 'Addresses' },
     { value: 'peers', label: 'Peers' },
     { value: 'search', label: 'Search' },
+    { value: 'health', label: 'Health' },
+    { value: 'mirror', label: 'Mirror Status' },
 ] as const;
 
 interface BlockchainExplorerProps {
@@ -29,6 +33,7 @@ interface BlockchainExplorerProps {
     streams: StreamInfo[];
     addresses: AddressInfo[];
     peers: PeerInfo[];
+    health: HealthStatus | null;
     error?: string;
 }
 
@@ -38,6 +43,7 @@ export default function BlockchainExplorer({
     streams,
     addresses,
     peers,
+    health,
     error,
 }: BlockchainExplorerProps) {
     const {
@@ -52,11 +58,16 @@ export default function BlockchainExplorer({
         searchResults,
         expandedBlocks,
         expandedPeers,
+        isResetDialogOpen,
+        setIsResetDialogOpen,
+        isHealthy,
+        isCircuitOpen,
         handleSearch,
+        handleResetCircuitBreaker,
         handleRefresh,
         toggleBlockExpansion,
         togglePeerExpansion,
-    } = useBlockchainExplorer({ overview, latestBlocks, streams, addresses, peers });
+    } = useBlockchainExplorer({ overview, latestBlocks, streams, addresses, peers, health });
     const selectedTabLabel = tabs.find((tab) => tab.value === selectedTab)?.label ?? 'Select a tab';
 
     return (
@@ -155,6 +166,19 @@ export default function BlockchainExplorer({
                                     onToggleBlockExpansion={toggleBlockExpansion}
                                     onTogglePeerExpansion={togglePeerExpansion}
                                 />
+                                <TabsContent value="health">
+                                    <HealthTab
+                                        health={health}
+                                        isHealthy={isHealthy}
+                                        isCircuitOpen={isCircuitOpen}
+                                        isResetDialogOpen={isResetDialogOpen}
+                                        setIsResetDialogOpen={setIsResetDialogOpen}
+                                        handleResetCircuitBreaker={handleResetCircuitBreaker}
+                                    />
+                                </TabsContent>
+                                <TabsContent value="mirror">
+                                    <MirrorStatusTab />
+                                </TabsContent>
                             </div>
                         </Tabs>
                     </>

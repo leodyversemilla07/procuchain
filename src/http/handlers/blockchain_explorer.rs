@@ -4,16 +4,24 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::models::{BlockchainExplorerPolicy, User};
+use crate::services::blockchain_monitoring::BlockchainMonitoringService;
 use crate::services::multichain::MultiChain;
 
 pub async fn index(Authenticated(actor): Authenticated<User>, multichain: Inject<MultiChain>) -> laravel::Result<Page> {
     actor.authorize(BlockchainExplorerPolicy::view, ()).await?;
 
-    let page = match explorer_data(&multichain).await {
-        Ok(page) => page,
+    let (page, node_reachable) = match explorer_data(&multichain).await {
+        Ok((page, reachable)) => (page, Some(reachable)),
         Err(error) => {
             tracing::warn!(%error, "Failed to load blockchain explorer data");
-            ExplorerData::unavailable()
+            (ExplorerData::unavailable(), None)
+        }
+    };
+    let health = match BlockchainMonitoringService::health_status_with_probe(&multichain, node_reachable).await {
+        Ok(health) => health,
+        Err(error) => {
+            tracing::warn!(%error, "Failed to load the blockchain health status");
+            json!(null)
         }
     };
 
@@ -25,9 +33,18 @@ pub async fn index(Authenticated(actor): Authenticated<User>, multichain: Inject
             streams => page.streams,
             addresses => page.addresses,
             peers => page.peers,
+            health => health,
             error => page.error,
         },
     ))
+}
+
+/// Clear the blockchain circuit breaker after an administrator confirms.
+pub async fn reset_circuit_breaker(Authenticated(actor): Authenticated<User>) -> laravel::Result<Redirect> {
+    actor.authorize(BlockchainExplorerPolicy::manage, ()).await?;
+    BlockchainMonitoringService::reset_circuit_breaker().await?;
+
+    Ok(Redirect::back().with("status", "Circuit breaker has been reset successfully."))
 }
 
 #[laravel::query]
@@ -184,9 +201,11 @@ pub async fn search(
     Ok(Json(json!({ "success": true, "results": results })))
 }
 
-async fn explorer_data(multichain: &MultiChain) -> laravel::Result<ExplorerData> {
-    let (node_info, blockchain_info, network_info, peers, streams, addresses) = tokio::try_join!(
-        multichain.get_info(),
+/// The data of the blockchain explorer page, with the result of the node probe.
+async fn explorer_data(multichain: &MultiChain) -> laravel::Result<(ExplorerData, bool)> {
+    let node_info = multichain.get_info().await?;
+    let node_reachable = node_info.get("nodeaddress").is_some();
+    let (blockchain_info, network_info, peers, streams, addresses) = tokio::try_join!(
         multichain.get_blockchain_info(),
         multichain.get_network_info(),
         multichain.get_peer_info(),
@@ -214,22 +233,25 @@ async fn explorer_data(multichain: &MultiChain) -> laravel::Result<ExplorerData>
     let addresses = addresses.into_iter().map(address_summary).collect();
     let peers = peers.into_iter().map(peer_summary).collect();
 
-    Ok(ExplorerData {
-        overview: Some(json!({
-            "chain": display_value(&node_info["chainname"], "Unknown"),
-            "protocol": display_value(&node_info["protocol"], "Unknown"),
-            "blocks": height,
-            "difficulty": blockchain_info["difficulty"].as_f64().unwrap_or_default(),
-            "connections": network_info["connections"].as_u64().unwrap_or_default(),
-            "version": display_value(&node_info["version"], "Unknown"),
-            "nodeaddress": display_value(&node_info["nodeaddress"], "Unknown"),
-        })),
-        latest_blocks,
-        streams,
-        addresses,
-        peers,
-        error: None,
-    })
+    Ok((
+        ExplorerData {
+            overview: Some(json!({
+                "chain": display_value(&node_info["chainname"], "Unknown"),
+                "protocol": display_value(&node_info["protocol"], "Unknown"),
+                "blocks": height,
+                "difficulty": blockchain_info["difficulty"].as_f64().unwrap_or_default(),
+                "connections": network_info["connections"].as_u64().unwrap_or_default(),
+                "version": display_value(&node_info["version"], "Unknown"),
+                "nodeaddress": display_value(&node_info["nodeaddress"], "Unknown"),
+            })),
+            latest_blocks,
+            streams,
+            addresses,
+            peers,
+            error: None,
+        },
+        node_reachable,
+    ))
 }
 
 struct ExplorerData {

@@ -126,6 +126,10 @@ pub fn routes(route: &mut Router) {
             route
                 .get("/admin/blockchain-explorer/search", blockchain_explorer::search)
                 .middleware(Throttle::per_minute(30).bucket("blockchain-explorer-search"));
+            route.post(
+                "/admin/blockchain-explorer/reset-circuit-breaker",
+                blockchain_explorer::reset_circuit_breaker,
+            );
         });
         route.get("/admin/procurements-list", procurements::index);
         route.get("/admin/procurements-list/{pr_number}", procurements::show);

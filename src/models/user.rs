@@ -4,7 +4,7 @@ use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::notification::{Receives, ReceivesMail};
-use laravel::time::Timestamp;
+use laravel::time::{Dates, Timestamp};
 use spatie_permission::HasRoles;
 
 use crate::notifications::web_push::WebPush;
@@ -64,6 +64,39 @@ impl User {
             && self
                 .lock_expires_at
                 .is_none_or(|expires_at| expires_at > laravel::now().into())
+    }
+
+    /// The minutes left before the lock expires.
+    pub fn remaining_lock_minutes(&self) -> i64 {
+        if !self.account_locked {
+            return 0;
+        }
+        let Some(expires_at) = self.lock_expires_at else {
+            return 0;
+        };
+
+        laravel::now().timestamp().diff_in_minutes(&expires_at).max(0)
+    }
+
+    /// The remaining lock time in a human readable form.
+    pub fn lock_time_remaining(&self) -> Option<String> {
+        let minutes = self.remaining_lock_minutes();
+        if minutes == 0 {
+            return None;
+        }
+
+        if minutes < 60 {
+            return Some(format!("{minutes} minute{}", if minutes == 1 { "" } else { "s" }));
+        }
+
+        let hours = minutes / 60;
+        let rest = minutes % 60;
+        let mut remaining = format!("{hours} hour{}", if hours == 1 { "" } else { "s" });
+        if rest > 0 {
+            remaining.push_str(&format!(" {rest} minute{}", if rest == 1 { "" } else { "s" }));
+        }
+
+        Some(remaining)
     }
 
     pub fn has_enabled_two_factor(&self) -> bool {
@@ -207,6 +240,10 @@ impl BlockchainExplorerPolicy {
 
     pub async fn view_transactions(user: &User) -> laravel::Result<bool> {
         user.check_permission_to("view blockchain transactions").await
+    }
+
+    pub async fn manage(user: &User) -> laravel::Result<bool> {
+        user.has_role("admin").await
     }
 }
 
