@@ -29,6 +29,19 @@ Set the database URL and MultiChain RPC credentials in `.env`. If the
 `laravel` CLI is installed, it is an alias for `cargo run --`, so
 `laravel key:generate` works the same way.
 
+When PostgreSQL runs inside WSL, the address of the distribution changes on
+every restart. Point the application at the current address instead of a
+stale one:
+
+```bash
+wsl hostname -I                     # e.g. 172.27.172.42
+# then set DATABASE_URL=postgres://procuchain@172.27.172.42/procuchain
+```
+
+A stable address is better for anything that outlives a shell session: give
+PostgreSQL a fixed IP in WSL, or expose it through `localhost` with a port
+proxy.
+
 3. Prepare the database and workflow configuration.
 
 ```bash

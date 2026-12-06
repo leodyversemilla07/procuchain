@@ -15,6 +15,7 @@ for a single command. When the `laravel` CLI is installed it is an alias for
 | `smartcontract:setup` | Deploy the smart filters that validate the streams. `--check` lists the deployed filters, `--activate` and `--deactivate` toggle them for their streams. |
 | `blockchain:sync` | Mirror the procurement records from the node into the normalized tables. |
 | `blockchain:audit` | Compare the mirrored records with the blockchain and report integrity breaches. `--repair` repairs what it can. |
+| `integrity:verify` | Run the verification without the repair step and report the result. `--actor` records who started the run. |
 
 Both setup commands are idempotent. `multichain:setup` reuses an address that
 the node still validates, and `smartcontract:setup` reports the filters that

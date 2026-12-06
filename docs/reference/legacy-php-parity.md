@@ -27,10 +27,9 @@ password reset and email verification.
 
 Two runtime reductions are intentional and visible:
 
-- The RPC circuit breaker and its blockchain health tab were not ported. Node
-  and peer health remain; the breaker state and manual reset do not.
 - The legacy on-demand "verify only" endpoint was consolidated into
   "verify and repair". The legacy UI already used only the combined action.
+  Operators still have a verify-only path through `integrity:verify`.
 
 One-off repair, migration, and debug commands were not ported. They are listed
 under [Console commands](#console-commands).
@@ -39,17 +38,17 @@ under [Console commands](#console-commands).
 
 | Area | Legacy PHP | Rust | Notes |
 | --- | ---: | ---: | --- |
-| Route registrations | 169 | 150 | Framework routes add the remainder of the 193-route published surface. |
+| Route registrations | 169 | 151 | Framework routes add the remainder of the 194-route published surface. |
 | Controllers / handler modules | 43 concrete controllers | 37 handler modules | Several PHP controllers split into focused Rust sub-resources. |
-| Services | 85 classes | 20 modules | Consolidated by domain; see [Services](#services). |
+| Services | 85 classes | 21 modules | Consolidated by domain; see [Services](#services). |
 | Jobs | 3 queued jobs, 6 handler strategies, 1 temp-file trait | 13 queue jobs | Publish jobs replace the generic write job and its strategies. |
-| Console commands | 17 | 10 | Missing commands are repair/migration/debug utilities. |
+| Console commands | 17 | 11 | Missing commands are repair/migration/debug utilities. |
 | Policies | 10 | 16 | Rust adds document, invitation, and integrity policies. |
 | Models | 20 | 19 domain models | Framework-managed sessions replace `UserSession`. |
 | Migrations | 24 | 30 committed | Rust also adds the permission tables in the current tree. |
 | Seeders | 6 | 2 + `workflow:sync-defaults` | Legacy mass-data and production-user seeders are not development fixtures. |
-| Tests | 129 PHP test files | 53 files, 177 tests | Feature tests cover each route family. |
-| Frontend modules | 315 TS/TSX modules | 251 | 64 unreachable modules removed. |
+| Tests | 129 PHP test files | 56 files, 225 tests | Feature tests cover each route family. |
+| Frontend modules | 315 TS/TSX modules | 274 | 64 unreachable modules removed, 23 ported back. |
 
 ## Routes
 
@@ -63,7 +62,6 @@ The intentional route differences are:
 
 | Legacy route | Rust route | Status |
 | --- | --- | --- |
-| `POST /admin/blockchain-explorer/reset-circuit-breaker` | None | Dropped with the circuit breaker and health tab. |
 | `POST /admin/integrity-breaches/verify` | `POST /admin/integrity-breaches/verify-and-repair` | Consolidated. The legacy UI already called only verify-and-repair. |
 | `GET /documents/corrections/{id}` | `GET /procurements/{pr_number}/corrections` plus the document correction sheet | Redesigned into the procurement corrections page. |
 | `POST /documents/{fileKey}/verify` | `POST /documents/verify/{*file_key}` | Path changed; unused by both frontends. |
@@ -113,7 +111,7 @@ Every other legacy route has a matching Rust route under
 | --- | --- | --- |
 | Procurement workflow | `ProcurementWorkflowService`, `ProcurementStageTransitionService`, `ProcurementActionService`, `Procurement\*` (13), `ModeAwareDocumentRequirementsService`, `ModeAwareDocumentValidationService`, `StageDocumentRequirementsService`, `StageDocumentConfigService` | `workflow.rs`, procurement handlers, `workflow_configs.rs`, `stage_document_configs.rs` |
 | Procurement data and search | `ProcurementDataService`, `ProcurementFetcherService`, `ProcurementFormatterService`, `ProcurementDetailService`, `ProcurementListAggregatorService`, `ProcurementSearchService` | `procurements.rs`, `reports.rs` |
-| Blockchain RPC and storage | `BlockchainRpcClient`, `BlockchainMonitoringService`, `BlockchainRecordSyncService`, `BlockchainStorageService`, `BlockchainStreamReader`, `BlockchainSyncService`, `DirectDbSyncService`, `NormalizedTableSyncService`, `MirrorSyncOrchestrator`, `NodePurgeDetector`, `LedgerEntryBuilder`, `BlockchainAddressResolverService`, `Blockchain\FileLifecycleManager`, `Blockchain\FileUploader`, `Blockchain\FileRetriever` | `multichain.rs`, `blockchain_sync.rs`, `blockchain_network.rs`, `shared_ledger.rs`, `publish_*` jobs |
+| Blockchain RPC and storage | `BlockchainRpcClient`, `BlockchainMonitoringService`, `BlockchainRecordSyncService`, `BlockchainStorageService`, `BlockchainStreamReader`, `BlockchainSyncService`, `DirectDbSyncService`, `NormalizedTableSyncService`, `MirrorSyncOrchestrator`, `NodePurgeDetector`, `LedgerEntryBuilder`, `BlockchainAddressResolverService`, `Blockchain\FileLifecycleManager`, `Blockchain\FileUploader`, `Blockchain\FileRetriever` | `multichain.rs`, `blockchain_monitoring.rs`, `blockchain_sync.rs`, `blockchain_network.rs`, `shared_ledger.rs`, `publish_*` jobs |
 | Integrity | `IntegrityVerificationService`, `Integrity\*` (11) | `integrity_verification.rs`, `integrity_repairs.rs`, `integrity_notifications.rs`, `record_hash.rs` |
 | Documents and verification | `DocumentValidationService`, `Verification\*` (10), `PdfViewerService` | `procurement_documents.rs`, `procurement_verification.rs`, `pdf_viewer.rs`, `document_downloads.rs` |
 | Login and account security | `LoginLoggerService`, `LoginAnalyticsService`, `GeoLoginAnomalyService`, `DeviceDetectionService`, `AccountLockoutService`, `BlockedIpService` | `login_logs.rs`, `login_locations.rs`, `account_lockout_notifications.rs`, `auth.rs` |
@@ -147,6 +145,7 @@ and `tests/workflow.rs`.
 | `blockchain:audit` | Migrated. |
 | `blockchain:sync` | Migrated. |
 | `cache:cleanup` | Migrated. |
+| `integrity:verify` | New. Runs the verification job without the repair step for operators. |
 | `temp:cleanup` | Migrated. |
 | `multichain:node-health` | Migrated. |
 | `multichain:setup` | Migrated. |
@@ -302,17 +301,18 @@ was already unused from capabilities that the PHP application actually exposed:
 | Unreachable in the PHP tree as well | 43 |
 | Reachable in the PHP tree, unreachable in the Rust tree | 21 |
 
-The 21 modules in the second row are parity gaps rather than dead code:
+The 21 modules in the second row were parity gaps rather than dead code. All
+of them are ported back now:
 
-| Area | Removed modules | Parity impact |
+| Area | Ported modules | What the port restores |
 | --- | --- | --- |
-| Blockchain explorer | `health-tab.tsx`, `mirror-status-tab.tsx` | The explorer no longer renders node/queue health or procurement mirror status. The mirror endpoint is still served at `/admin/integrity-breaches/mirror-status`. |
-| Locked accounts | `locked-accounts-filter-bar.tsx`, `locked-accounts-table.tsx`, `use-locked-accounts.tsx` | The page lost the PHP filter bar and table presentation. |
-| Integrity audit logs | `revision-tree.tsx` | Revision comparison is no longer rendered. |
-| User management | `user-login-history-sheet.tsx` | The per-user login-history sheet is gone; `/admin/login-logs/recent` is still served. |
-| BAC Secretariat stage upload | `components/procurement/stage-upload/*` (6 modules), `components/procurement/workflow-progress-indicator.tsx`, `hooks/use-stage-actions.ts`, `lib/stage-action-map.ts`, `lib/stage-upload.ts`, `types/document-guide.ts` | The PHP stage-upload page's document guide, upload progress, completion, and confirmation UI is not present in the Rust workflow pages. |
-| Shared page helpers | `components/heading.tsx`, `utils/dashboard.ts` | Shared heading and dashboard formatting helpers were removed with their callers. |
-| Notifications | `components/ui/item.tsx` | The generic item primitive used by the PHP notifications page was removed. |
+| Blockchain explorer | `health-tab.tsx`, `mirror-status-tab.tsx` | The explorer renders node, queue, and document health with the circuit-breaker state and a manual reset, plus the mirror status of `/admin/integrity-breaches/mirror-status`. |
+| Locked accounts | `locked-accounts-filter-bar.tsx`, `locked-accounts-table.tsx`, `use-locked-accounts.tsx` | The page has the PHP filter bar, lock statistics, activity insights, and the account table. |
+| Integrity audit logs | `revision-tree.tsx` | The breach detail page renders the revision lineage of the changed record. |
+| User management | `user-login-history-sheet.tsx` | The per-user login-history sheet is available from the row actions of the user table and the mobile card list. |
+| BAC Secretariat stage upload | `components/procurement/stage-upload/*` (6 modules), `components/procurement/workflow-progress-indicator.tsx`, `hooks/use-stage-actions.ts`, `lib/stage-action-map.ts`, `lib/stage-upload.ts`, `types/document-guide.ts` | The stage page has the workflow progress panel, the per-document upload areas, the upload and completion confirmations, and the completion footer. The stage endpoints are resolved from the phase in `use-stage-actions.ts` instead of the removed Wayfinder runtime. |
+| Shared page helpers | `components/heading.tsx`, `utils/dashboard.ts` | The settings layout uses the shared heading again, and the dashboard formats stage names, user names, deduplicates the recent procurements, and shows the error state on every card. |
+| Notifications | `components/ui/item.tsx` | The notification list uses the shared item primitive again. |
 
 The other 43 modules were already unreachable in the PHP tree, so removing
 them did not change any user-visible behavior.
@@ -321,9 +321,12 @@ them did not change any user-visible behavior.
 page rendered by the framework. `components/procurement/stage-upload/delivery-details-panel.tsx`
 is kept because the live stage-upload page uses it.
 
-After cleanup the Rust graph contains 251 modules, all reachable, with no broken
-imports. The npm packages used only by the removed primitives (`cmdk`,
-`embla-carousel-react`, `vaul`, and `react-resizable-panels`) were uninstalled.
+After the cleanup and the ports back the Rust graph contains 274 modules. Every
+module is reachable from `resources/js/app.tsx` and `resources/js/pages/**`;
+`resources/js/lib/navigation.test.ts` is the root of its own test graph. There
+are no broken imports. The npm packages used only by the removed primitives
+(`cmdk`, `embla-carousel-react`, `vaul`, and `react-resizable-panels`) were
+uninstalled.
 
 ## Verification
 
@@ -332,6 +335,7 @@ Frontend:
 ```bash
 npm run types:check
 npm run check
+npm run test
 npm run build
 ```
 
@@ -343,21 +347,17 @@ cargo clippy --all-targets
 cargo fmt --check
 ```
 
-The frontend checks pass. The Rust suite contains 177 tests across the 54 files
+The frontend checks pass. The Rust suite contains 225 tests across the 56 files
 in `tests/`; the feature tests are the evidence for the route and service
 parity above.
 
 ## Follow-ups
 
-- Restore, or explicitly accept, the 21 PHP-reachable UI modules listed in the
-  frontend parity table. The admin mirror-status tab, locked-account filters,
-  revision tree, and per-user login history are the smallest restorations;
-  the BAC Secretariat stage-upload experience is the largest.
-- Decide whether to port the RPC circuit breaker. `blockchain_network.rs`
-  already reports node and peer health, but there is no breaker state or manual
-  reset.
-- If an operator needs on-demand verify-only runs, expose the existing
-  `RunIntegrityVerification { auto_repair: false }` path through a route or
-  command.
+- The 21 PHP-reachable UI modules listed in the frontend parity table are
+  ported back. The next frontend step is a component test suite: the sidebar
+  navigation is covered by `resources/js/lib/navigation.test.ts`, the other
+  pages are only covered by the type checker and the build.
 - The remaining console gaps are repair, migration, and debug utilities. Port
   them only if the operational runbooks still depend on them.
+- The legacy "verify only" route stays consolidated into "verify and repair";
+  operators use `integrity:verify` when they need a run without repairs.
