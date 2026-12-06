@@ -1,6 +1,7 @@
 use laravel::auth::policy;
 use laravel::model::model;
 use laravel::time::Timestamp;
+use spatie_permission::HasRoles;
 
 use crate::models::{Procurement, ProcurementPolicy, User};
 
@@ -42,21 +43,30 @@ pub struct ProcurementDocumentPolicy;
 
 #[policy]
 impl ProcurementDocumentPolicy {
-    pub fn view(user: &User, procurement: &Procurement) -> bool {
-        ProcurementPolicy::view(user, procurement)
+    pub async fn view(user: &User, procurement: &Procurement) -> laravel::Result<bool> {
+        if !user.check_permission_to("view documents").await? {
+            return Ok(false);
+        }
+        ProcurementPolicy::view(user, procurement).await
     }
 
-    pub fn download(user: &User, procurement: &Procurement) -> bool {
-        ProcurementPolicy::view(user, procurement)
+    pub async fn download(user: &User, procurement: &Procurement) -> laravel::Result<bool> {
+        if !user.check_permission_to("download documents").await? {
+            return Ok(false);
+        }
+        ProcurementPolicy::view(user, procurement).await
     }
 
-    pub fn upload(user: &User, procurement: &Procurement) -> bool {
-        user.role.as_deref() == Some("bac_secretariat") && procurement.user_id.as_deref() == Some(&user.id.to_string())
+    pub async fn upload(user: &User, procurement: &Procurement) -> laravel::Result<bool> {
+        Ok(user.check_permission_to("upload documents").await?
+            && user.has_role("bac_secretariat").await?
+            && procurement.user_id.as_deref() == Some(&user.id.to_string()))
     }
 
-    pub fn correct(user: &User, procurement: &Procurement) -> bool {
-        matches!(user.role.as_deref(), Some("admin" | "bac_chairman"))
-            || (user.role.as_deref() == Some("bac_secretariat")
-                && procurement.user_id.as_deref() == Some(&user.id.to_string()))
+    pub async fn correct(user: &User, procurement: &Procurement) -> laravel::Result<bool> {
+        Ok(user
+            .has_any_permission(["edit procurement", "approve procurement"])
+            .await?
+            && ProcurementPolicy::view(user, procurement).await?)
     }
 }

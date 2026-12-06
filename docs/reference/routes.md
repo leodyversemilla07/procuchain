@@ -147,6 +147,13 @@ Admin modules include:
 - stage document configuration
 - reports and shared ledger
 
+Every admin module is reachable only by an account that holds the matching
+Spatie permission, except the platform tools — the blockchain explorer, the
+node network view, and the full blockchain sync — which additionally require
+the `admin` role through the `ensure_role` middleware in
+`src/http/middleware/role_guard.rs`. The legacy PHP application applied the
+same rule with its `role:admin` route middleware.
+
 ## Source Files
 
 The route surface is split across:
@@ -155,7 +162,7 @@ The route surface is split across:
 - `src/routes/api.rs`
 - `src/routes/channels.rs`
 
-Handlers live under `src/http/handlers/`. When a route changes, update the
-frontend route helpers under `resources/js/routes/` and regenerate any generated
-artifacts through the project's existing frontend tooling instead of editing
-generated files directly.
+Handlers live under `src/http/handlers/`. The frontend has no generated route
+helpers: pages use literal paths and the URLs passed to Inertia as props. When a
+route changes, update both the handler and every page or component that links to
+it.

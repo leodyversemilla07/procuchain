@@ -2,6 +2,7 @@ use laravel::auth::policy;
 use laravel::model::model;
 use laravel::time::Timestamp;
 use serde_json::Value;
+use spatie_permission::HasRoles;
 
 #[model]
 pub struct AuditLog {
@@ -24,7 +25,7 @@ pub struct AuditLogPolicy;
 
 #[policy]
 impl AuditLogPolicy {
-    pub fn view(user: &crate::models::User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn view(user: &crate::models::User) -> laravel::Result<bool> {
+        user.check_permission_to("manage users").await
     }
 }

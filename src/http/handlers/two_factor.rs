@@ -250,5 +250,5 @@ pub async fn verify_challenge(
     );
     audit_logs::record("auth.login", Some("user"), Some(&user.id.to_string()), None, None).await;
 
-    Ok(Redirect::to(user.dashboard_path()))
+    Ok(Redirect::to(user.dashboard_path().await?))
 }

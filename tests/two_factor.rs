@@ -127,7 +127,7 @@ async fn two_factor_login_uses_totp_and_consumes_recovery_codes_once(app: Applic
         .form([("code", code.as_str())])
         .with_cookies_from(&login)
         .await
-        .assert_redirect_to(user.dashboard_path())
+        .assert_redirect_to(user.dashboard_path().await?)
         .assert_authenticated_as(&user);
 
     let login = app
@@ -139,7 +139,7 @@ async fn two_factor_login_uses_totp_and_consumes_recovery_codes_once(app: Applic
         .form([("recovery_code", recovery_codes[0].as_str())])
         .with_cookies_from(&login)
         .await
-        .assert_redirect_to(user.dashboard_path());
+        .assert_redirect_to(user.dashboard_path().await?);
 
     let login = app
         .post("/login")

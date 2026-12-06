@@ -26,7 +26,7 @@ interface PermissionHelpers {
 export function usePermissions(): PermissionHelpers {
     const { auth } = usePage<SharedData>().props;
     const role = auth.role || auth.user?.role || null;
-    const roles = role ? [role] : [];
+    const roles = auth.roles?.length ? auth.roles : role ? [role] : [];
     const can = auth.can || {
         manageProcurement: false,
         approveProcurement: false,
@@ -36,7 +36,7 @@ export function usePermissions(): PermissionHelpers {
         accessBlockchain: false,
         manageUsers: false,
     };
-    const permissions = [
+    const permissions = auth.permissions ?? [
         role === 'admin' ? 'view admin dashboard' : null,
         role === 'bac_secretariat' ? 'view bac-secretariat dashboard' : null,
         role === 'bac_chairman' ? 'view bac-chairman dashboard' : null,

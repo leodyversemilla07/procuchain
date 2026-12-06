@@ -29,7 +29,7 @@ pub async fn hope(Authenticated(user): Authenticated<User>) -> laravel::Result<P
 }
 
 async fn role_dashboard(user: &User, role: &str) -> laravel::Result<Page> {
-    if user.role.as_deref() != Some(role) {
+    if !user.has_role_name(role).await? {
         return Err(laravel::abort(403));
     }
 
@@ -47,7 +47,7 @@ async fn render(user: &User) -> laravel::Result<Page> {
     let procurements_by_phase = dashboard.procurements_by_phase;
     let mode_statistics = dashboard.mode_statistics;
 
-    let page_props = if user.role.as_deref() == Some("admin") {
+    let page_props = if user.has_role_name("admin").await? {
         props! {
             stats,
             recentProcurements => recent_procurements,
@@ -109,7 +109,8 @@ async fn dashboard_data(user: &User) -> laravel::Result<DashboardData> {
 
     procurements.retain(|procurement| !archived_ids.contains(&procurement.id));
 
-    let interacted_ids = if user.role.as_deref() == Some("bac_secretariat") {
+    let is_secretariat = user.has_role_name("bac_secretariat").await?;
+    let interacted_ids = if is_secretariat {
         if let Some(address) = user.blockchain_address.as_deref() {
             ProcurementStage::query()
                 .filter(ProcurementStage::user_address.eq(address))
@@ -124,7 +125,7 @@ async fn dashboard_data(user: &User) -> laravel::Result<DashboardData> {
         HashSet::new()
     };
 
-    if user.role.as_deref() == Some("bac_secretariat") {
+    if is_secretariat {
         let user_id = user.id.to_string();
         procurements.retain(|procurement| {
             procurement.user_id.as_deref() == Some(&user_id) || interacted_ids.contains(&procurement.id)

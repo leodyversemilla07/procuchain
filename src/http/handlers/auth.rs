@@ -185,7 +185,7 @@ pub async fn login(auth: Auth<User>, session: Session, form: ValidRequest<Login>
     );
     audit_logs::record("auth.login", Some("user"), Some(&user.id.to_string()), None, None).await;
 
-    Ok(Redirect::to(user.dashboard_path()))
+    Ok(Redirect::to(user.dashboard_path().await?))
 }
 
 pub async fn logout(auth: Auth<User>, inertia: inertia::Inertia) -> laravel::Result<Redirect> {

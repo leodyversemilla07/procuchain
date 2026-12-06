@@ -59,7 +59,7 @@ async fn render_for_role(
     filters: shared_ledger::LedgerFilters,
     node: &str,
 ) -> laravel::Result<Page> {
-    if user.role.as_deref() != Some(role) {
+    if !user.has_role_name(role).await? {
         return Err(laravel::abort(403));
     }
     user.authorize(SharedLedgerPolicy::view, ()).await?;

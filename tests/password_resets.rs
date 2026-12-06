@@ -37,7 +37,7 @@ async fn password_reset_links_reset_password_once_and_log_the_user_out(app: Appl
     app.post("/login")
         .form([("email", user.email.as_str()), ("password", "replacement-password-123")])
         .await
-        .assert_redirect_to(user.dashboard_path());
+        .assert_redirect_to(user.dashboard_path().await?);
 
     app.post("/reset-password")
         .form([

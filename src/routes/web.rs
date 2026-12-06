@@ -12,6 +12,8 @@ use crate::http::handlers::{
 use laravel::auth::Authenticate;
 use laravel::http::middleware::{LimitUploads, Throttle};
 
+use crate::http::middleware::{UserRole, ensure_role};
+
 pub fn routes(route: &mut Router) {
     route.permanent_redirect("/admin", "/admin/dashboard");
     route.permanent_redirect("/bac-secretariat", "/bac-secretariat/dashboard");
@@ -93,36 +95,38 @@ pub fn routes(route: &mut Router) {
             "/admin/integrity-audit-logs/detail/{id}",
             integrity_breaches::audit_show,
         );
-        route
-            .post("/admin/sync-blockchain", blockchain_sync::store)
-            .middleware(Throttle::per_minute(5).bucket("sync-blockchain"));
-        route.get("/admin/blockchain-explorer", blockchain_explorer::index);
-        route.get("/admin/network", blockchain_network::index);
-        route.get("/admin/network/data", blockchain_network::data);
-        route
-            .get("/admin/blockchain-explorer/block", blockchain_explorer::block)
-            .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
-        route
-            .get(
-                "/admin/blockchain-explorer/transaction",
-                blockchain_explorer::transaction,
-            )
-            .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
-        route
-            .get(
-                "/admin/blockchain-explorer/stream/{stream}/items",
-                blockchain_explorer::stream_items,
-            )
-            .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
-        route
-            .get(
-                "/admin/blockchain-explorer/address/{address}",
-                blockchain_explorer::address,
-            )
-            .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
-        route
-            .get("/admin/blockchain-explorer/search", blockchain_explorer::search)
-            .middleware(Throttle::per_minute(30).bucket("blockchain-explorer-search"));
+        route.middleware(ensure_role(UserRole::Admin)).group(|route| {
+            route
+                .post("/admin/sync-blockchain", blockchain_sync::store)
+                .middleware(Throttle::per_minute(5).bucket("sync-blockchain"));
+            route.get("/admin/blockchain-explorer", blockchain_explorer::index);
+            route.get("/admin/network", blockchain_network::index);
+            route.get("/admin/network/data", blockchain_network::data);
+            route
+                .get("/admin/blockchain-explorer/block", blockchain_explorer::block)
+                .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
+            route
+                .get(
+                    "/admin/blockchain-explorer/transaction",
+                    blockchain_explorer::transaction,
+                )
+                .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
+            route
+                .get(
+                    "/admin/blockchain-explorer/stream/{stream}/items",
+                    blockchain_explorer::stream_items,
+                )
+                .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
+            route
+                .get(
+                    "/admin/blockchain-explorer/address/{address}",
+                    blockchain_explorer::address,
+                )
+                .middleware(Throttle::per_minute(60).bucket("blockchain-explorer"));
+            route
+                .get("/admin/blockchain-explorer/search", blockchain_explorer::search)
+                .middleware(Throttle::per_minute(30).bucket("blockchain-explorer-search"));
+        });
         route.get("/admin/procurements-list", procurements::index);
         route.get("/admin/procurements-list/{pr_number}", procurements::show);
         route.get("/admin/invitations", user_invitations::index);

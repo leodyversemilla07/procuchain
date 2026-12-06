@@ -2,8 +2,9 @@ use laravel::auth::policy;
 use laravel::model::model;
 use laravel::time::Timestamp;
 use serde_json::Value;
+use spatie_permission::HasRoles;
 
-use crate::models::{Procurement, User};
+use crate::models::{Procurement, ProcurementPolicy, User};
 
 #[model]
 pub struct ProcurementDocumentCorrection {
@@ -38,9 +39,10 @@ pub struct ProcurementDocumentCorrectionPolicy;
 
 #[policy]
 impl ProcurementDocumentCorrectionPolicy {
-    pub fn create(user: &User, procurement: &Procurement) -> bool {
-        matches!(user.role.as_deref(), Some("admin" | "bac_chairman"))
-            || (user.role.as_deref() == Some("bac_secretariat")
-                && procurement.user_id.as_deref() == Some(&user.id.to_string()))
+    pub async fn create(user: &User, procurement: &Procurement) -> laravel::Result<bool> {
+        Ok(user
+            .has_any_permission(["edit procurement", "approve procurement"])
+            .await?
+            && ProcurementPolicy::view(user, procurement).await?)
     }
 }

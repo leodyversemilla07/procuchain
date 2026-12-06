@@ -2,6 +2,7 @@ use laravel::foundation::Inspiring;
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
+use spatie_permission::HasRoles;
 
 use crate::models::User;
 
@@ -10,27 +11,58 @@ pub struct HandleInertiaRequests;
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user: Option<User> = request.user().await?;
-        let role = user.as_ref().and_then(|user| user.role.clone());
+        let role_names = if let Some(user) = user.as_ref() {
+            user.get_role_names().await?
+        } else {
+            Vec::new()
+        };
+        let role = role_names
+            .first()
+            .cloned()
+            .or_else(|| user.as_ref().and_then(|user| user.role.clone()));
+        let permissions = if let Some(user) = user.as_ref() {
+            user.get_all_permissions()
+                .await?
+                .into_iter()
+                .map(|permission| permission.name)
+                .collect()
+        } else {
+            Vec::new()
+        };
         let inspiring = laravel::resolve::<Inspiring>().await?;
-        let can = json!({
-            "manageProcurement": user.as_ref().is_some_and(User::can_manage_procurement),
-            "approveProcurement": user.as_ref().is_some_and(User::can_approve_procurement),
-            "manageDocuments": user.as_ref().is_some_and(User::can_manage_documents),
-            "viewDocuments": user.as_ref().is_some_and(User::can_view_documents),
-            "manageStages": user.as_ref().is_some_and(User::can_manage_stages),
-            "accessBlockchain": user.as_ref().is_some_and(User::can_access_blockchain),
-            "manageUsers": user.as_ref().is_some_and(User::can_manage_users),
-        });
+        let can = if let Some(user) = user.as_ref() {
+            json!({
+                "manageProcurement": user.can_manage_procurement().await?,
+                "approveProcurement": user.can_approve_procurement().await?,
+                "manageDocuments": user.can_manage_documents().await?,
+                "viewDocuments": user.can_view_documents().await?,
+                "manageStages": user.can_manage_stages().await?,
+                "accessBlockchain": user.can_access_blockchain().await?,
+                "manageUsers": user.can_manage_users().await?,
+            })
+        } else {
+            json!({
+                "manageProcurement": false,
+                "approveProcurement": false,
+                "manageDocuments": false,
+                "viewDocuments": false,
+                "manageStages": false,
+                "accessBlockchain": false,
+                "manageUsers": false,
+            })
+        };
         let auth = json!({
             "user": user.map(|user| json!({
                 "id": user.id,
                 "name": user.name,
                 "email": user.email,
-                "role": user.role,
+                "role": role.clone(),
                 "blockchain_address": user.blockchain_address,
                 "avatar": "",
             })),
             "role": role,
+            "roles": role_names,
+            "permissions": permissions,
             "can": can,
         });
 

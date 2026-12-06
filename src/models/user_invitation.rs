@@ -1,6 +1,7 @@
 use laravel::auth::policy;
 use laravel::model::model;
 use laravel::time::{Dates, Timestamp};
+use spatie_permission::HasRoles;
 
 use crate::models::User;
 
@@ -45,7 +46,7 @@ pub struct UserInvitationPolicy;
 
 #[policy]
 impl UserInvitationPolicy {
-    pub fn manage(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn manage(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("create users").await
     }
 }

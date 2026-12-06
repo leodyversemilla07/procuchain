@@ -55,6 +55,38 @@ them every minute.
 | `cache:cleanup --hours=24` | daily at 03:00 |
 | integrity breach digest | daily at `INTEGRITY_BREACH_DIGEST_TIME` (default `08:00`) |
 
+## Authorization compatibility
+
+The Spatie-compatible permission tables are added by `migrate`. When rolling the
+Rust application onto a database with existing users, run
+`db:seed permissions` before serving requests. It creates the default
+roles and permissions and backfills users from the legacy `users.role` field
+only when they have no role assignments, preserving existing multi-role and
+direct-permission grants. This named seeder does not create the default test
+accounts.
+
+Before rollout, `database/audits/authorization_parity.sql` returns only
+aggregate counts from the legacy Spatie tables, inside a read-only transaction.
+Run it against the legacy database with an authorized read-only account; do not
+use the local `.env` database as a substitute for production counts.
+
+`spatie-laravel-permission` registers its own command group:
+
+| Command | Purpose |
+| --- | --- |
+| `permission:show [guard]` | List roles, their permissions, and the guard namespace. |
+| `permission:create-permission <name> [guard]` | Create a permission if it is missing. |
+| `permission:create-role <name> [guard] [permissions]` | Create a role and grant pipe-separated permissions. |
+| `permission:assign-role <name> <user-id> [guard]` | Assign a role to a persisted account. |
+| `permission:cache-reset` | Clear the permission catalog cache. |
+
+Authorization reads live grants on every check, so a grant change takes effect
+immediately. When the PHP application and the Rust application share one
+database, set `PERMISSION_PHP_CACHE_STORE` (and `PERMISSION_PHP_CACHE_KEY` when
+the key differs) so Rust writes also invalidate PHP's permission cache;
+otherwise reset it with `php artisan permission:cache-reset` after changing
+roles or permissions from Rust.
+
 ## Maintenance and inspection
 
 | Command | Purpose |

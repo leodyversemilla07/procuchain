@@ -7,12 +7,10 @@ use crate::services::login_logs;
 #[middleware]
 pub async fn check_blocked_ip(request: Request, next: Next) -> laravel::Result<Response> {
     let ip_address = request.ip().to_string();
-    let is_admin = request
-        .user()
-        .await
-        .ok()
-        .flatten()
-        .is_some_and(|user: User| user.role.as_deref() == Some("admin"));
+    let is_admin = match request.user::<User>().await {
+        Ok(Some(user)) => user.has_role_name("admin").await?,
+        _ => false,
+    };
     let can_manage_blocks = request.path().starts_with("/admin/login-logs");
 
     if (!is_admin || !can_manage_blocks) && login_logs::is_ip_blocked(&ip_address).await? {

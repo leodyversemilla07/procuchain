@@ -2,6 +2,7 @@ use app::jobs::publish_user_registration::PublishUserRegistration;
 use app::models::User;
 use laravel::{http::client, model::update, queue, testing::prelude::*};
 use serde_json::json;
+use spatie_permission::HasRoles;
 
 fn user_app() -> Application {
     app::testing::configure()
@@ -125,6 +126,22 @@ async fn users_cannot_delete_themselves_or_the_last_admin(app: Application) -> l
         .await
         .assert_status(403);
     assert!(User::query().find(admin.id).await?.is_some());
+    Ok(())
+}
+
+#[laravel::test]
+async fn cannot_delete_the_last_admin_when_admin_is_a_secondary_role(app: Application) -> laravel::Result<()> {
+    let deleter = User::factory().create().await?;
+    deleter.give_permission_to("delete users").await?;
+    let target = user_with_role("hope").await?;
+    target.assign_role("admin").await?;
+
+    app.delete(format!("/admin/users/{}", target.id))
+        .acting_as(&deleter)
+        .await
+        .assert_status(403);
+    assert!(User::query().find(target.id).await?.is_some());
+
     Ok(())
 }
 

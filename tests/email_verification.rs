@@ -49,7 +49,7 @@ async fn verified_users_are_sent_away_from_the_verification_prompt(app: Applicat
     app.get("/email/verify")
         .acting_as(&user)
         .await
-        .assert_redirect_to(user.dashboard_path());
+        .assert_redirect_to(user.dashboard_path().await?);
 
     Ok(())
 }

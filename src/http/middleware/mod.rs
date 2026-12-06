@@ -1,5 +1,6 @@
 mod check_blocked_ip;
 mod handle_inertia_requests;
+mod role_guard;
 mod security_headers;
 
 use laravel::http::{Next, middleware};
@@ -9,6 +10,7 @@ use crate::models::User;
 
 pub use check_blocked_ip::check_blocked_ip as check_blocked_ip_middleware;
 pub use handle_inertia_requests::HandleInertiaRequests;
+pub use role_guard::{UserRole, ensure_role};
 pub use security_headers::security_headers as security_headers_middleware;
 
 #[middleware]

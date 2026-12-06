@@ -2,6 +2,7 @@ use laravel::auth::policy;
 use laravel::model::model;
 use laravel::time::Timestamp;
 use serde_json::Value;
+use spatie_permission::HasRoles;
 
 use crate::models::User;
 
@@ -35,11 +36,11 @@ pub struct IntegrityViolationLogPolicy;
 
 #[policy]
 impl IntegrityViolationLogPolicy {
-    pub fn view_any(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn view_any(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("manage users").await
     }
 
-    pub fn repair(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn repair(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("manage users").await
     }
 }

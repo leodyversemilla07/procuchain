@@ -3,6 +3,7 @@ use laravel::model::model;
 use laravel::numeric::Decimal;
 use laravel::time::{Timestamp, civil::Date};
 use serde_json::Value;
+use spatie_permission::HasRoles;
 
 use crate::models::User;
 
@@ -97,38 +98,78 @@ pub struct ProcurementPolicy;
 
 #[policy]
 impl ProcurementPolicy {
-    pub fn initiate(user: &User) -> bool {
-        user.role.as_deref() == Some("bac_secretariat")
+    pub async fn initiate(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("manage procurement initiation").await
     }
 
-    pub fn view_any(user: &User) -> bool {
-        matches!(
-            user.role.as_deref(),
-            Some("admin" | "bac_chairman" | "bac_secretariat" | "hope")
-        )
+    pub async fn view_any(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("view procurement").await
     }
 
-    pub fn view(user: &User, procurement: &Procurement) -> bool {
-        matches!(user.role.as_deref(), Some("admin" | "bac_chairman" | "hope"))
-            || (user.role.as_deref() == Some("bac_secretariat")
-                && procurement.user_id.as_deref() == Some(&user.id.to_string()))
+    pub async fn view(user: &User, procurement: &Procurement) -> laravel::Result<bool> {
+        if !user.check_permission_to("view procurement").await? {
+            return Ok(false);
+        }
+
+        if user.has_role("bac_secretariat").await? {
+            return Ok(owns(user, procurement));
+        }
+
+        Ok(true)
     }
 
-    pub fn manage_stage(user: &User, procurement: &Procurement) -> bool {
-        user.role.as_deref() == Some("bac_secretariat") && procurement.user_id.as_deref() == Some(&user.id.to_string())
+    pub async fn manage_stage(user: &User, procurement: &Procurement) -> laravel::Result<bool> {
+        if !user.has_role("bac_secretariat").await?
+            || !user
+                .has_any_permission([
+                    "manage procurement initiation",
+                    "manage pre-procurement conference",
+                    "manage bidding documents",
+                    "manage pre-bid conference",
+                    "manage supplemental bid bulletin",
+                    "manage bid opening",
+                    "manage bid evaluation",
+                    "manage post-qualification",
+                    "manage bac resolution",
+                    "manage notice of award",
+                    "manage performance bond contract po",
+                    "manage notice to proceed",
+                    "manage monitoring",
+                    "manage completion",
+                ])
+                .await?
+        {
+            return Ok(false);
+        }
+
+        Ok(owns(user, procurement))
     }
 
-    pub fn archive(user: &User, procurement: &Procurement) -> bool {
-        user.role.as_deref() == Some("admin")
-            || (user.role.as_deref() == Some("bac_secretariat")
-                && procurement.user_id.as_deref() == Some(&user.id.to_string()))
+    pub async fn archive(user: &User, procurement: &Procurement) -> laravel::Result<bool> {
+        if !user.check_permission_to("manage procurements").await? {
+            return Ok(false);
+        }
+        if user.has_role("bac_secretariat").await? {
+            return Ok(owns(user, procurement));
+        }
+        Ok(true)
     }
 
-    pub fn restore(user: &User, procurement: &Procurement) -> bool {
-        Self::archive(user, procurement)
+    pub async fn restore(user: &User, procurement: &Procurement) -> laravel::Result<bool> {
+        Self::archive(user, procurement).await
     }
 
-    pub fn correct(user: &User, procurement: &Procurement) -> bool {
-        Self::manage_stage(user, procurement)
+    pub async fn correct(user: &User, procurement: &Procurement) -> laravel::Result<bool> {
+        if !user.check_permission_to("edit procurement").await? {
+            return Ok(false);
+        }
+        if user.has_role("bac_secretariat").await? {
+            return Ok(owns(user, procurement));
+        }
+        Ok(true)
     }
+}
+
+fn owns(user: &User, procurement: &Procurement) -> bool {
+    procurement.user_id.as_deref() == Some(&user.id.to_string())
 }

@@ -9,6 +9,7 @@ use crate::http::middleware::{
 };
 use crate::models::User;
 use crate::routes;
+use spatie_permission::{Role, service_provider};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -16,6 +17,9 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_providers(|providers| {
+            providers.add(service_provider::<User, Role>());
+        })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })

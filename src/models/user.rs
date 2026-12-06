@@ -5,10 +5,11 @@ use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::notification::{Receives, ReceivesMail};
 use laravel::time::Timestamp;
+use spatie_permission::HasRoles;
 
 use crate::notifications::web_push::WebPush;
 
-#[model]
+#[model(morph = "App\\Models\\User")]
 #[derive(Authenticatable, MustVerifyEmail)]
 pub struct User {
     pub id: i64,
@@ -42,14 +43,20 @@ pub struct User {
 }
 
 impl User {
-    pub fn dashboard_path(&self) -> &'static str {
-        match self.role.as_deref() {
+    pub async fn has_role_name(&self, role: &str) -> laravel::Result<bool> {
+        Ok(self.has_role(role).await? || self.role.as_deref() == Some(role))
+    }
+
+    pub async fn dashboard_path(&self) -> laravel::Result<&'static str> {
+        let roles = self.get_role_names().await?;
+        let role = roles.first().map(String::as_str).or(self.role.as_deref());
+        Ok(match role {
             Some("bac_secretariat") => "/bac-secretariat/dashboard",
             Some("bac_chairman") => "/bac-chairman/dashboard",
             Some("hope") => "/hope/dashboard",
             Some("admin") => "/admin/dashboard",
             _ => "/",
-        }
+        })
     }
 
     pub fn is_currently_locked(&self) -> bool {
@@ -63,38 +70,57 @@ impl User {
         self.two_factor_confirmed_at.is_some() && self.two_factor_secret.is_some()
     }
 
-    pub fn can_manage_procurement(&self) -> bool {
-        matches!(self.role.as_deref(), Some("admin" | "bac_secretariat"))
+    pub async fn can_manage_procurement(&self) -> laravel::Result<bool> {
+        self.has_any_permission(["create procurement", "edit procurement", "delete procurement"])
+            .await
     }
 
-    pub fn can_approve_procurement(&self) -> bool {
-        matches!(self.role.as_deref(), Some("admin" | "bac_chairman" | "hope"))
+    pub async fn can_approve_procurement(&self) -> laravel::Result<bool> {
+        self.check_permission_to("approve procurement").await
     }
 
-    pub fn can_manage_documents(&self) -> bool {
-        matches!(self.role.as_deref(), Some("admin" | "bac_secretariat"))
+    pub async fn can_manage_documents(&self) -> laravel::Result<bool> {
+        self.has_any_permission(["upload documents", "delete documents"]).await
     }
 
-    pub fn can_view_documents(&self) -> bool {
-        matches!(
-            self.role.as_deref(),
-            Some("admin" | "bac_secretariat" | "bac_chairman" | "hope")
-        )
+    pub async fn can_view_documents(&self) -> laravel::Result<bool> {
+        self.check_permission_to("view documents").await
     }
 
-    pub fn can_manage_stages(&self) -> bool {
-        matches!(self.role.as_deref(), Some("admin" | "bac_secretariat"))
+    pub async fn can_manage_stages(&self) -> laravel::Result<bool> {
+        self.has_any_permission([
+            "manage procurement initiation",
+            "manage pre-procurement conference",
+            "manage bidding documents",
+            "manage pre-bid conference",
+            "manage supplemental bid bulletin",
+            "manage bid opening",
+            "manage bid evaluation",
+            "manage post-qualification",
+            "manage bac resolution",
+            "manage notice of award",
+            "manage performance bond contract po",
+            "manage notice to proceed",
+            "manage monitoring",
+            "manage completion",
+        ])
+        .await
     }
 
-    pub fn can_access_blockchain(&self) -> bool {
-        matches!(
-            self.role.as_deref(),
-            Some("admin" | "bac_secretariat" | "bac_chairman" | "hope")
-        )
+    pub async fn can_access_blockchain(&self) -> laravel::Result<bool> {
+        self.has_any_permission(["view blockchain transactions", "publish to blockchain"])
+            .await
     }
 
-    pub fn can_manage_users(&self) -> bool {
-        self.role.as_deref() == Some("admin")
+    pub async fn can_manage_users(&self) -> laravel::Result<bool> {
+        self.has_any_permission([
+            "manage users",
+            "create users",
+            "edit users",
+            "delete users",
+            "assign roles",
+        ])
+        .await
     }
 }
 
@@ -114,12 +140,12 @@ pub struct SettingsPolicy;
 
 #[policy]
 impl SettingsPolicy {
-    pub fn manage_workflow_config(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn manage_workflow_config(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("manage settings").await
     }
 
-    pub fn manage_stage_document_config(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn manage_stage_document_config(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("manage settings").await
     }
 }
 
@@ -127,8 +153,20 @@ pub struct UserManagementPolicy;
 
 #[policy]
 impl UserManagementPolicy {
-    pub fn manage(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn manage(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("manage users").await
+    }
+
+    pub async fn create(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("create users").await
+    }
+
+    pub async fn update(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("edit users").await
+    }
+
+    pub async fn delete(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("delete users").await
     }
 }
 
@@ -136,8 +174,8 @@ pub struct AccountLockPolicy;
 
 #[policy]
 impl AccountLockPolicy {
-    pub fn manage(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn manage(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("manage users").await
     }
 }
 
@@ -145,8 +183,8 @@ pub struct LoginLogPolicy;
 
 #[policy]
 impl LoginLogPolicy {
-    pub fn view(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn view(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("manage users").await
     }
 }
 
@@ -154,8 +192,8 @@ pub struct BlockedIpPolicy;
 
 #[policy]
 impl BlockedIpPolicy {
-    pub fn manage(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn manage(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("manage users").await
     }
 }
 
@@ -163,12 +201,12 @@ pub struct BlockchainExplorerPolicy;
 
 #[policy]
 impl BlockchainExplorerPolicy {
-    pub fn view(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn view(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("view blockchain transactions").await
     }
 
-    pub fn view_transactions(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn view_transactions(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("view blockchain transactions").await
     }
 }
 
@@ -176,8 +214,8 @@ pub struct BlockchainSyncPolicy;
 
 #[policy]
 impl BlockchainSyncPolicy {
-    pub fn manage(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn manage(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("publish to blockchain").await
     }
 }
 
@@ -185,8 +223,8 @@ pub struct BlockchainNetworkPolicy;
 
 #[policy]
 impl BlockchainNetworkPolicy {
-    pub fn view(user: &User) -> bool {
-        user.role.as_deref() == Some("admin")
+    pub async fn view(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("view blockchain transactions").await
     }
 }
 
@@ -194,11 +232,8 @@ pub struct SharedLedgerPolicy;
 
 #[policy]
 impl SharedLedgerPolicy {
-    pub fn view(user: &User) -> bool {
-        matches!(
-            user.role.as_deref(),
-            Some("admin" | "bac_secretariat" | "bac_chairman" | "hope")
-        )
+    pub async fn view(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("view blockchain transactions").await
     }
 }
 
@@ -206,19 +241,17 @@ pub struct ReportsPolicy;
 
 #[policy]
 impl ReportsPolicy {
-    pub fn view(user: &User) -> bool {
-        matches!(
-            user.role.as_deref(),
-            Some("admin" | "bac_secretariat" | "bac_chairman" | "hope")
-        )
+    pub async fn view(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("view procurement").await
     }
 
-    pub fn generate(user: &User) -> bool {
-        matches!(user.role.as_deref(), Some("admin" | "bac_secretariat"))
+    pub async fn generate(user: &User) -> laravel::Result<bool> {
+        user.check_permission_to("manage procurements").await
     }
 
-    pub fn export(user: &User) -> bool {
-        Self::view(user)
+    pub async fn export(user: &User) -> laravel::Result<bool> {
+        user.has_any_permission(["manage procurements", "download documents"])
+            .await
     }
 }
 

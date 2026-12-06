@@ -6,6 +6,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::Valid;
 use serde_json::json;
+use spatie_permission::HasRoles;
 
 use crate::jobs::publish_user_registration::PublishUserRegistration;
 use crate::models::{User, UserManagementPolicy};
@@ -60,24 +61,32 @@ pub struct ResetUserPassword {
 pub async fn index(Authenticated(actor): Authenticated<User>) -> laravel::Result<Page> {
     actor.authorize(UserManagementPolicy::manage, ()).await?;
     let users = User::query().order_by(User::created_at.desc()).get().await?;
-    let user_data: Vec<_> = users
-        .iter()
-        .filter(|user| user.id != actor.id)
-        .map(|user| {
-            let role = user.role.as_deref().unwrap_or_default();
-            json!({
-                "id": user.id,
-                "name": user.name,
-                "email": user.email,
-                "role": role,
-                "roles": if role.is_empty() { vec![] } else { vec![json!({"id": user.id, "name": role})] },
-                "blockchain_address": user.blockchain_address,
-                "email_verified_at": user.email_verified_at.map(|date| date.format("%Y-%m-%d %H:%M:%S")),
-                "created_at": user.created_at.format("%Y-%m-%d %H:%M:%S"),
-                "updated_at": user.updated_at.format("%Y-%m-%d %H:%M:%S"),
-            })
-        })
-        .collect();
+    let mut user_data = Vec::new();
+    for user in users.iter().filter(|user| user.id != actor.id) {
+        let role_names = user.get_role_names().await?;
+        let role = user
+            .role
+            .as_deref()
+            .or_else(|| role_names.first().map(String::as_str))
+            .unwrap_or_default();
+        let roles: Vec<_> = role_names
+            .iter()
+            .enumerate()
+            .map(|(id, name)| json!({"id": id, "name": name}))
+            .collect();
+
+        user_data.push(json!({
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": role,
+            "roles": roles,
+            "blockchain_address": user.blockchain_address,
+            "email_verified_at": user.email_verified_at.map(|date| date.format("%Y-%m-%d %H:%M:%S")),
+            "created_at": user.created_at.format("%Y-%m-%d %H:%M:%S"),
+            "updated_at": user.updated_at.format("%Y-%m-%d %H:%M:%S"),
+        }));
+    }
 
     Ok(inertia::render(
         "admin/user-management",
@@ -93,7 +102,7 @@ pub async fn store(
     multichain: Inject<MultiChain>,
     Valid(form): Valid<StoreUser>,
 ) -> laravel::Result<Redirect> {
-    actor.authorize(UserManagementPolicy::manage, ()).await?;
+    actor.authorize(UserManagementPolicy::create, ()).await?;
     validate_role(&form.role)?;
 
     let address = match form.blockchain_address.as_deref().filter(|address| !address.is_empty()) {
@@ -136,7 +145,7 @@ pub async fn update(
     Params(id): Params<i64>,
     Valid(form): Valid<UpdateUser>,
 ) -> laravel::Result<Redirect> {
-    actor.authorize(UserManagementPolicy::manage, ()).await?;
+    actor.authorize(UserManagementPolicy::update, ()).await?;
     validate_role(&form.role)?;
     let mut user = User::query().find_or_fail(id).await?;
     let old_values = json!({"name": user.name, "email": user.email, "role": user.role});
@@ -173,7 +182,7 @@ pub async fn update(
 }
 
 pub async fn destroy(Authenticated(actor): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
-    actor.authorize(UserManagementPolicy::manage, ()).await?;
+    actor.authorize(UserManagementPolicy::delete, ()).await?;
     if id == actor.id {
         return Ok(Redirect::back().with("error", "You cannot delete your own account."));
     }
@@ -198,7 +207,7 @@ pub async fn bulk_delete(
     Authenticated(actor): Authenticated<User>,
     Valid(form): Valid<BulkDeleteUsers>,
 ) -> laravel::Result<Redirect> {
-    actor.authorize(UserManagementPolicy::manage, ()).await?;
+    actor.authorize(UserManagementPolicy::delete, ()).await?;
     if form.user_ids.contains(&actor.id) {
         return Ok(Redirect::back().with("error", "You cannot delete your own account."));
     }
@@ -208,15 +217,14 @@ pub async fn bulk_delete(
     if selected.len() != form.user_ids.len() {
         laravel::validation::invalid!(user_ids => "One or more selected users do not exist.");
     }
-    let admin_count = users
-        .iter()
-        .filter(|user| user.role.as_deref() == Some("admin"))
-        .count();
-    let selected_admin_count = selected
-        .iter()
-        .filter(|user| user.role.as_deref() == Some("admin"))
-        .count();
-    if admin_count.saturating_sub(selected_admin_count) == 0 {
+    let mut admin_ids = Vec::new();
+    for user in &users {
+        if user.has_role_name("admin").await? {
+            admin_ids.push(user.id);
+        }
+    }
+    let selected_admin_count = selected.iter().filter(|user| admin_ids.contains(&user.id)).count();
+    if admin_ids.len().saturating_sub(selected_admin_count) == 0 {
         return Ok(Redirect::back().with("error", "Cannot delete the last admin user."));
     }
 
@@ -254,7 +262,7 @@ pub async fn reset_password(
     passwords: Passwords<User>,
     Valid(form): Valid<ResetUserPassword>,
 ) -> laravel::Result<Redirect> {
-    actor.authorize(UserManagementPolicy::manage, ()).await?;
+    actor.authorize(UserManagementPolicy::update, ()).await?;
     if id == actor.id {
         return Ok(Redirect::back().with("error", "Use your profile settings to change your own password."));
     }
@@ -291,12 +299,14 @@ async fn ensure_email_available(email: &str, user_id: i64) -> laravel::Result<()
 }
 
 async fn ensure_admin_remains(user: &User, new_role: &str) -> laravel::Result<()> {
-    if user.role.as_deref() == Some("admin") && new_role != "admin" {
-        let admins = User::query()
-            .filter(User::role.eq(Some("admin".to_owned())))
-            .count()
-            .await?;
-        if admins <= 1 {
+    if user.has_role_name("admin").await? && new_role != "admin" {
+        let mut admin_count = 0;
+        for candidate in User::query().get().await? {
+            if candidate.has_role_name("admin").await? {
+                admin_count += 1;
+            }
+        }
+        if admin_count <= 1 {
             return Err(laravel::abort(403));
         }
     }

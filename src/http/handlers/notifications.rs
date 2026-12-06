@@ -19,8 +19,8 @@ pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<NotificationFilters>,
 ) -> laravel::Result<Response> {
-    if user.role.as_deref() == Some("bac_secretariat") {
-        return Ok(Redirect::to(user.dashboard_path()).into_response());
+    if user.has_role_name("bac_secretariat").await? {
+        return Ok(Redirect::to(user.dashboard_path().await?).into_response());
     }
 
     let filter = filters.filter.as_deref().unwrap_or("all");

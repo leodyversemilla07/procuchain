@@ -45,7 +45,13 @@ pub async fn index(
         .into_iter()
         .map(|archive| archive.procurement_id)
         .collect::<HashSet<_>>();
-    if user.role.as_deref() == Some("bac_secretariat") {
+    let is_secretariat = user.has_role_name("bac_secretariat").await?;
+    let role = if is_secretariat {
+        Some("bac_secretariat")
+    } else {
+        user.role.as_deref()
+    };
+    if is_secretariat {
         let user_id = user.id.to_string();
         records.retain(|procurement| procurement.user_id.as_deref() == Some(&user_id));
     }
@@ -90,7 +96,7 @@ pub async fn index(
                 "is_archived": archived,
                 "blockchain_write_status": procurement.blockchain_write_status,
                 "blockchain_write_error": procurement.blockchain_write_error,
-                "workflow_actions": workflow_actions(procurement, user.role.as_deref(), archived, &workflows),
+                "workflow_actions": workflow_actions(procurement, role, archived, &workflows),
                 "static_actions": [],
             })
         })

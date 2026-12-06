@@ -122,7 +122,7 @@ pub async fn accept(
     )
     .await;
 
-    Ok(Redirect::to(user.dashboard_path()).with(
+    Ok(Redirect::to(user.dashboard_path().await?).with(
         "status",
         "Welcome to Procuchain! Your account has been created successfully.",
     ))

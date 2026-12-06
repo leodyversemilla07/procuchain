@@ -6,6 +6,8 @@
 export interface Auth {
     user: User | null;
     role: string | null;
+    roles: string[];
+    permissions: string[];
     can: {
         manageProcurement: boolean;
         approveProcurement: boolean;

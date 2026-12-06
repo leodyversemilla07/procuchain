@@ -1,10 +1,17 @@
 use laravel::db::seeder;
 use laravel::model::create;
+use spatie_permission::HasRoles;
 
 use crate::models::User;
 
+mod permissions;
+
+pub use permissions::permissions;
+
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
+    permissions().await?;
+
     let users = [
         ("Test Admin", "test@example.com", "admin"),
         ("Test Secretariat", "secretariat@example.com", "bac_secretariat"),
@@ -13,7 +20,7 @@ pub async fn database() -> laravel::Result<()> {
     ];
 
     for (name, email, role) in users {
-        User::update_or_create(
+        let user = User::update_or_create(
             User::email.eq(email),
             create!(User {
                 name,
@@ -24,6 +31,7 @@ pub async fn database() -> laravel::Result<()> {
             }),
         )
         .await?;
+        user.sync_roles([role]).await?;
     }
 
     Ok(())
