@@ -8,7 +8,9 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::jobs::publish_procurement_document::PublishProcurementDocument;
-use crate::models::{Procurement, ProcurementDocument, ProcurementDocumentPolicy, ProcurementPolicy, User};
+use crate::models::{
+    Procurement, ProcurementDocument, ProcurementDocumentPolicy, ProcurementPolicy, ProcurementStage, User,
+};
 use crate::services::{audit_logs, blockchain_jobs, workflow};
 
 #[laravel::input]
@@ -88,9 +90,84 @@ async fn show_stage(user: &User, pr_number: &str, stage: &str) -> laravel::Resul
             }),
             documentGuide => guide,
             uploadedDocuments => uploaded_documents,
-            workflowInfo => json!({ "mode": workflow["mode"], "name": workflow["name"] }),
+            workflowInfo => workflow_progress(&procurement, &workflow).await?,
         },
     ))
+}
+
+/// The workflow mode and stage progress shown on the stage upload page.
+async fn workflow_progress(procurement: &Procurement, workflow_config: &Value) -> laravel::Result<Value> {
+    let stages = ProcurementStage::query()
+        .filter(ProcurementStage::procurement_id.eq(procurement.id))
+        .get()
+        .await?;
+    let completed: Vec<&str> = stages
+        .iter()
+        .filter(|stage| stage.completed_at.is_some() || stage.status == "completed")
+        .map(|stage| stage.stage.as_str())
+        .collect();
+    let current_stage = procurement.current_stage.as_deref();
+
+    let workflow_stages: Vec<Value> = workflow_config["stages"]
+        .as_array()
+        .map(|stages| {
+            stages
+                .iter()
+                .map(|stage| {
+                    let value = stage["id"].as_str().unwrap_or_default();
+                    let phase = workflow::phase_for_stage(value);
+                    json!({
+                        "value": value,
+                        "display_name": stage["name"],
+                        "is_optional": stage["optional"] == true,
+                        "is_current": current_stage == Some(value),
+                        "is_completed": completed.contains(&value),
+                        "url": stage_url(&procurement.pr_number, value, &phase),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let current_index = workflow_stages
+        .iter()
+        .position(|stage| stage["is_current"] == true)
+        .map(|index| index as i64)
+        .unwrap_or_default();
+    let total_stages = workflow_stages.len() as i64;
+    let completed_count = workflow_stages
+        .iter()
+        .filter(|stage| stage["is_completed"] == true)
+        .count() as i64;
+    let progress_percentage = if total_stages == 0 {
+        0
+    } else {
+        ((completed_count as f64 / total_stages as f64) * 100.0).round() as i64
+    };
+
+    Ok(json!({
+        "mode": {
+            "value": workflow_config["mode"],
+            "display_name": workflow_config["name"],
+            "description": workflow_config["description"],
+            "irr_section": workflow_config["irr_section"],
+        },
+        "workflow": {
+            "stages": workflow_stages,
+            "current_index": current_index,
+            "total_stages": total_stages,
+            "progress_percentage": progress_percentage,
+        },
+    }))
+}
+
+/// The URL of a stage page for the procurement.
+fn stage_url(pr_number: &str, stage: &str, phase: &workflow::ProcurementPhase) -> String {
+    if stage == "procurement_initiation" {
+        return format!("/bac-secretariat/procurement/{pr_number}/{stage}");
+    }
+
+    format!("/bac-secretariat/{}/{pr_number}/{stage}", phase.slug)
 }
 
 pub async fn store(
