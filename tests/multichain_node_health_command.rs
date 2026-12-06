@@ -78,9 +78,9 @@ async fn an_empty_node_configuration_uses_the_primary_rpc_endpoint(app: Applicat
     app.command("multichain:node-health")
         .await
         .assert_successful()
-        .assert_error_output_contains("4 healthy, 0 repaired, 0 unhealthy");
+        .assert_error_output_contains("1 healthy, 0 repaired, 0 unhealthy");
 
-    http.assert_sent_count(4 * (STREAMS.len() + 1));
+    http.assert_sent_count(STREAMS.len() + 1);
 
     Ok(())
 }

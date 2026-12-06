@@ -127,6 +127,7 @@ export interface BlockchainOverview {
     connections: number;
     version: string;
     nodeaddress: string;
+    nodes: number;
 }
 
 export interface BlockInfo {

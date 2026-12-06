@@ -1,16 +1,23 @@
 use laravel::auth::Authenticated;
+use laravel::config::Section;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::config::services::MultiChainConfig;
 use crate::models::{BlockchainExplorerPolicy, User};
 use crate::services::blockchain_monitoring::BlockchainMonitoringService;
+use crate::services::blockchain_network::configured_nodes;
 use crate::services::multichain::MultiChain;
 
-pub async fn index(Authenticated(actor): Authenticated<User>, multichain: Inject<MultiChain>) -> laravel::Result<Page> {
+pub async fn index(
+    Authenticated(actor): Authenticated<User>,
+    multichain: Inject<MultiChain>,
+    config: Section<MultiChainConfig>,
+) -> laravel::Result<Page> {
     actor.authorize(BlockchainExplorerPolicy::view, ()).await?;
 
-    let (page, node_reachable) = match explorer_data(&multichain).await {
+    let (page, node_reachable) = match explorer_data(&multichain, &config).await {
         Ok((page, reachable)) => (page, Some(reachable)),
         Err(error) => {
             tracing::warn!(%error, "Failed to load blockchain explorer data");
@@ -194,7 +201,7 @@ pub async fn search(
 }
 
 /// The data of the blockchain explorer page, with the result of the node probe.
-async fn explorer_data(multichain: &MultiChain) -> laravel::Result<(ExplorerData, bool)> {
+async fn explorer_data(multichain: &MultiChain, config: &MultiChainConfig) -> laravel::Result<(ExplorerData, bool)> {
     let node_info = multichain.get_info().await?;
     let node_reachable = node_info.get("nodeaddress").is_some();
     let (blockchain_info, network_info, peers, streams, addresses) = tokio::try_join!(
@@ -235,6 +242,7 @@ async fn explorer_data(multichain: &MultiChain) -> laravel::Result<(ExplorerData
                 "connections": network_info["connections"].as_u64().unwrap_or_default(),
                 "version": display_value(&node_info["version"], "Unknown"),
                 "nodeaddress": display_value(&node_info["nodeaddress"], "Unknown"),
+                "nodes": configured_nodes(config).len(),
             })),
             latest_blocks,
             streams,

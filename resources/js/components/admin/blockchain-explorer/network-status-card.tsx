@@ -21,7 +21,8 @@ export function NetworkStatusCard({ overview, autoRefresh }: NetworkStatusCardPr
                         <div>
                             <p className="text-sm font-medium">Network Status: Online</p>
                             <p className="text-muted-foreground text-xs">
-                                {overview?.connections || 0} peer connections • 4 nodes replicating • Last updated{' '}
+                                {overview?.connections || 0} peer connections • {overview?.nodes ?? 1} node
+                                {(overview?.nodes ?? 1) === 1 ? '' : 's'} replicating • Last updated{' '}
                                 {overview?.blocks ? formatDistanceToNow(new Date(), { addSuffix: true }) : 'N/A'}
                             </p>
                         </div>

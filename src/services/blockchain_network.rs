@@ -67,8 +67,10 @@ pub async fn network_data(multichain: &MultiChain, config: &MultiChainConfig) ->
     let connected_nodes = statuses.values().filter(|status| status.connected).count();
     let total_peers = statuses.values().map(|status| status.peers.len()).sum::<usize>();
     let blocks = statuses.values().map(|status| status.blocks).max().unwrap_or_default();
-    let version = statuses
-        .get("admin")
+    let version = nodes
+        .iter()
+        .find_map(|node| statuses.get(&node.id).filter(|status| status.connected))
+        .or_else(|| nodes.first().and_then(|node| statuses.get(&node.id)))
         .map_or_else(|| "Unknown".to_owned(), |status| status.subver.clone());
 
     json!({
@@ -146,7 +148,7 @@ pub fn configured_nodes(config: &MultiChainConfig) -> Vec<NetworkNode> {
     match config.network_nodes_json.as_deref().map(str::trim) {
         Some(value) if !value.is_empty() && value != "\"\"" && value != "''" => {
             match serde_json::from_str::<Vec<NetworkNode>>(value) {
-                Ok(nodes) if !nodes.is_empty() => nodes,
+                Ok(nodes) if !nodes.is_empty() => unique_nodes(nodes),
                 Ok(_) => default_nodes(&config.host, config.port),
                 Err(error) => {
                     tracing::warn!(%error, "Invalid MULTICHAIN_NETWORK_NODES_JSON; using local node defaults");
@@ -158,24 +160,41 @@ pub fn configured_nodes(config: &MultiChainConfig) -> Vec<NetworkNode> {
     }
 }
 
+/// Keeps the first node of every id so that a duplicated id cannot shadow a node.
+fn unique_nodes(nodes: Vec<NetworkNode>) -> Vec<NetworkNode> {
+    let mut seen = HashMap::new();
+    let mut unique = Vec::with_capacity(nodes.len());
+
+    for node in nodes {
+        if node.id.trim().is_empty() {
+            tracing::warn!("Ignoring a network node without an id");
+            continue;
+        }
+        if seen.insert(node.id.clone(), ()).is_some() {
+            tracing::warn!(node = node.id, "Ignoring a duplicated network node id");
+            continue;
+        }
+        unique.push(node);
+    }
+
+    if unique.is_empty() {
+        tracing::warn!("MULTICHAIN_NETWORK_NODES_JSON holds no usable node");
+    }
+
+    unique
+}
+
+/// Without a configured topology the deployment runs a single node.
 fn default_nodes(host: &str, port: u16) -> Vec<NetworkNode> {
-    [
-        ("admin", "Primary Node", "Administrator"),
-        ("bac-secretariat", "BAC Secretariat", "Secretariat"),
-        ("bac-chairman", "BAC Chairman", "Chairman"),
-        ("hope", "HOPE", "HOPE"),
-    ]
-    .into_iter()
-    .map(|(id, name, role)| NetworkNode {
-        id: id.to_owned(),
-        name: name.to_owned(),
-        role: role.to_owned(),
+    vec![NetworkNode {
+        id: "local".to_owned(),
+        name: "Local Node".to_owned(),
+        role: "Node".to_owned(),
         ip: host.to_owned(),
         private_ip: host.to_owned(),
         p2p_port: 6835,
         rpc_port: port,
-    })
-    .collect()
+    }]
 }
 
 fn ip_map(nodes: &[NetworkNode]) -> HashMap<String, String> {

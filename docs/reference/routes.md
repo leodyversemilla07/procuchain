@@ -154,6 +154,28 @@ the `admin` role through the `ensure_role` middleware in
 `src/http/middleware/role_guard.rs`. The legacy PHP application applied the
 same rule with its `role:admin` route middleware.
 
+### The Node Network View
+
+The node network view shows the nodes of the deployment. The topology follows
+`MULTICHAIN_NETWORK_NODES_JSON`:
+
+- empty — the deployment runs the local node alone, and the view shows one
+  node without edges;
+- one or more entries — every entry becomes a node of the topology. Each entry
+  needs an `id`, a `name`, a `role`, an `ip`, a `private_ip`, a `p2p_port`,
+  and a `rpc_port`. A duplicated `id` is ignored, and the first entry of that
+  id wins.
+
+The value is single quoted, because the `.env` parser strips double quotes
+from an unquoted value:
+
+```dotenv
+MULTICHAIN_NETWORK_NODES_JSON='[{"id":"admin","name":"Primary Node","role":"Administrator","ip":"10.0.0.1","private_ip":"10.0.0.1","p2p_port":6835,"rpc_port":4786}]'
+```
+
+A single node sits in the middle of the canvas, two nodes stand on either
+side, and three or more nodes form a circle.
+
 ## Source Files
 
 The route surface is split across:
