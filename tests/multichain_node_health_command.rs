@@ -26,6 +26,19 @@ fn node_health_app() -> Application {
         .create()
 }
 
+fn node_health_local_app() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("MULTICHAIN_RPC_HOST", "127.0.0.1"),
+            ("MULTICHAIN_RPC_PORT", "4786"),
+            ("MULTICHAIN_RPC_USERNAME", "test-user"),
+            ("MULTICHAIN_RPC_PASSWORD", "test-password"),
+            ("MULTICHAIN_CHAIN_NAME", "testchain"),
+            ("MULTICHAIN_NETWORK_NODES_JSON", "\"\""),
+        ])
+        .create()
+}
+
 #[laravel::test(app = node_health_app)]
 async fn healthy_nodes_report_every_subscribed_stream(app: Application) -> laravel::Result<()> {
     let http = client::fake().with("10.0.0.2:8002/", |request: &Request| {
@@ -47,6 +60,27 @@ async fn healthy_nodes_report_every_subscribed_stream(app: Application) -> larav
     http.assert_sent(|request| {
         request.data()["method"] == "liststreamitems" && request.data()["params"][0] == "procurement.metadata"
     });
+
+    Ok(())
+}
+
+#[laravel::test(app = node_health_local_app)]
+async fn an_empty_node_configuration_uses_the_primary_rpc_endpoint(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with("127.0.0.1:4786/", |request: &Request| {
+        let result = match request.data()["method"].as_str().unwrap_or_default() {
+            "getinfo" => json!({ "blocks": 42 }),
+            "liststreamitems" => json!([]),
+            method => panic!("Unexpected RPC method: {method}"),
+        };
+        json!({ "result": result, "error": null })
+    });
+
+    app.command("multichain:node-health")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("4 healthy, 0 repaired, 0 unhealthy");
+
+    http.assert_sent_count(4 * (STREAMS.len() + 1));
 
     Ok(())
 }

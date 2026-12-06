@@ -40,3 +40,15 @@ async fn multichain_rpc_calls_use_configured_credentials_and_decode_responses(ap
 
     Ok(())
 }
+
+#[laravel::test(app = multichain_test_app)]
+async fn multichain_accepts_successful_rpc_calls_with_a_null_result(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with("127.0.0.1:4786/", json!({"result": null, "error": null}));
+    let multichain = app.resolve::<MultiChain>().await;
+
+    multichain.subscribe("procurement.metadata").await?;
+
+    http.assert_sent_count(1);
+    http.assert_sent(|request| request.data()["method"] == "subscribe");
+    Ok(())
+}

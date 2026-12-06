@@ -318,7 +318,7 @@ impl MultiChain {
             return Err(laravel::abort(502));
         }
 
-        rpc.result.ok_or_else(|| laravel::abort(502))
+        Ok(rpc.result.unwrap_or(serde_json::Value::Null))
     }
 }
 

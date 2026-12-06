@@ -35,7 +35,7 @@ pub async fn health(
     #[arg(long)] fix: bool,
     #[arg(long)] notify: bool,
 ) -> laravel::Result<u8> {
-    let nodes = blockchain_network::configured_nodes(config.network_nodes_json.as_deref());
+    let nodes = blockchain_network::configured_nodes(&config);
     if nodes.is_empty() {
         console.line("No peer nodes configured");
         return Ok(0);

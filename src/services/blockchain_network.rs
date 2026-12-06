@@ -35,7 +35,7 @@ struct NodeStatus {
 }
 
 pub async fn network_data(multichain: &MultiChain, config: &MultiChainConfig) -> Value {
-    let nodes = configured_nodes(config.network_nodes_json.as_deref());
+    let nodes = configured_nodes(config);
     let ip_map = ip_map(&nodes);
     let mut statuses = HashMap::new();
 
@@ -142,21 +142,23 @@ impl NodeStatus {
     }
 }
 
-pub fn configured_nodes(value: Option<&str>) -> Vec<NetworkNode> {
-    match value {
-        Some(value) => match serde_json::from_str::<Vec<NetworkNode>>(value) {
-            Ok(nodes) if !nodes.is_empty() => nodes,
-            Ok(_) => default_nodes(),
-            Err(error) => {
-                tracing::warn!(%error, "Invalid MULTICHAIN_NETWORK_NODES_JSON; using local node defaults");
-                default_nodes()
+pub fn configured_nodes(config: &MultiChainConfig) -> Vec<NetworkNode> {
+    match config.network_nodes_json.as_deref().map(str::trim) {
+        Some(value) if !value.is_empty() && value != "\"\"" && value != "''" => {
+            match serde_json::from_str::<Vec<NetworkNode>>(value) {
+                Ok(nodes) if !nodes.is_empty() => nodes,
+                Ok(_) => default_nodes(&config.host, config.port),
+                Err(error) => {
+                    tracing::warn!(%error, "Invalid MULTICHAIN_NETWORK_NODES_JSON; using local node defaults");
+                    default_nodes(&config.host, config.port)
+                }
             }
-        },
-        None => default_nodes(),
+        }
+        _ => default_nodes(&config.host, config.port),
     }
 }
 
-fn default_nodes() -> Vec<NetworkNode> {
+fn default_nodes(host: &str, port: u16) -> Vec<NetworkNode> {
     [
         ("admin", "Primary Node", "Administrator"),
         ("bac-secretariat", "BAC Secretariat", "Secretariat"),
@@ -168,10 +170,10 @@ fn default_nodes() -> Vec<NetworkNode> {
         id: id.to_owned(),
         name: name.to_owned(),
         role: role.to_owned(),
-        ip: "127.0.0.1".to_owned(),
-        private_ip: "127.0.0.1".to_owned(),
+        ip: host.to_owned(),
+        private_ip: host.to_owned(),
         p2p_port: 6835,
-        rpc_port: 6834,
+        rpc_port: port,
     })
     .collect()
 }

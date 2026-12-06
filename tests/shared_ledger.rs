@@ -30,7 +30,7 @@ fn shared_ledger_local_app() -> Application {
             ("MULTICHAIN_RPC_USERNAME", "test-user"),
             ("MULTICHAIN_RPC_PASSWORD", "test-password"),
             ("MULTICHAIN_CHAIN_NAME", "testchain"),
-            ("MULTICHAIN_NETWORK_NODES_JSON", ""),
+            ("MULTICHAIN_NETWORK_NODES_JSON", "\"\""),
         ])
         .create()
 }
