@@ -30,6 +30,12 @@ Two runtime reductions are intentional and visible:
 - The legacy on-demand "verify only" endpoint was consolidated into
   "verify and repair". The legacy UI already used only the combined action.
   Operators still have a verify-only path through `integrity:verify`.
+- The RPC circuit breaker of the legacy monitoring service is not ported.
+  MultiChain has no circuit breaker of its own, so the breaker was an
+  application-side wrapper that is not worth the extra state. The explorer
+  keeps the node probe, the queue metrics, and the document metrics of the
+  health tab; the breaker state, its recovery window, and the manual reset
+  route are gone.
 
 One-off repair, migration, and debug commands were not ported. They are listed
 under [Console commands](#console-commands).
@@ -38,7 +44,7 @@ under [Console commands](#console-commands).
 
 | Area | Legacy PHP | Rust | Notes |
 | --- | ---: | ---: | --- |
-| Route registrations | 169 | 151 | Framework routes add the remainder of the 194-route published surface. |
+| Route registrations | 169 | 150 | Framework routes add the remainder of the 193-route published surface. |
 | Controllers / handler modules | 43 concrete controllers | 37 handler modules | Several PHP controllers split into focused Rust sub-resources. |
 | Services | 85 classes | 21 modules | Consolidated by domain; see [Services](#services). |
 | Jobs | 3 queued jobs, 6 handler strategies, 1 temp-file trait | 13 queue jobs | Publish jobs replace the generic write job and its strategies. |
@@ -306,7 +312,7 @@ of them are ported back now:
 
 | Area | Ported modules | What the port restores |
 | --- | --- | --- |
-| Blockchain explorer | `health-tab.tsx`, `mirror-status-tab.tsx` | The explorer renders node, queue, and document health with the circuit-breaker state and a manual reset, plus the mirror status of `/admin/integrity-breaches/mirror-status`. |
+| Blockchain explorer | `health-tab.tsx`, `mirror-status-tab.tsx` | The explorer renders the node, queue, and document health, plus the mirror status of `/admin/integrity-breaches/mirror-status`. The circuit-breaker state and its manual reset are not ported; see [Verdict](#verdict). |
 | Locked accounts | `locked-accounts-filter-bar.tsx`, `locked-accounts-table.tsx`, `use-locked-accounts.tsx` | The page has the PHP filter bar, lock statistics, activity insights, and the account table. |
 | Integrity audit logs | `revision-tree.tsx` | The breach detail page renders the revision lineage of the changed record. |
 | User management | `user-login-history-sheet.tsx` | The per-user login-history sheet is available from the row actions of the user table and the mobile card list. |

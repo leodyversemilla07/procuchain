@@ -39,14 +39,6 @@ pub async fn index(Authenticated(actor): Authenticated<User>, multichain: Inject
     ))
 }
 
-/// Clear the blockchain circuit breaker after an administrator confirms.
-pub async fn reset_circuit_breaker(Authenticated(actor): Authenticated<User>) -> laravel::Result<Redirect> {
-    actor.authorize(BlockchainExplorerPolicy::manage, ()).await?;
-    BlockchainMonitoringService::reset_circuit_breaker().await?;
-
-    Ok(Redirect::back().with("status", "Circuit breaker has been reset successfully."))
-}
-
 #[laravel::query]
 pub struct BlockLookup {
     block: Option<String>,

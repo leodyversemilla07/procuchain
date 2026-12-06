@@ -241,10 +241,6 @@ impl BlockchainExplorerPolicy {
     pub async fn view_transactions(user: &User) -> laravel::Result<bool> {
         user.check_permission_to("view blockchain transactions").await
     }
-
-    pub async fn manage(user: &User) -> laravel::Result<bool> {
-        user.has_role("admin").await
-    }
 }
 
 pub struct BlockchainSyncPolicy;

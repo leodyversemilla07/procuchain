@@ -58,12 +58,8 @@ export default function BlockchainExplorer({
         searchResults,
         expandedBlocks,
         expandedPeers,
-        isResetDialogOpen,
-        setIsResetDialogOpen,
         isHealthy,
-        isCircuitOpen,
         handleSearch,
-        handleResetCircuitBreaker,
         handleRefresh,
         toggleBlockExpansion,
         togglePeerExpansion,
@@ -167,14 +163,7 @@ export default function BlockchainExplorer({
                                     onTogglePeerExpansion={togglePeerExpansion}
                                 />
                                 <TabsContent value="health">
-                                    <HealthTab
-                                        health={health}
-                                        isHealthy={isHealthy}
-                                        isCircuitOpen={isCircuitOpen}
-                                        isResetDialogOpen={isResetDialogOpen}
-                                        setIsResetDialogOpen={setIsResetDialogOpen}
-                                        handleResetCircuitBreaker={handleResetCircuitBreaker}
-                                    />
+                                    <HealthTab health={health} isHealthy={isHealthy} />
                                 </TabsContent>
                                 <TabsContent value="mirror">
                                     <MirrorStatusTab />

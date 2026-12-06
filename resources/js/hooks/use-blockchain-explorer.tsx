@@ -23,10 +23,8 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
     const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
     const [expandedBlocks, setExpandedBlocks] = useState<Set<string>>(new Set());
     const [expandedPeers, setExpandedPeers] = useState<Set<number>>(new Set());
-    const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 
     const isHealthy = health?.status === 'healthy';
-    const isCircuitOpen = health?.circuit_breaker.is_open ?? false;
 
     const { stop, start } = usePoll(
         30000,
@@ -81,26 +79,6 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
         }
     }, [searchQuery]);
 
-    const handleResetCircuitBreaker = useCallback(() => {
-        router.post(
-            '/admin/blockchain-explorer/reset-circuit-breaker',
-            {},
-            {
-                onSuccess: () => {
-                    toast.success('Circuit breaker reset', {
-                        description: 'Blockchain requests will now resume normally',
-                    });
-                    router.reload({ only: ['health'] });
-                    setIsResetDialogOpen(false);
-                },
-                onError: () => {
-                    toast.error('Failed to reset circuit breaker');
-                    setIsResetDialogOpen(false);
-                },
-            },
-        );
-    }, []);
-
     const handleRefresh = useCallback(() => {
         setIsRefreshing(true);
         router.reload({
@@ -153,12 +131,8 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
         searchResults,
         expandedBlocks,
         expandedPeers,
-        isResetDialogOpen,
-        setIsResetDialogOpen,
         isHealthy,
-        isCircuitOpen,
         handleSearch,
-        handleResetCircuitBreaker,
         handleRefresh,
         toggleBlockExpansion,
         togglePeerExpansion,

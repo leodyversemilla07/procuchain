@@ -194,15 +194,8 @@ export interface DocumentMetrics {
     failed_24h: number;
 }
 
-export interface CircuitBreakerState {
-    is_open: boolean;
-    failures: number;
-    recovery_time: string | null;
-}
-
 export interface HealthStatus {
     status: 'healthy' | 'unhealthy';
-    circuit_breaker: CircuitBreakerState;
     queue: QueueMetrics;
     documents: DocumentMetrics;
     checked_at: string;
