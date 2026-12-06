@@ -35,7 +35,7 @@ export function SearchBar({ searchQuery, isSearching, onSearchQueryChange, onSea
                             </>
                         ) : (
                             <>
-                                <Search className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2" />
+                                <Search data-icon="inline-start" />
                                 Search
                             </>
                         )}
