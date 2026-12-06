@@ -2,6 +2,7 @@ mod blockchain_audit;
 mod blockchain_sync;
 mod cache_cleanup;
 mod inspire;
+mod integrity_verify;
 mod multichain;
 pub mod multichain_node_health;
 mod multichain_setup;
