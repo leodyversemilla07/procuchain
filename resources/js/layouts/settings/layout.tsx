@@ -1,3 +1,4 @@
+import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
@@ -19,10 +20,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
     return (
         <div className="px-4 py-6">
-            <header className="mb-8">
-                <h1 className="text-2xl font-semibold">Settings</h1>
-                <p className="text-muted-foreground mt-1 text-sm">Manage your profile and account security.</p>
-            </header>
+            <Heading title="Settings" description="Manage your profile and account security." />
 
             <div className="flex flex-col gap-8 lg:flex-row">
                 <aside className="w-full lg:w-48">

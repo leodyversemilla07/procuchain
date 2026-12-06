@@ -9,6 +9,7 @@ import { HeroCard } from '@/components/hero-card';
 import { StatsGrid } from '@/components/stats-grid';
 import { Card, CardContent } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { buildErrorState, deduplicateProcurements, formatStageName, formatUserName } from '@/utils/dashboard';
 import { Deferred, Head, Link, usePage } from '@inertiajs/react';
 import type { PageProps } from '@inertiajs/core';
 import { Activity, Bell, CheckCircle, FileIcon, FileText, Users } from 'lucide-react';
@@ -80,10 +81,12 @@ export default function Dashboard() {
                 : '/bac-secretariat/procurements-list';
     const stageDistribution = useMemo(() => {
         return procurementDistribution.reduce<Record<string, number>>((distribution, procurement) => {
-            distribution[procurement.stage] = (distribution[procurement.stage] ?? 0) + 1;
+            const stage = formatStageName(procurement.stage);
+            distribution[stage] = (distribution[stage] ?? 0) + 1;
             return distribution;
         }, {});
     }, [procurementDistribution]);
+    const recentProcurementItems = useMemo(() => deduplicateProcurements(recentProcurements), [recentProcurements]);
     const statsItems = [
         {
             id: 'ongoing-projects',
@@ -131,7 +134,7 @@ export default function Dashboard() {
     ];
     const recentActivityItems = recentActivities.map((activity) => ({
         ...activity,
-        user: activity.user || 'System Process',
+        user: formatUserName(activity.user),
     }));
     const pendingActionItems = priorityActions.map(({ id, action, route }) => ({ id, action, route }));
 
@@ -173,19 +176,13 @@ export default function Dashboard() {
                         data={procurementDistribution}
                         title="Procurement Distribution"
                         description="Distribution of procurements across stages and statuses"
-                        errorState={
-                            error
-                                ? {
-                                      title: 'Unable to load procurement distribution',
-                                      description: error,
-                                      tone: 'destructive',
-                                      retryLabel: 'Retry',
-                                      onRetry: () => window.location.reload(),
-                                  }
-                                : undefined
-                        }
+                        errorState={buildErrorState(error, 'Unable to load procurement distribution')}
                     />
-                    <StageDistributionCard className="lg:col-span-2" stageDistribution={stageDistribution} />
+                    <StageDistributionCard
+                        className="lg:col-span-2"
+                        stageDistribution={stageDistribution}
+                        errorState={buildErrorState(error, 'Unable to load stage distribution')}
+                    />
                 </div>
                 {role === 'bac_secretariat' && (
                     <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
@@ -194,26 +191,31 @@ export default function Dashboard() {
                                 <h2 className="mb-3 flex items-center gap-2 font-semibold">
                                     <Bell className="size-4" /> Priority Actions
                                 </h2>
-                                <PriorityActionsStack actions={pendingActionItems} />
+                                <PriorityActionsStack
+                                    actions={pendingActionItems}
+                                    errorState={buildErrorState(error, 'Unable to load priority actions')}
+                                />
                             </CardContent>
                         </Card>
                         <RecentProcurementsTable
-                            procurements={recentProcurements}
+                            procurements={recentProcurementItems}
                             getViewProcurementHref={(procurement) =>
                                 `${procurementListUrl}/${encodeURIComponent(String(procurement.id))}`
                             }
                             viewAllHref={procurementListUrl}
                             className="lg:col-span-2"
+                            errorState={buildErrorState(error, 'Unable to load recent procurements')}
                         />
                     </div>
                 )}
                 {role !== 'bac_secretariat' && (
                     <RecentProcurementsTable
-                        procurements={recentProcurements}
+                        procurements={recentProcurementItems}
                         getViewProcurementHref={(procurement) =>
                             `${procurementListUrl}/${encodeURIComponent(String(procurement.id))}`
                         }
                         viewAllHref={procurementListUrl}
+                        errorState={buildErrorState(error, 'Unable to load recent procurements')}
                     />
                 )}
                 <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
@@ -224,6 +226,7 @@ export default function Dashboard() {
                         getActivityHref={(activity) =>
                             `${procurementListUrl}/${encodeURIComponent(String(activity.id))}`
                         }
+                        errorState={buildErrorState(error, 'Unable to load recent activities')}
                     />
                     {role !== 'admin' && role !== 'bac_chairman' && (
                         <ModeDistributionCard
@@ -231,6 +234,7 @@ export default function Dashboard() {
                             title="Procurement Mode Distribution"
                             description="Procurement mode usage and NGPA breakdown"
                             variant="chart"
+                            errorState={buildErrorState(error, 'Unable to load mode distribution')}
                         />
                     )}
                 </div>

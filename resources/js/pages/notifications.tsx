@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type Notification, type SharedData } from '@/types';
@@ -242,11 +243,15 @@ export default function Notifications() {
                         ) : (
                             <div className="divide-y">
                                 {notificationItems.map((notification) => (
-                                    <div
+                                    <Item
                                         key={notification.id}
-                                        className={`group flex items-start gap-4 p-4 sm:p-6 ${notification.read_at ? '' : 'bg-primary/5'}`}
+                                        variant="outline"
+                                        className={`group cursor-pointer rounded-none border-0 border-b p-4 sm:p-6 ${
+                                            notification.read_at ? '' : 'bg-primary/5'
+                                        }`}
+                                        onClick={() => openNotification(notification)}
                                     >
-                                        <div className="text-muted-foreground pt-1">
+                                        <ItemMedia>
                                             {notification.type === 'success' ? (
                                                 <CheckCheck />
                                             ) : notification.type === 'warning' ? (
@@ -254,43 +259,43 @@ export default function Notifications() {
                                             ) : (
                                                 <Clock />
                                             )}
-                                        </div>
-                                        <button
-                                            type="button"
-                                            className="min-w-0 flex-1 text-left"
-                                            onClick={() => openNotification(notification)}
-                                            disabled={!notification.data.pr_number}
-                                        >
+                                        </ItemMedia>
+                                        <ItemContent>
                                             <div className="mb-1 flex flex-wrap items-center gap-2">
-                                                <span className="font-medium">
+                                                <ItemTitle>
                                                     {notification.data.title ??
                                                         notification.data.procurement_title ??
                                                         'Procurement update'}
-                                                </span>
+                                                </ItemTitle>
                                                 <Badge variant={notification.read_at ? 'secondary' : 'default'}>
                                                     {notification.read_at ? notification.type : 'Unread'}
                                                 </Badge>
                                             </div>
-                                            <p className="text-sm text-muted-foreground">
+                                            <ItemDescription>
                                                 {notification.data.message ??
                                                     `${notification.data.stage_identifier ?? 'Procurement'} update`}
-                                            </p>
+                                            </ItemDescription>
                                             <p className="mt-2 text-xs text-muted-foreground">
                                                 {new Date(notification.created_at).toLocaleString()}
                                             </p>
-                                        </button>
+                                        </ItemContent>
                                         {!notification.read_at && (
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() => markAsRead(notification.id)}
-                                                aria-label="Mark notification as read"
-                                            >
-                                                <Check data-icon="inline-start" />
-                                                <span className="hidden sm:inline">Mark as read</span>
-                                            </Button>
+                                            <ItemActions>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        markAsRead(notification.id);
+                                                    }}
+                                                    aria-label="Mark notification as read"
+                                                >
+                                                    <Check data-icon="inline-start" />
+                                                    <span className="hidden sm:inline">Mark as read</span>
+                                                </Button>
+                                            </ItemActions>
                                         )}
-                                    </div>
+                                    </Item>
                                 ))}
                             </div>
                         )}
