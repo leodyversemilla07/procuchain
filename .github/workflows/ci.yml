@@ -58,6 +58,9 @@ jobs:
     frontend:
         name: Frontend
         runs-on: ubuntu-latest
+        env:
+            # The Laravel Vite plugin refuses to load its dev server in CI.
+            LARAVEL_BYPASS_ENV_CHECK: 1
         steps:
             - uses: actions/checkout@v7
 
