@@ -40,6 +40,7 @@ export function useUserManagement() {
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
     const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
+    const [isLoginHistoryDialogOpen, setIsLoginHistoryDialogOpen] = useState(false);
     const [isResetPasswordDialogOpen, setIsResetPasswordDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
     const [userToDelete, setUserToDelete] = useState<User | null>(null);
@@ -294,6 +295,7 @@ export function useUserManagement() {
                 setSelectedUser,
                 setIsDetailsDialogOpen,
                 setIsResetPasswordDialogOpen,
+                setIsLoginHistoryDialogOpen,
                 openEditModal,
                 handleDeleteUser,
             }),
@@ -321,6 +323,10 @@ export function useUserManagement() {
         setSelectedUser(user);
         setIsDetailsDialogOpen(true);
     };
+    const viewLoginHistory = (user: User) => {
+        setSelectedUser(user);
+        setIsLoginHistoryDialogOpen(true);
+    };
     const resetPassword = (user: User) => {
         setSelectedUser(user);
         setIsResetPasswordDialogOpen(true);
@@ -343,6 +349,8 @@ export function useUserManagement() {
         setIsBulkDeleteDialogOpen,
         isDetailsDialogOpen,
         setIsDetailsDialogOpen,
+        isLoginHistoryDialogOpen,
+        setIsLoginHistoryDialogOpen,
         isResetPasswordDialogOpen,
         setIsResetPasswordDialogOpen,
         selectedUser,
@@ -374,6 +382,7 @@ export function useUserManagement() {
         openEditModal,
         exportSelectedToCSV,
         viewDetails,
+        viewLoginHistory,
         resetPassword,
         // Table
         table,

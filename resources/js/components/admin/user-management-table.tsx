@@ -20,7 +20,7 @@ import type { User } from '@/types/user';
 import { getRoleBadgeColor, getRoleDisplayName } from '@/types/user';
 import type { Table as ReactTable } from '@tanstack/react-table';
 import { flexRender } from '@tanstack/react-table';
-import { Edit, KeyRound, MoreHorizontal, Trash2, Users } from 'lucide-react';
+import { Edit, History, KeyRound, MoreHorizontal, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface UserManagementTableProps {
@@ -35,6 +35,7 @@ interface UserManagementTableProps {
     onEditUser: (user: User) => void;
     onDeleteUser: (user: User) => void;
     onViewDetails: (user: User) => void;
+    onViewLoginHistory: (user: User) => void;
     onResetPassword: (user: User) => void;
     onCreateUser: () => void;
 }
@@ -50,6 +51,7 @@ export function UserManagementTable({
     onEditUser,
     onDeleteUser,
     onViewDetails,
+    onViewLoginHistory,
     onResetPassword,
 }: UserManagementTableProps) {
     const { hasPermission } = usePermissions();
@@ -221,6 +223,10 @@ export function UserManagementTable({
                                                                   Copy email
                                                               </DropdownMenuItem>
                                                               <DropdownMenuItem onClick={() => onViewDetails(user)}>View Details</DropdownMenuItem>
+                                                              <DropdownMenuItem onClick={() => onViewLoginHistory(user)}>
+                                                                  <History />
+                                                                  Login History
+                                                              </DropdownMenuItem>
                                                           </DropdownMenuGroup>
                                                           <DropdownMenuSeparator />
                                                           <DropdownMenuGroup>

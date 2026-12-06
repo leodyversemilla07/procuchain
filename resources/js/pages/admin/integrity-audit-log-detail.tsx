@@ -1,3 +1,4 @@
+import { RevisionTree, type RevisionNode } from '@/components/admin/revision-tree';
 import { HeroCard } from '@/components/hero-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,7 +45,15 @@ function JsonPanel({ title, value }: { title: string; value: unknown }) {
     );
 }
 
-export default function IntegrityAuditLogDetail({ log, canRepair }: { log: IntegrityAuditLog; canRepair: boolean }) {
+export default function IntegrityAuditLogDetail({
+    log,
+    canRepair,
+    revisionHistory = [],
+}: {
+    log: IntegrityAuditLog;
+    canRepair: boolean;
+    revisionHistory?: RevisionNode[];
+}) {
     const [repairing, setRepairing] = useState(false);
 
     const repair = () => {
@@ -132,6 +141,9 @@ export default function IntegrityAuditLogDetail({ log, canRepair }: { log: Integ
                         )}
                     </CardContent>
                 </Card>
+                {revisionHistory.length > 0 && (
+                    <RevisionTree revisions={revisionHistory} currentTxid={log.txid ?? undefined} />
+                )}
                 <div className="grid gap-4 xl:grid-cols-2">
                     <JsonPanel title="Field differences" value={log.field_differences} />
                     <JsonPanel title="Mirror snapshot" value={log.mirror_snapshot} />

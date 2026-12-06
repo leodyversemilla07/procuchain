@@ -12,7 +12,7 @@ import {
 import type { User } from '@/types/user';
 import { formatDate, getRoleBadgeColor, getRoleDisplayName } from '@/types/user';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, Edit, KeyRound, MoreHorizontal, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Edit, History, KeyRound, MoreHorizontal, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface UserColumnsProps {
@@ -20,6 +20,7 @@ interface UserColumnsProps {
     setSelectedUser: (user: User | null) => void;
     setIsDetailsDialogOpen: (open: boolean) => void;
     setIsResetPasswordDialogOpen: (open: boolean) => void;
+    setIsLoginHistoryDialogOpen: (open: boolean) => void;
     openEditModal: (user: User) => void;
     handleDeleteUser: (user: User) => void;
 }
@@ -50,6 +51,7 @@ export function getUserColumns({
     setSelectedUser,
     setIsDetailsDialogOpen,
     setIsResetPasswordDialogOpen,
+    setIsLoginHistoryDialogOpen,
     openEditModal,
     handleDeleteUser,
 }: UserColumnsProps): ColumnDef<User>[] {
@@ -194,6 +196,15 @@ export function getUserColumns({
                                     }}
                                 >
                                     View Details
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onClick={() => {
+                                        setSelectedUser(user);
+                                        setIsLoginHistoryDialogOpen(true);
+                                    }}
+                                >
+                                    <History />
+                                    Login History
                                 </DropdownMenuItem>
                             </DropdownMenuGroup>
                             <DropdownMenuSeparator />

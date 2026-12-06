@@ -1646,3 +1646,58 @@ fn item_json(item: &Value) -> Option<Value> {
         _ => None,
     }
 }
+
+/// The revision history of a stream key, oldest first, as shown by the revision tree.
+pub async fn revision_history(
+    multichain: &MultiChain,
+    stream: &str,
+    key: &str,
+    current_txid: Option<&str>,
+) -> laravel::Result<Vec<Value>> {
+    let mut items = multichain
+        .list_stream_key_items_from(stream, key, true, 100, 0, false)
+        .await?;
+    items.sort_by_key(|item| item["blocktime"].as_i64().unwrap_or_default());
+
+    let total = items.len();
+    let mut revisions = Vec::with_capacity(total);
+    let mut parent_txid: Option<String> = None;
+
+    for (index, item) in items.iter().enumerate() {
+        let Some(txid) = item["txid"].as_str().filter(|value| !value.is_empty()) else {
+            continue;
+        };
+        let data = item_json(item).unwrap_or_else(|| json!({}));
+        let blocktime = item["blocktime"]
+            .as_i64()
+            .and_then(|seconds| laravel::time::Timestamp::from_second(seconds).ok())
+            .map(|time| time.format("%Y-%m-%dT%H:%M:%SZ").to_string());
+        let publisher = item["publisher"]
+            .as_str()
+            .or_else(|| item["publish_address"].as_str())
+            .map(str::to_owned);
+        let data_hash = data["data_hash"]
+            .as_str()
+            .or_else(|| data["hash"].as_str())
+            .or_else(|| data["record_hash"].as_str())
+            .unwrap_or_default()
+            .to_owned();
+
+        revisions.push(json!({
+            "txid": txid,
+            "revision_number": index + 1,
+            "parent_txid": parent_txid,
+            "is_latest_revision": index + 1 == total,
+            "is_current": current_txid == Some(txid),
+            "blocktime": blocktime,
+            "publisher_address": publisher,
+            "data_hash": data_hash,
+            "breach_detected_at": Value::Null,
+            "breach_type": Value::Null,
+            "repaired_at": Value::Null,
+        }));
+        parent_txid = Some(txid.to_owned());
+    }
+
+    Ok(revisions)
+}

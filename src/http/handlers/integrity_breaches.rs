@@ -430,7 +430,11 @@ pub async fn verification_report(
     ))
 }
 
-pub async fn audit_show(Authenticated(actor): Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
+pub async fn audit_show(
+    Authenticated(actor): Authenticated<User>,
+    Params(id): Params<i64>,
+    multichain: Inject<MultiChain>,
+) -> laravel::Result<Page> {
     actor.authorize(IntegrityViolationLogPolicy::view_any, ()).await?;
     let log = IntegrityViolationLog::find_or_fail(id).await?;
     let supported_type = matches!(
@@ -443,9 +447,23 @@ pub async fn audit_show(Authenticated(actor): Authenticated<User>, Params(id): P
         .and_then(serde_json::Value::as_array)
         .is_some_and(|differences| !differences.is_empty());
     let can_repair = supported_type && (log.violation_type == "row_deleted" || has_differences);
+    let revision_history = match integrity_verification::revision_history(
+        &multichain,
+        &log.stream,
+        &log.stream_key,
+        log.txid.as_deref(),
+    )
+    .await
+    {
+        Ok(revisions) => revisions,
+        Err(error) => {
+            tracing::warn!(%error, stream = %log.stream, key = %log.stream_key, "Could not load the revision history");
+            Vec::new()
+        }
+    };
 
     Ok(inertia::render(
         "admin/integrity-audit-log-detail",
-        props! { log, canRepair => can_repair },
+        props! { log, canRepair => can_repair, revisionHistory => revision_history },
     ))
 }

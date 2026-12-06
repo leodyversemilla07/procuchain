@@ -228,7 +228,8 @@ async fn admins_can_filter_and_open_integrity_audit_records(app: Application) ->
         .component("admin/integrity-audit-log-detail")
         .equals("log.id", log.id)
         .equals("log.recovery_status", "pending")
-        .equals("canRepair", true);
+        .equals("canRepair", true)
+        .has("revisionHistory");
 
     app.get("/admin/integrity-audit-logs/report/run-2026-001")
         .acting_as(&user)

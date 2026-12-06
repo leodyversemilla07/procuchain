@@ -11,6 +11,7 @@ import DeleteUserDialog from '@/components/admin/delete-user-dialog';
 import EditUserDialog from '@/components/admin/edit-user-dialog';
 import ResetPasswordDialog from '@/components/admin/reset-password-dialog';
 import UserDetailsSheet from '@/components/admin/user-details-sheet';
+import UserLoginHistorySheet from '@/components/admin/user-login-history-sheet';
 import { HeroCard } from '@/components/hero-card';
 import { StatsGrid } from '@/components/stats-grid';
 
@@ -39,6 +40,8 @@ export default function AdminUserManagement() {
         setIsBulkDeleteDialogOpen,
         isDetailsDialogOpen,
         setIsDetailsDialogOpen,
+        isLoginHistoryDialogOpen,
+        setIsLoginHistoryDialogOpen,
         isResetPasswordDialogOpen,
         setIsResetPasswordDialogOpen,
         selectedUser,
@@ -67,6 +70,7 @@ export default function AdminUserManagement() {
         openEditModal,
         exportSelectedToCSV,
         viewDetails,
+        viewLoginHistory,
         resetPassword,
         table,
         hasPermission,
@@ -174,6 +178,7 @@ export default function AdminUserManagement() {
                         onEditUser={openEditModal}
                         onDeleteUser={handleDeleteUser}
                         onViewDetails={viewDetails}
+                        onViewLoginHistory={viewLoginHistory}
                         onResetPassword={resetPassword}
                         onCreateUser={() => setIsCreateModalOpen(true)}
                     />
@@ -218,6 +223,12 @@ export default function AdminUserManagement() {
                     open={isResetPasswordDialogOpen}
                     onOpenChange={setIsResetPasswordDialogOpen}
                     user={selectedUser}
+                />
+                <UserLoginHistorySheet
+                    open={isLoginHistoryDialogOpen}
+                    onOpenChange={setIsLoginHistoryDialogOpen}
+                    userId={selectedUser?.id ?? null}
+                    userName={selectedUser?.name}
                 />
             </div>
         </AppLayout>
