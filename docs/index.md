@@ -18,8 +18,9 @@ Recipes for specific tasks. Assumes a working setup.
 
 Technical descriptions. Facts about the machinery.
 
-- [Route Reference](reference/routes.md) — named route surface per role.
-- [Command Reference](reference/commands.md) — console commands, their flags, and the scheduled tasks.
+- [Route Reference](reference/routes.md) - named route surface per role.
+- [Legacy PHP Parity](reference/legacy-php-parity.md) - what was ported from the PHP application, what changed, and what was dropped.
+- [Command Reference](reference/commands.md) - console commands, their flags, and the scheduled tasks.
 - [Blockchain Schema](reference/blockchain-schema.md) — MultiChain streams, keys, and address model.
 - [Database Schema](reference/database-schema.md) — PostgreSQL tables and the normalized procurement mirror.
 - [Data Dictionary](reference/data-dictionary.md) — data elements mapped to code, DB, chain, and NGPA sections.
