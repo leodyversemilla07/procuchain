@@ -344,7 +344,7 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                         <AlertDialog open={verifyDialogOpen} onOpenChange={setVerifyDialogOpen}>
                             <AlertDialogTrigger
                                 render={<Button variant="destructive" disabled={verifying} />}
-                                nativeButton={false}
+                                nativeButton={true}
                             >
                                 <Wrench data-icon="inline-start" />
                                 {verifying ? 'Running…' : 'Verify & Repair All'}
@@ -370,7 +370,7 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                             <AlertDialog open={repairPrOpen} onOpenChange={setRepairPrOpen}>
                                 <AlertDialogTrigger
                                     render={<Button variant="destructive" disabled={repairingPr} />}
-                                    nativeButton={false}
+                                    nativeButton={true}
                                 >
                                     {repairingPr ? 'Repairing…' : `Repair PR ${prNumber}`}
                                 </AlertDialogTrigger>
@@ -490,7 +490,7 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                                                                         disabled={repairingBreachId === breach.id}
                                                                     />
                                                                 }
-                                                                nativeButton={false}
+                                                                nativeButton={true}
                                                             >
                                                                 <Wrench data-icon="inline-start" />
                                                                 {repairingBreachId === breach.id
