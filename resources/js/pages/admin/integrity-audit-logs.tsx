@@ -315,6 +315,7 @@ export default function IntegrityAuditLogs({
                                                     <Button
                                                         variant="ghost"
                                                         size="sm"
+                                                        nativeButton={false}
                                                         render={
                                                             <Link
                                                                 href={`/admin/integrity-audit-logs/detail/${log.id}`}

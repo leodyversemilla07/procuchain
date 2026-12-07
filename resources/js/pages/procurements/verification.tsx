@@ -50,6 +50,7 @@ export default function VerificationPage(props: VerificationPageProps) {
                         <Button
                             variant="ghost"
                             size="sm"
+                            nativeButton={false}
                             render={<Link href={getRoleBasedUrl(`/procurements-list/${displayPrNumber}`)} />}
                         >
                             <ArrowLeft data-icon="inline-start" />

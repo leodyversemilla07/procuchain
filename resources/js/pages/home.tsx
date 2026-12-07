@@ -66,6 +66,7 @@ export default function Home() {
                                 <Button
                                     size="lg"
                                     className="w-full sm:w-auto"
+                                    nativeButton={false}
                                     render={<Link href={auth.user ? '/dashboard' : '/login'} />}
                                 >
                                     Get Started
@@ -74,6 +75,7 @@ export default function Home() {
                                     size="lg"
                                     variant="outline"
                                     className="w-full sm:w-auto"
+                                    nativeButton={false}
                                     render={<Link href={'/about'} />}
                                 >
                                     Learn More
