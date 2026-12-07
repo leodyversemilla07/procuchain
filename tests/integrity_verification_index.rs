@@ -282,7 +282,7 @@ async fn full_verification_records_mirror_mismatches_across_streams(app: Applica
     .await?;
     let legacy_violation = create!(IntegrityViolationLog {
         stream: "File.metadata",
-        stream_key: &file.file_key,
+        stream_key: "PR-2026-010",
         txid: file.txid.clone(),
         record_id: Some(file.id),
         violation_type: "hash_mismatch",
