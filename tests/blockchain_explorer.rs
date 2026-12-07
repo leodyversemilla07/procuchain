@@ -74,7 +74,11 @@ async fn administrators_can_view_live_chain_summary_and_recent_blocks(app: Appli
                     "publishers": 1,
                     "subscribed": true,
                     "synchronized": true,
-                }
+                },
+                { "name": "File.data", "items": 2 },
+                { "name": "File.metadata" },
+                { "name": "File.chunks" },
+                { "name": "External.Stream" },
             ]),
             "listaddresses" => json!(["test-address"]),
             "getblock" => {
@@ -105,6 +109,14 @@ async fn administrators_can_view_live_chain_summary_and_recent_blocks(app: Appli
         .equals("latestBlocks.0.height", 25)
         .equals("latestBlocks.0.tx_count", 1)
         .equals("streams.0.name", "procurement.status")
+        .equals("streams.1.name", "file.data")
+        .equals("streams.1.items", 2)
+        .equals("streams.2.name", "file.metadata")
+        .equals("streams.3.name", "file.chunks")
+        .equals("streams.4.name", "External.Stream")
+        .satisfies("streamNames", |names: serde_json::Value| {
+            names["file.chunks"] == "File Chunks"
+        })
         .equals("addresses.0.address", "test-address")
         .equals("peers.0.addr", "192.0.2.7:4777");
 

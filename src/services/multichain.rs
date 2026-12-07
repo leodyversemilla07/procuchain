@@ -5,6 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::config::services::MultiChainConfig;
+use crate::services::streams;
 
 #[derive(Deserialize)]
 struct RpcResponse {
@@ -172,7 +173,7 @@ impl MultiChain {
 
     pub async fn retrieve_file(&self, file_key: &str, data_txid: &str) -> laravel::Result<Vec<u8>> {
         let data_key = file_key.replace('/', "_");
-        let metadata_items = self.list_stream_key_items("File.metadata", &data_key, 1).await?;
+        let metadata_items = self.list_stream_key_items(streams::FILE_METADATA, &data_key, 1).await?;
         let metadata = metadata_items.first().map(|item| &item["data"]["json"]);
         if metadata.and_then(|value| value["storage_method"].as_str()) == Some("on_chain_chunked") {
             let chunk_txids = metadata
@@ -181,13 +182,13 @@ impl MultiChain {
             let mut bytes = Vec::new();
             for chunk in chunk_txids {
                 let txid = chunk["txid"].as_str().ok_or_else(|| laravel::abort(502))?;
-                let item = self.get_stream_item("File.chunks", txid).await?;
+                let item = self.get_stream_item(streams::FILE_CHUNKS, txid).await?;
                 bytes.extend(self.decode_item_data(&item).await?);
             }
             return Ok(bytes);
         }
 
-        let item = self.get_stream_item("File.data", data_txid).await?;
+        let item = self.get_stream_item(streams::FILE_DATA, data_txid).await?;
         self.decode_item_data(&item).await
     }
 

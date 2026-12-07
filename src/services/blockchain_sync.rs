@@ -8,7 +8,7 @@ use crate::models::{
     BlockchainFile, Procurement, ProcurementArchive, ProcurementDocument, ProcurementDocumentCorrection,
     ProcurementEvent, ProcurementMetadataCorrection, ProcurementStage,
 };
-use crate::services::{multichain::MultiChain, record_hash};
+use crate::services::{multichain::MultiChain, record_hash, streams};
 
 const ITEM_LIMIT: u64 = 10_000;
 
@@ -587,7 +587,7 @@ async fn sync_metadata_corrections(multichain: &MultiChain, pr_number: Option<&s
 
 async fn sync_files(multichain: &MultiChain, pr_number: Option<&str>) -> laravel::Result<usize> {
     let mut count = 0;
-    for item in stream_items(multichain, "File.metadata").await? {
+    for item in stream_items(multichain, streams::FILE_METADATA).await? {
         let Some(data) = item_data(&item) else { continue };
         if !matches_pr(&item, &data, pr_number) {
             continue;

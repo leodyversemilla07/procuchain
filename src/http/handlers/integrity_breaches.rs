@@ -98,15 +98,9 @@ pub async fn index(
                 "user_address_tampered": "User Address Tampered",
                 "unauthorized_record": "Unauthorized Record",
             }),
-            streams => json!({
-                "procurement.metadata": "Procurement Metadata",
-                "procurement.status": "Procurement Status",
-                "procurement.documents": "Procurement Documents",
-                "procurement.events": "Procurement Events",
-                "procurement.corrections": "Procurement Corrections",
-                "procurement.metadata.corrections": "Procurement Metadata Corrections",
-                "procurement.archive": "Procurement Archive",
-            }),
+            streams => json!(crate::services::streams::procurement_streams()
+                .map(|stream| (stream.id.to_owned(), Value::from(stream.display_name)))
+                .collect::<serde_json::Map<String, Value>>()),
             stats => json!({
                 "total": total,
                 "unresolved": total,
@@ -224,6 +218,7 @@ pub async fn mirror_status(Authenticated(actor): Authenticated<User>) -> laravel
             "procurement.metadata.corrections": metadata_corrections,
             "file.metadata": files,
         },
+        "stream_names": crate::services::streams::display_names(),
         "breach_counts": breach_counts,
     })))
 }

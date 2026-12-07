@@ -17,5 +17,6 @@ pub mod notifications;
 pub mod record_hash;
 pub mod reports;
 pub mod shared_ledger;
+pub mod streams;
 pub mod two_factor;
 pub mod workflow;

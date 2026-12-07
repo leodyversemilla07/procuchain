@@ -12,6 +12,7 @@ use crate::services::{
     integrity_verification::BlockchainVerificationIndex,
     multichain::MultiChain,
     record_hash::{self, RecordHash},
+    streams,
 };
 
 pub struct RepairOutcome {
@@ -65,7 +66,7 @@ pub async fn restore_run(run_id: &str, actor_name: &str, multichain: &MultiChain
                 "procurement.corrections",
                 "procurement.archive",
                 "procurement.metadata.corrections",
-                "File.metadata",
+                streams::FILE_METADATA,
             ],
         )
         .await
@@ -312,7 +313,9 @@ async fn record_restoration(
 }
 
 pub async fn is_resolved(violation: &IntegrityViolationLog) -> laravel::Result<bool> {
-    if violation.violation_type == "hash_mismatch" && violation.stream == "File.metadata" {
+    if violation.violation_type == "hash_mismatch"
+        && streams::canonical_name(&violation.stream) == streams::FILE_METADATA
+    {
         return blockchain_file_hash_is_current(violation).await;
     }
     if violation.violation_type == "row_deleted" {
@@ -361,7 +364,7 @@ async fn record_hash_is_current(violation: &IntegrityViolationLog) -> laravel::R
         return Ok(true);
     };
 
-    Ok(match violation.stream.as_str() {
+    Ok(match streams::canonical_name(&violation.stream) {
         "procurement.metadata" => Procurement::find(record_id)
             .await?
             .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
@@ -383,7 +386,7 @@ async fn record_hash_is_current(violation: &IntegrityViolationLog) -> laravel::R
         "procurement.metadata.corrections" => ProcurementMetadataCorrection::find(record_id)
             .await?
             .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
-        "File.metadata" => BlockchainFile::find(record_id)
+        streams::FILE_METADATA => BlockchainFile::find(record_id)
             .await?
             .is_none_or(|record| hash_matches(&record, record.data_hash.as_deref())),
         _ => true,
@@ -413,7 +416,7 @@ async fn delete_unauthorized_record(
         return Ok(());
     };
 
-    match violation.stream.as_str() {
+    match streams::canonical_name(&violation.stream) {
         "procurement.metadata" => {
             let Some(record) = Procurement::find(record_id).await? else {
                 return Ok(());
@@ -498,14 +501,14 @@ async fn delete_unauthorized_record(
             }
             record.delete().await?;
         }
-        "File.metadata" => {
-            if index.items("File.metadata").is_empty() {
+        streams::FILE_METADATA => {
+            if index.items(streams::FILE_METADATA).is_empty() {
                 return Ok(());
             }
             let Some(record) = BlockchainFile::find(record_id).await? else {
                 return Ok(());
             };
-            if index.has_field_value("File.metadata", "file_key", &record.file_key) {
+            if index.has_field_value(streams::FILE_METADATA, "file_key", &record.file_key) {
                 return Ok(());
             }
             record.delete().await?;
@@ -521,7 +524,7 @@ async fn unauthorized_record_is_absent(violation: &IntegrityViolationLog) -> lar
         return Ok(false);
     };
 
-    Ok(match violation.stream.as_str() {
+    Ok(match streams::canonical_name(&violation.stream) {
         "procurement.metadata" => Procurement::find(record_id).await?.is_none(),
         "procurement.status" => ProcurementStage::find(record_id).await?.is_none(),
         "procurement.documents" => ProcurementDocument::find(record_id).await?.is_none(),
@@ -529,7 +532,7 @@ async fn unauthorized_record_is_absent(violation: &IntegrityViolationLog) -> lar
         "procurement.corrections" => ProcurementDocumentCorrection::find(record_id).await?.is_none(),
         "procurement.archive" => ProcurementArchive::find(record_id).await?.is_none(),
         "procurement.metadata.corrections" => ProcurementMetadataCorrection::find(record_id).await?.is_none(),
-        "File.metadata" => BlockchainFile::find(record_id).await?.is_none(),
+        streams::FILE_METADATA => BlockchainFile::find(record_id).await?.is_none(),
         _ => false,
     })
 }
@@ -564,7 +567,7 @@ async fn blockchain_file_hash_is_current(violation: &IntegrityViolationLog) -> l
 }
 
 async fn row_exists(violation: &IntegrityViolationLog) -> laravel::Result<bool> {
-    match violation.stream.as_str() {
+    match streams::canonical_name(&violation.stream) {
         "procurement.metadata" => Ok(Procurement::query()
             .filter(Procurement::pr_number.eq(&violation.stream_key))
             .first()
@@ -628,7 +631,7 @@ async fn row_exists(violation: &IntegrityViolationLog) -> laravel::Result<bool> 
             })
             .await
         }
-        "File.metadata" => {
+        streams::FILE_METADATA => {
             let file_key = violation
                 .chain_snapshot
                 .as_ref()
@@ -654,7 +657,7 @@ where
 }
 
 async fn record_value(violation: &IntegrityViolationLog) -> laravel::Result<Option<Value>> {
-    match violation.stream.as_str() {
+    match streams::canonical_name(&violation.stream) {
         "procurement.metadata" => {
             if let Some(id) = violation.record_id
                 && let Some(record) = Procurement::find(id).await?
@@ -746,7 +749,7 @@ async fn record_value(violation: &IntegrityViolationLog) -> laravel::Result<Opti
             })
             .await
         }
-        "File.metadata" => {
+        streams::FILE_METADATA => {
             if let Some(id) = violation.record_id
                 && let Some(record) = BlockchainFile::find(id).await?
             {

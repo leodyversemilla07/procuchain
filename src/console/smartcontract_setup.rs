@@ -1,7 +1,7 @@
 use laravel::console::{Console, command};
 use laravel::container::Inject;
 
-use crate::services::multichain::MultiChain;
+use crate::services::{multichain::MultiChain, streams};
 
 /// The smart filters that validate stream items, with the stream each one guards.
 const STREAM_FILTERS: &[(&str, &str, &str)] = &[
@@ -23,7 +23,7 @@ const STREAM_FILTERS: &[(&str, &str, &str)] = &[
     (
         "sf_FILE_METADATA_validation",
         "stream_file_metadata_validation.js",
-        "File.metadata",
+        streams::FILE_METADATA,
     ),
     (
         "sf_event_validation",
@@ -45,11 +45,15 @@ const STREAM_FILTERS: &[(&str, &str, &str)] = &[
         "stream_archive_validation.js",
         "procurement.archive",
     ),
-    ("sf_FILE_DATA_validation", "stream_file_data_validation.js", "File.data"),
+    (
+        "sf_FILE_DATA_validation",
+        "stream_file_data_validation.js",
+        streams::FILE_DATA,
+    ),
     (
         "sf_FILE_CHUNKS_validation",
         "stream_file_chunks_validation.js",
-        "File.chunks",
+        streams::FILE_CHUNKS,
     ),
 ];
 

@@ -1,4 +1,4 @@
-use app::console::multichain_node_health::STREAMS;
+use app::services::streams::STREAMS;
 use laravel::http::client::{self, Request};
 use laravel::testing::prelude::*;
 use serde_json::json;

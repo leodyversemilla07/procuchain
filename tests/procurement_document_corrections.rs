@@ -236,7 +236,7 @@ async fn document_correction_job_publishes_stream_record_and_replacement_metadat
         .await
         .assert_ok()
         .assert_json_path("corrections.0.original_document_hash", "original-hash");
-    http.assert_sent(|request| request.data()["params"][0] == "File.data");
+    http.assert_sent(|request| request.data()["params"][0] == "file.data");
     http.assert_sent(|request| request.data()["params"][0] == "procurement.corrections");
     Ok(())
 }

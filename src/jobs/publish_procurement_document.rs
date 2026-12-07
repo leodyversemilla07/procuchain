@@ -5,7 +5,7 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 
 use crate::models::{Procurement, ProcurementDocument, ProcurementStage};
-use crate::services::{blockchain_jobs, multichain::MultiChain, notifications};
+use crate::services::{blockchain_jobs, multichain::MultiChain, notifications, streams};
 
 #[derive(Queueable)]
 pub struct PublishProcurementDocument {
@@ -43,12 +43,12 @@ impl PublishProcurementDocument {
         let (file_txid, file_metadata_txid) = if bytes.len() <= 1_572_864 {
             let txid = multichain
                 .publish_multi(
-                    "File.data",
+                    streams::FILE_DATA,
                     json!([
                         {
                             "key": data_key,
                             "data": hex(&bytes),
-                            "for": "File.data"
+                            "for": streams::FILE_DATA
                         },
                         {
                             "key": data_key,
@@ -61,7 +61,7 @@ impl PublishProcurementDocument {
                                 "storage_method": "on_chain",
                                 "data_txid": "BATCH_TXID"
                             }},
-                            "for": "File.metadata"
+                            "for": streams::FILE_METADATA
                         }
                     ]),
                 )
@@ -76,12 +76,12 @@ impl PublishProcurementDocument {
                 chunk_hash.update(chunk);
                 let txid = multichain
                     .publish_multi(
-                        "File.chunks",
+                        streams::FILE_CHUNKS,
                         json!([
                             {
                                 "key": chunk_key,
                                 "data": hex(chunk),
-                                "for": "File.chunks"
+                                "for": streams::FILE_CHUNKS
                             },
                             {
                                 "key": format!("{chunk_key}_meta"),
@@ -92,7 +92,7 @@ impl PublishProcurementDocument {
                                     "chunk_hash": format!("{:x}", chunk_hash.finalize()),
                                     "chunk_size": chunk.len()
                                 }},
-                                "for": "File.chunks"
+                                "for": streams::FILE_CHUNKS
                             }
                         ]),
                     )
@@ -106,7 +106,7 @@ impl PublishProcurementDocument {
                 .to_owned();
             let file_metadata_txid = multichain
                 .publish(
-                    "File.metadata",
+                    streams::FILE_METADATA,
                     &data_key,
                     json!({ "json": {
                         "file_key": document.file_key,

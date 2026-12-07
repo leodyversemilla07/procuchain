@@ -9,7 +9,7 @@ use crate::models::{
     BlockchainFile, IntegrityViolationLog, Procurement, ProcurementArchive, ProcurementDocument,
     ProcurementDocumentCorrection, ProcurementEvent, ProcurementMetadataCorrection, ProcurementStage,
 };
-use crate::services::{integrity_notifications, multichain::MultiChain, record_hash::RecordHash};
+use crate::services::{integrity_notifications, multichain::MultiChain, record_hash::RecordHash, streams};
 
 const ITEM_LIMIT: u64 = 10_000;
 const OPERATIONAL_FIELDS: &[&str] = &[
@@ -523,7 +523,7 @@ async fn verify_scoped(
         "procurement.corrections",
         "procurement.archive",
         "procurement.metadata.corrections",
-        "File.metadata",
+        streams::FILE_METADATA,
     ];
     let mut index = BlockchainVerificationIndex::default();
     index.load_streams(multichain, &streams).await?;
@@ -820,7 +820,7 @@ async fn verify_scoped(
             run_id,
             source,
             pr_number,
-            stream: "File.metadata",
+            stream: streams::FILE_METADATA,
             table: "Files",
             identity_field: "file_key",
             skip_system: false,
@@ -1192,6 +1192,14 @@ async fn has_pending_violation(
     query.exists().await
 }
 
+fn stored_violation_streams(stream: &str) -> Vec<&str> {
+    if stream == streams::FILE_METADATA {
+        vec![stream, streams::LEGACY_FILE_METADATA]
+    } else {
+        vec![stream]
+    }
+}
+
 fn pending_violation_query(
     stream: &str,
     stream_key: &str,
@@ -1200,7 +1208,7 @@ fn pending_violation_query(
 ) -> Option<laravel::db::Builder<IntegrityViolationLog>> {
     let mut query = IntegrityViolationLog::query()
         .filter(IntegrityViolationLog::recovery_status.eq("pending"))
-        .filter(IntegrityViolationLog::stream.eq(stream))
+        .filter(IntegrityViolationLog::stream.is_in(stored_violation_streams(stream)))
         .filter(IntegrityViolationLog::stream_key.eq(stream_key));
 
     if let Some(txid) = txid.filter(|value| !value.is_empty()) {
@@ -1395,7 +1403,7 @@ async fn apply_record_verification(
                 .await?;
             }
         }
-        "File.metadata" => {
+        streams::FILE_METADATA => {
             if let Some(record_id) = record_id
                 && let Some(mut record) = BlockchainFile::find(record_id).await?
             {
@@ -1441,7 +1449,7 @@ async fn record_violation(data: ViolationData<'_>) -> laravel::Result<()> {
     } = data;
     let pending = IntegrityViolationLog::query()
         .filter(
-            IntegrityViolationLog::stream.eq(stream)
+            IntegrityViolationLog::stream.is_in(stored_violation_streams(stream))
                 & IntegrityViolationLog::stream_key.eq(stream_key)
                 & IntegrityViolationLog::violation_type.eq(kind)
                 & IntegrityViolationLog::recovery_status.eq("pending"),

@@ -27,9 +27,9 @@ Application code should normally access chain data through services under `src/s
 | `procurement.corrections` | document correction trail | `pr_number` | `PublishProcurementDocumentCorrection` |
 | `procurement.metadata.corrections` | procurement metadata corrections | `pr_number` | `PublishProcurementCorrection` |
 | `procurement.archive` | archive/restore flags | `pr_number` | archive flows |
-| `File.data` | raw small-file payloads | normalized `data_key` | `PublishProcurementDocument` |
-| `File.metadata` | file metadata and retrieval references | normalized `data_key` | `PublishProcurementDocument` |
-| `File.chunks` | chunk payloads and chunk metadata for large files | `<data_key>_chunk_<index>` | `PublishProcurementDocument` |
+| `file.data` | raw small-file payloads | normalized `data_key` | `PublishProcurementDocument` |
+| `file.metadata` | file metadata and retrieval references | normalized `data_key` | `PublishProcurementDocument` |
+| `file.chunks` | chunk payloads and chunk metadata for large files | `<data_key>_chunk_<index>` | `PublishProcurementDocument` |
 | `user.registrations` | published user identity anchors | `user_id` | `PublishUserRegistration` |
 | `integrity.violations` | integrity breach records | violation identifier | `integrity_repairs` |
 | `audit.trail` | append-only audit records | audit log identifier | `PublishAuditLog` |
@@ -92,7 +92,7 @@ Notes:
 
 - the stream key is currently the procurement number, not the file key
 - `file_key` points into the blockchain file storage structure
-- the actual bytes live in `File.data` or `File.chunks`
+- the actual bytes live in `file.data` or `file.chunks`
 
 ## `procurement.status`
 
@@ -183,7 +183,9 @@ Common fields:
 
 ## File Storage Streams
 
-### `File.data`
+ProcuChain uses lowercase file stream names. MultiChain resolves names case-insensitively, so `file.chunks` addresses the existing stream even when the node lists it as `File.chunks`. The explorer displays the lowercase name. Existing stream items and transaction IDs do not need to be migrated.
+
+### `file.data`
 
 Stores raw hex-encoded content for smaller files in a single publish operation.
 
@@ -191,7 +193,7 @@ Key:
 
 - normalized `data_key` derived from the canonical `file_key`
 
-### `File.metadata`
+### `file.metadata`
 
 Stores the retrieval and integrity metadata for a file.
 
@@ -208,7 +210,7 @@ Common fields:
 - `stored_at`
 - additional metadata such as `pr_number`, `stage_id`, `phase`, `document_type`
 
-### `File.chunks`
+### `file.chunks`
 
 Stores large files in chunked form.
 

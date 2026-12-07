@@ -139,9 +139,9 @@ Files are stored on-chain:
 
 | Stream | Purpose |
 |--------|---------|
-| `File.data` | Raw file payloads for small files |
-| `File.chunks` | Chunked payloads and chunk metadata for large files |
-| `File.metadata` | File metadata, hash, storage method, and retrieval references |
+| `file.data` | Raw file payloads for small files |
+| `file.chunks` | Chunked payloads and chunk metadata for large files |
+| `file.metadata` | File metadata, hash, storage method, and retrieval references |
 | `procurement.documents` | Procurement-facing document records pointing to file storage |
 
 The canonical file key is generated when the document is published and includes

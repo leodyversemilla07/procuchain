@@ -2,10 +2,9 @@ use laravel::console::{Console, command};
 use laravel::container::Inject;
 use laravel::model::update;
 
-use crate::console::multichain_node_health::STREAMS;
 use crate::jobs::publish_user_registration::PublishUserRegistration;
 use crate::models::User;
-use crate::services::multichain::MultiChain;
+use crate::services::{multichain::MultiChain, streams};
 
 /// The roles that hold a blockchain address, with the permissions each one needs.
 const ROLES: &[(&str, &[&str], &[&str])] = &[
@@ -62,16 +61,18 @@ pub async fn setup(
 async fn create_streams(console: &mut Console, multichain: &MultiChain) -> laravel::Result<()> {
     console.info("Creating procurement streams...");
 
-    for stream in STREAMS {
-        if multichain.stream_exists(stream).await {
-            console.line(format!(" Stream '{stream}' already exists"));
+    for stream in streams::STREAMS {
+        if multichain.stream_exists(stream.id).await {
+            console.line(format!(" Stream '{}' already exists", stream.id));
         } else {
-            multichain.create_stream(stream, stream, "procuchain").await?;
-            console.line(format!(" Created stream '{stream}'"));
+            multichain
+                .create_stream(stream.id, stream.description, "procuchain")
+                .await?;
+            console.line(format!(" Created stream '{}'", stream.id));
         }
 
-        if let Err(error) = multichain.subscribe(stream).await {
-            tracing::warn!(%error, stream, "Failed to subscribe to a stream");
+        if let Err(error) = multichain.subscribe(stream.id).await {
+            tracing::warn!(%error, stream = stream.id, "Failed to subscribe to a stream");
         }
     }
 
@@ -139,7 +140,8 @@ async fn grant_permissions(
             }
         }
 
-        for stream_name in STREAMS {
+        for definition in streams::STREAMS {
+            let stream_name = definition.id;
             for permission in *stream {
                 let permission = format!("{stream_name}.{permission}");
                 if let Err(error) = multichain.grant(address, &permission).await {

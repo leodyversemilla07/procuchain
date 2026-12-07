@@ -8,7 +8,7 @@ use crate::config::services::MultiChainConfig;
 use crate::models::{BlockchainExplorerPolicy, User};
 use crate::services::blockchain_monitoring::BlockchainMonitoringService;
 use crate::services::blockchain_network::configured_nodes;
-use crate::services::multichain::MultiChain;
+use crate::services::{multichain::MultiChain, streams};
 
 pub async fn index(
     Authenticated(actor): Authenticated<User>,
@@ -38,6 +38,7 @@ pub async fn index(
             overview => page.overview,
             latestBlocks => page.latest_blocks,
             streams => page.streams,
+            streamNames => streams::display_names(),
             addresses => page.addresses,
             peers => page.peers,
             health => health,
@@ -289,7 +290,7 @@ fn block_summary(block: Value) -> Value {
 
 fn stream_summary(stream: Value) -> Value {
     json!({
-        "name": stream["name"].as_str().unwrap_or("Unknown"),
+        "name": streams::canonical_name(stream["name"].as_str().unwrap_or("Unknown")),
         "createtxid": stream["createtxid"],
         "streamref": stream["streamref"],
         "items": stream["items"].as_u64().unwrap_or_default(),

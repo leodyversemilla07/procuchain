@@ -3,28 +3,7 @@ use laravel::console::{Console, command};
 use laravel::container::Inject;
 
 use crate::config::services::MultiChainConfig;
-use crate::services::{blockchain_network, multichain::MultiChain, shared_ledger};
-
-/// The streams every peer node is expected to be subscribed to.
-pub const STREAMS: &[&str] = &[
-    "procurement.metadata",
-    "procurement.status",
-    "procurement.documents",
-    "procurement.events",
-    "procurement.corrections",
-    "procurement.archive",
-    "procurement.metadata.corrections",
-    "File.metadata",
-    "File.data",
-    "File.chunks",
-    "user.registrations",
-    "integrity.violations",
-    "audit.trail",
-    "document.access",
-    "config.workflows",
-    "config.stage_docs",
-    "user.login_sessions",
-];
+use crate::services::{blockchain_network, multichain::MultiChain, shared_ledger, streams};
 
 /// Check peer node stream subscriptions and optionally re-subscribe dropped streams.
 #[command("multichain:node-health")]
@@ -61,9 +40,9 @@ pub async fn health(
         }
 
         let mut unsubscribed = Vec::new();
-        for stream in STREAMS {
-            if client.list_stream_items(stream, false, 1, 0).await.is_err() {
-                unsubscribed.push(*stream);
+        for stream in streams::STREAMS {
+            if client.list_stream_items(stream.id, false, 1, 0).await.is_err() {
+                unsubscribed.push(stream.id);
             }
         }
         if unsubscribed.is_empty() {

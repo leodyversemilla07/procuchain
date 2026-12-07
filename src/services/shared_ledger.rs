@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::config::services::MultiChainConfig;
-use crate::services::{blockchain_network, multichain::MultiChain};
+use crate::services::{blockchain_network, multichain::MultiChain, streams};
 
 const STREAMS: &[&str] = &[
     "procurement.metadata",
@@ -15,7 +15,7 @@ const STREAMS: &[&str] = &[
     "procurement.metadata.corrections",
     "procurement.archive",
     "procurement.events",
-    "File.metadata",
+    streams::FILE_METADATA,
 ];
 const ITEMS_PER_STREAM: u64 = 5_000;
 const ENTRIES_PER_PAGE: usize = 50;
@@ -286,7 +286,7 @@ async fn check_purge_state(primary: &MultiChain, node_id: &str) -> Value {
     let purge_key = format!("node_{node_id}_full_purge");
     let resync_key = format!("node_{node_id}_resync");
     let purge_items = primary
-        .list_stream_key_items_from("File.metadata", &purge_key, false, 1, -1, false)
+        .list_stream_key_items_from(streams::FILE_METADATA, &purge_key, false, 1, -1, false)
         .await
         .unwrap_or_default();
     let Some(purge) = purge_items.first() else {
@@ -294,7 +294,7 @@ async fn check_purge_state(primary: &MultiChain, node_id: &str) -> Value {
     };
 
     let resync_items = primary
-        .list_stream_key_items_from("File.metadata", &resync_key, false, 1, -1, false)
+        .list_stream_key_items_from(streams::FILE_METADATA, &resync_key, false, 1, -1, false)
         .await
         .unwrap_or_default();
     let purge_block = blocktime(purge);
@@ -576,7 +576,7 @@ fn build_summary(stream: &str, data: &Value, key: &str) -> String {
                 "restored"
             }
         ),
-        "File.metadata" => format!(
+        streams::FILE_METADATA => format!(
             "File stored: {} — {} ({})",
             text(data, "pr_number").unwrap_or_else(|| key.to_owned()),
             text(data, "file_name")
@@ -597,10 +597,7 @@ fn stream_display_name(stream: &str) -> String {
         "procurement.metadata.corrections" => "Metadata Corrections",
         "procurement.archive" => "Archive",
         "procurement.events" => "Events",
-        "File.data" => "File Data",
-        "File.metadata" => "File Metadata",
-        "File.chunks" => "File Chunks",
-        _ => stream,
+        _ => streams::display_name(stream),
     }
     .to_owned()
 }

@@ -240,7 +240,7 @@ async fn document_job_publishes_file_data_and_document_metadata_to_multichain(ap
     assert_eq!(published_procurement.documents_count, 1);
     http.assert_sent_count(4);
     http.assert_sent(|request| {
-        request.data()["method"] == "publishmulti" && request.data()["params"][0] == "File.data"
+        request.data()["method"] == "publishmulti" && request.data()["params"][0] == "file.data"
     });
     http.assert_sent(|request| {
         request.data()["method"] == "publish" && request.data()["params"][0] == "procurement.documents"
@@ -295,9 +295,9 @@ async fn large_document_is_chunked_before_multichain_publication(app: Applicatio
 
     http.assert_sent_count(6);
     http.assert_sent(|request| {
-        request.data()["method"] == "publishmulti" && request.data()["params"][0] == "File.chunks"
+        request.data()["method"] == "publishmulti" && request.data()["params"][0] == "file.chunks"
     });
-    http.assert_sent(|request| request.data()["method"] == "publish" && request.data()["params"][0] == "File.metadata");
+    http.assert_sent(|request| request.data()["method"] == "publish" && request.data()["params"][0] == "file.metadata");
     http.assert_sent(|request| {
         request.data()["method"] == "publish" && request.data()["params"][0] == "procurement.documents"
     });

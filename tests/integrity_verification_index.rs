@@ -280,6 +280,18 @@ async fn full_verification_records_mirror_mismatches_across_streams(app: Applica
         ..
     })
     .await?;
+    let legacy_violation = create!(IntegrityViolationLog {
+        stream: "File.metadata",
+        stream_key: &file.file_key,
+        txid: file.txid.clone(),
+        record_id: Some(file.id),
+        violation_type: "hash_mismatch",
+        severity: "critical",
+        recovery_status: "pending",
+        source: "manual",
+        ..
+    })
+    .await?;
     let metadata = procurement.blockchain_metadata();
     let http = client::fake().with(
         "127.0.0.1:4786/",
@@ -338,7 +350,13 @@ async fn full_verification_records_mirror_mismatches_across_streams(app: Applica
     assert_eq!(counts.violations["content_mismatch"], 1);
     assert_eq!(counts.violations["hash_mismatch"], 2);
     let violations = IntegrityViolationLog::query().get().await?;
-    assert_eq!(violations.len(), 3);
+    assert_eq!(violations.len(), 4);
+    assert_eq!(
+        IntegrityViolationLog::find_or_fail(legacy_violation.id)
+            .await?
+            .recovery_status,
+        "superseded"
+    );
     assert!(violations.iter().any(|violation| {
         violation.stream == "procurement.metadata"
             && violation.violation_type == "content_mismatch"
@@ -347,11 +365,11 @@ async fn full_verification_records_mirror_mismatches_across_streams(app: Applica
                 .as_ref()
                 .is_some_and(|differences| differences[0]["field"] == "current_status")
     }));
-    assert!(
-        violations
-            .iter()
-            .any(|violation| { violation.violation_type == "hash_mismatch" && violation.record_id == Some(file.id) })
-    );
+    assert!(violations.iter().any(|violation| {
+        violation.stream == "file.metadata"
+            && violation.violation_type == "hash_mismatch"
+            && violation.record_id == Some(file.id)
+    }));
     assert!(violations.iter().any(|violation| {
         violation.violation_type == "hash_mismatch"
             && violation.stream == "procurement.status"

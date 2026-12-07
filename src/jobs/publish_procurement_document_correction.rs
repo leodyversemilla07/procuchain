@@ -4,7 +4,7 @@ use laravel::queue::{Attempt, Queueable, job};
 use serde_json::{Value, json};
 
 use crate::models::{Procurement, ProcurementDocumentCorrection};
-use crate::services::{blockchain_jobs, multichain::MultiChain, notifications};
+use crate::services::{blockchain_jobs, multichain::MultiChain, notifications, streams};
 
 #[derive(Queueable)]
 pub struct PublishProcurementDocumentCorrection {
@@ -161,9 +161,9 @@ async fn publish_corrected_file(
     let (data_txid, metadata_txid) = if bytes.len() <= 1_572_864 {
         let txid = multichain
             .publish_multi(
-                "File.data",
+                streams::FILE_DATA,
                 json!([
-                    { "key": data_key, "data": hex(&bytes), "for": "File.data" },
+                    { "key": data_key, "data": hex(&bytes), "for": streams::FILE_DATA },
                     { "key": data_key, "data": { "json": {
                         "file_key": file_key,
                         "filename": filename,
@@ -172,7 +172,7 @@ async fn publish_corrected_file(
                         "hash": hash,
                         "storage_method": "on_chain",
                         "data_txid": "BATCH_TXID"
-                    }}, "for": "File.metadata" }
+                    }}, "for": streams::FILE_METADATA }
                 ]),
             )
             .await?;
@@ -187,16 +187,16 @@ async fn publish_corrected_file(
             digest.update(chunk);
             let txid = multichain
                 .publish_multi(
-                    "File.chunks",
+                    streams::FILE_CHUNKS,
                     json!([
-                        { "key": chunk_key, "data": hex(chunk), "for": "File.chunks" },
+                        { "key": chunk_key, "data": hex(chunk), "for": streams::FILE_CHUNKS },
                         { "key": format!("{chunk_key}_meta"), "data": { "json": {
                             "file_key": file_key,
                             "chunk_index": index,
                             "total_chunks": chunks.len(),
                             "chunk_hash": format!("{:x}", digest.finalize()),
                             "chunk_size": chunk.len()
-                        }}, "for": "File.chunks" }
+                        }}, "for": streams::FILE_CHUNKS }
                     ]),
                 )
                 .await?;
@@ -205,7 +205,7 @@ async fn publish_corrected_file(
         let first_txid = chunk_txids[0]["txid"].as_str().unwrap_or_default().to_owned();
         let metadata_txid = multichain
             .publish(
-                "File.metadata",
+                streams::FILE_METADATA,
                 &data_key,
                 json!({ "json": {
                     "file_key": file_key,
