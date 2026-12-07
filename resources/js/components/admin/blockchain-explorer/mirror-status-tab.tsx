@@ -16,22 +16,9 @@ interface MirrorStatus {
     last_audit_run: string | null;
     pending_repairs: number;
     stream_counts: Record<string, number>;
+    stream_names: Record<string, string>;
     breach_counts: Record<string, number>;
 }
-
-const STREAM_DISPLAY_NAMES: Record<string, string> = {
-    'procurement.metadata': 'Procurement Metadata',
-    'procurement.documents': 'Procurement Documents',
-    'procurement.status': 'Procurement Status',
-    'procurement.events': 'Procurement Events',
-    'procurement.corrections': 'Procurement Corrections',
-    'procurement.metadata.corrections': 'Metadata Corrections',
-    'procurement.archive': 'Procurement Archive',
-    'file.data': 'File Data',
-    'file.metadata': 'File Metadata',
-    'file.chunks': 'File Chunks',
-    'user.registrations': 'User Registrations',
-};
 
 const BREACH_TYPE_LABELS: Record<string, string> = {
     hash_mismatch: 'Hash Mismatch',
@@ -207,7 +194,12 @@ export function MirrorStatusTab() {
                                     .sort(([, a], [, b]) => b - a)
                                     .map(([stream, count]) => (
                                         <TableRow key={stream}>
-                                            <TableCell className="font-medium">{STREAM_DISPLAY_NAMES[stream] ?? stream}</TableCell>
+                                            <TableCell>
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="font-medium">{status.stream_names?.[stream] ?? stream}</span>
+                                                    <span className="text-muted-foreground font-mono text-xs">{stream}</span>
+                                                </div>
+                                            </TableCell>
                                             <TableCell className="text-right">{count.toLocaleString()}</TableCell>
                                             <TableCell className="text-right">
                                                 {status.total_records > 0 ? `${((count / status.total_records) * 100).toFixed(1)}%` : '0%'}

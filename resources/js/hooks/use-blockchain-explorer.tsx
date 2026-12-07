@@ -20,7 +20,7 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [autoRefresh, setAutoRefresh] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
-    const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
+    const [search, setSearch] = useState<{ query: string; results: SearchResults } | null>(null);
     const [expandedBlocks, setExpandedBlocks] = useState<Set<string>>(new Set());
     const [expandedPeers, setExpandedPeers] = useState<Set<number>>(new Set());
 
@@ -46,15 +46,21 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
         return () => stop();
     }, [autoRefresh, start, stop]);
 
+    const clearSearchResults = useCallback(() => {
+        setSearch(null);
+        setSearchQuery('');
+    }, []);
+
     const handleSearch = useCallback(async () => {
-        if (!searchQuery.trim()) {
+        const query = searchQuery.trim();
+        if (!query) {
             toast.error('Please enter a search query');
             return;
         }
 
         setIsSearching(true);
         try {
-            const response = await fetch(`/admin/blockchain-explorer/search?query=${encodeURIComponent(searchQuery)}`, {
+            const response = await fetch(`/admin/blockchain-explorer/search?query=${encodeURIComponent(query)}`, {
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json' },
             });
@@ -62,8 +68,7 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
             const data = (await response.json()) as { success: boolean; results?: SearchResults; error?: string };
 
             if (data.success) {
-                setSearchResults(data.results ?? {});
-                setSelectedTab('search');
+                setSearch({ query, results: data.results ?? {} });
                 toast.success('Search completed');
             } else {
                 toast.error('Search failed', {
@@ -128,12 +133,13 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
         autoRefresh,
         setAutoRefresh,
         isSearching,
-        searchResults,
+        search,
         expandedBlocks,
         expandedPeers,
         isHealthy,
         handleSearch,
         handleRefresh,
+        clearSearchResults,
         toggleBlockExpansion,
         togglePeerExpansion,
     };
