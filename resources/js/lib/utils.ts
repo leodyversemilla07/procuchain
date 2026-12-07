@@ -1,10 +1,6 @@
-import { type ClassValue, clsx } from 'clsx';
 import type { InertiaLinkProps } from '@inertiajs/react';
-import { twMerge } from 'tailwind-merge';
 
-export function cn(...inputs: ClassValue[]) {
-    return twMerge(clsx(inputs));
-}
+export { cn } from 'cn';
 
 /** Resolve an Inertia link target to its URL string. */
 export function toUrl(url: NonNullable<InertiaLinkProps['href']>): string {
