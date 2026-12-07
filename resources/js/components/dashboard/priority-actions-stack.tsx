@@ -72,6 +72,7 @@ export const PriorityActionsStack = ({
                             variant="secondary"
                             size="sm"
                             className="mt-2 w-full transition-all duration-200 hover:scale-[1.02]"
+                            nativeButton={false}
                             render={<Link href={action.route} />}
                         >
                             {actionLabel}

@@ -117,12 +117,19 @@ export default function PdfViewerPane({ pdfUrl, pdfHeight, onLoadingChange, onEr
                             variant="ghost"
                             size="sm"
                             className="h-7 text-xs sm:h-8"
+                            nativeButton={false}
                             render={<a href={pdfUrl} target="_blank" rel="noopener noreferrer" />}
                         >
                             <Eye className="mr-1 h-3 w-3 sm:h-3.5 sm:w-3.5" />
                             <span className="hidden sm:inline">Open</span>
                         </Button>
-                        <Button variant="ghost" size="sm" className="h-7 text-xs sm:h-8" render={<a href={pdfUrl} download />}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs sm:h-8"
+                            nativeButton={false}
+                            render={<a href={pdfUrl} download />}
+                        >
                             <Download className="mr-1 h-3 w-3 sm:h-3.5 sm:w-3.5" />
                             <span className="hidden sm:inline">Download</span>
                         </Button>
@@ -141,11 +148,20 @@ export default function PdfViewerPane({ pdfUrl, pdfHeight, onLoadingChange, onEr
                                 Unable to display the PDF in the browser. You can view the document using the options below.
                             </p>
                             <div className="flex flex-col gap-2 sm:flex">
-                                <Button className="w-full text-xs sm:text-sm" render={<a href={pdfUrl} target="_blank" rel="noopener noreferrer" />}>
+                                <Button
+                                    className="w-full text-xs sm:text-sm"
+                                    nativeButton={false}
+                                    render={<a href={pdfUrl} target="_blank" rel="noopener noreferrer" />}
+                                >
                                     <Eye className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                                     Open PDF in New Tab
                                 </Button>
-                                <Button variant="outline" className="w-full text-xs sm:text-sm" render={<a href={pdfUrl} download />}>
+                                <Button
+                                    variant="outline"
+                                    className="w-full text-xs sm:text-sm"
+                                    nativeButton={false}
+                                    render={<a href={pdfUrl} download />}
+                                >
                                     <Download className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                                     Download PDF
                                 </Button>

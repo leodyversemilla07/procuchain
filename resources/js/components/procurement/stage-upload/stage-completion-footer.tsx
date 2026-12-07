@@ -36,7 +36,12 @@ export function StageCompletionFooter({
                         <span className="text-xs font-bold tracking-tight uppercase">Stage Complete</span>
                     </div>
                     {nextStageInfo && (
-                        <Button variant="outline" className="text-primary border-green-500/20 bg-white" render={<Link href={nextStageInfo.url} />}>
+                        <Button
+                            variant="outline"
+                            className="text-primary border-green-500/20 bg-white"
+                            nativeButton={false}
+                            render={<Link href={nextStageInfo.url} />}
+                        >
                             NEXT: {nextStageInfo.name} <ArrowRight />
                         </Button>
                     )}

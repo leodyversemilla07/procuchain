@@ -107,7 +107,11 @@ export default function BreachDetailPage({ breachId, breach, canRepair, error }:
                                     {repairing ? 'Repairing…' : 'Repair from Blockchain'}
                                 </Button>
                             )}
-                            <Button variant="outline" render={<Link href="/admin/integrity-breaches" />}>
+                            <Button
+                                variant="outline"
+                                nativeButton={false}
+                                render={<Link href="/admin/integrity-breaches" />}
+                            >
                                 <ArrowLeft />
                                 Back to breaches
                             </Button>

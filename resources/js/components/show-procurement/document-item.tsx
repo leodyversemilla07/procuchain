@@ -101,7 +101,13 @@ export const DocumentItem: FC<DocumentItemProps> = ({ doc }) => {
                                 Corrections
                             </Button>
                         )}
-                        <Button variant="outline" size="sm" className="h-8" render={<Link href={pdfViewerUrl(doc.file_key)} />}>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8"
+                            nativeButton={false}
+                            render={<Link href={pdfViewerUrl(doc.file_key)} />}
+                        >
                             <TrendingUp className="mr-1.5 h-3.5 w-3.5" />
                             View
                         </Button>
@@ -149,13 +155,20 @@ export const DocumentItem: FC<DocumentItemProps> = ({ doc }) => {
                     </Button>
                 )}
                 <div className="ml-auto flex gap-2">
-                    <Button variant="outline" size="sm" className="h-8 text-xs" render={<Link href={pdfViewerUrl(doc.file_key)} />}>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs"
+                        nativeButton={false}
+                        render={<Link href={pdfViewerUrl(doc.file_key)} />}
+                    >
                         View
                     </Button>
                     <Button
                         variant="outline"
                         size="sm"
                         className="h-8 text-xs"
+                        nativeButton={false}
                         render={<a href={fileDownloadUrl(doc.file_key)} target="_blank" rel="noopener noreferrer" />}
                     >
                         Download

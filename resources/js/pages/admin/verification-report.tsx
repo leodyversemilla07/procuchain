@@ -91,7 +91,11 @@ export default function VerificationReportPage({ runId, report }: PageProps) {
                         </span>
                     }
                     actions={
-                        <Button variant="outline" render={<Link href="/admin/integrity-audit-logs" />}>
+                        <Button
+                            variant="outline"
+                            nativeButton={false}
+                            render={<Link href="/admin/integrity-audit-logs" />}
+                        >
                             <ArrowLeft />
                             Back to audit logs
                         </Button>

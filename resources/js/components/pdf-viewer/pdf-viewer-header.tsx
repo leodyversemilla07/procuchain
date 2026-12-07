@@ -96,13 +96,14 @@ export default function PdfViewerHeader({ document, pdfUrl, viewStats, pdfError 
                             variant="outline"
                             size="sm"
                             className="text-xs"
+                            nativeButton={false}
                             render={<a href={pdfUrl} target="_blank" rel="noopener noreferrer" />}
                         >
                             <Eye className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" />
                             <span className="hidden sm:inline">Open in Tab</span>
                             <span className="sm:hidden">Open</span>
                         </Button>
-                        <Button size="sm" className="text-xs" render={<a href={pdfUrl} download />}>
+                        <Button size="sm" className="text-xs" nativeButton={false} render={<a href={pdfUrl} download />}>
                             <Download className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" />
                             Download
                         </Button>

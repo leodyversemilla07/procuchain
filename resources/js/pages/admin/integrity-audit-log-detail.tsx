@@ -90,7 +90,11 @@ export default function IntegrityAuditLogDetail({
                                     {repairing ? 'Repairing…' : 'Repair from Blockchain'}
                                 </Button>
                             )}
-                            <Button variant="outline" render={<Link href="/admin/integrity-audit-logs" />}>
+                            <Button
+                                variant="outline"
+                                nativeButton={false}
+                                render={<Link href="/admin/integrity-audit-logs" />}
+                            >
                                 <ArrowLeft />
                                 Back to audit logs
                             </Button>
