@@ -177,9 +177,13 @@
 /*
  * The shadcn tabs styles address the orientation with data-horizontal and
  * data-vertical, while Base UI exposes it as data-orientation. The rules
- * below restore the tab list height and the indicator of the line variant.
+ * below restore the horizontal layout and the line variant's indicator.
  */
 @layer components {
+    [data-slot='tabs'][data-orientation='horizontal'] {
+        flex-direction: column;
+    }
+
     [data-slot='tabs'][data-orientation='horizontal'] [data-slot='tabs-list'] {
         height: calc(var(--spacing) * 8);
     }
