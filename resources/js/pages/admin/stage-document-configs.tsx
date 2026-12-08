@@ -2,7 +2,8 @@ import { HeroCard } from '@/components/hero-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Edit, FileText } from 'lucide-react';
@@ -23,7 +24,6 @@ interface Mode {
 }
 interface Props {
     selectedMode: string;
-    selectedModeDisplayName: string;
     modes: Mode[];
     preProcurement: Stage[];
     procurement: Stage[];
@@ -50,29 +50,44 @@ export default function StageDocumentConfigs(props: Props) {
                     title="Stage Document Configuration"
                     description="Review document requirements by procurement mode and workflow stage."
                 />
-                <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
-                    <label htmlFor="mode" className="font-medium">
-                        Procurement mode
-                    </label>
-                    <Select
-                        id="mode"
-                        items={props.modes.map((mode) => ({ value: mode.value, label: mode.display_name }))}
-                        value={props.selectedMode}
-                        onValueChange={(value) => value && router.get('/admin/stage-documents', { mode: value })}
-                    >
-                        <SelectTrigger className="h-9">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {props.modes.map((mode) => (
-                                <SelectItem key={mode.value} value={mode.value}>
-                                    {mode.display_name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Badge variant="outline">{props.selectedModeDisplayName}</Badge>
-                </div>
+                <Card>
+                    <CardContent>
+                        <FieldGroup className="max-w-sm">
+                            <Field>
+                                <FieldLabel htmlFor="procurement-mode">Procurement mode</FieldLabel>
+                                <Select
+                                    items={props.modes.map((mode) => ({ value: mode.value, label: mode.display_name }))}
+                                    value={props.selectedMode}
+                                    onValueChange={(value) => {
+                                        if (value && value !== props.selectedMode) {
+                                            router.get(
+                                                '/admin/stage-documents',
+                                                { mode: value },
+                                                { preserveScroll: true },
+                                            );
+                                        }
+                                    }}
+                                >
+                                    <SelectTrigger
+                                        id="procurement-mode"
+                                        className="min-h-8 w-full whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
+                                    >
+                                        <SelectValue className="min-w-0" />
+                                    </SelectTrigger>
+                                    <SelectContent align="start" alignItemWithTrigger={false}>
+                                        <SelectGroup>
+                                            {props.modes.map((mode) => (
+                                                <SelectItem key={mode.value} value={mode.value}>
+                                                    <span className="whitespace-normal">{mode.display_name}</span>
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+                            </Field>
+                        </FieldGroup>
+                    </CardContent>
+                </Card>
                 <div className="space-y-6">
                     {phases.map(([title, stages]) => (
                         <Card key={title}>
