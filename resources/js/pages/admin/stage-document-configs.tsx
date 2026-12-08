@@ -3,7 +3,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Edit, FileText } from 'lucide-react';
@@ -31,6 +39,7 @@ interface Props {
 }
 
 export default function StageDocumentConfigs(props: Props) {
+    const modeItems = props.modes.map((mode) => ({ value: mode.value, label: mode.display_name }));
     const phases = [
         ['Pre-Procurement', props.preProcurement],
         ['Procurement', props.procurement],
@@ -56,7 +65,7 @@ export default function StageDocumentConfigs(props: Props) {
                             <Field>
                                 <FieldLabel htmlFor="procurement-mode">Procurement mode</FieldLabel>
                                 <Select
-                                    items={props.modes.map((mode) => ({ value: mode.value, label: mode.display_name }))}
+                                    items={modeItems}
                                     value={props.selectedMode}
                                     onValueChange={(value) => {
                                         if (value && value !== props.selectedMode) {
@@ -68,17 +77,15 @@ export default function StageDocumentConfigs(props: Props) {
                                         }
                                     }}
                                 >
-                                    <SelectTrigger
-                                        id="procurement-mode"
-                                        className="min-h-8 w-full whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
-                                    >
-                                        <SelectValue className="min-w-0" />
+                                    <SelectTrigger id="procurement-mode" className="w-full max-w-48">
+                                        <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent align="start" alignItemWithTrigger={false}>
+                                    <SelectContent>
                                         <SelectGroup>
-                                            {props.modes.map((mode) => (
-                                                <SelectItem key={mode.value} value={mode.value}>
-                                                    <span className="whitespace-normal">{mode.display_name}</span>
+                                            <SelectLabel>Modes</SelectLabel>
+                                            {modeItems.map((item) => (
+                                                <SelectItem key={item.value} value={item.value}>
+                                                    {item.label}
                                                 </SelectItem>
                                             ))}
                                         </SelectGroup>

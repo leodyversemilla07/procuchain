@@ -3,7 +3,7 @@ import { StatsGrid } from '@/components/stats-grid';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import {
     Pagination,
@@ -14,12 +14,20 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import { CheckCircle2, Clock, ScrollText, ShieldAlert, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, ScrollText, SearchX, ShieldAlert, XCircle } from 'lucide-react';
 import { useState } from 'react';
 
 interface AuditLogRecord {
@@ -89,6 +97,10 @@ const recoveryIcon = {
     skipped: ScrollText,
 } as const;
 
+function filterItems(allLabel: string, labels: Record<string, string>) {
+    return [{ value: null, label: allLabel }, ...Object.entries(labels).map(([value, label]) => ({ value, label }))];
+}
+
 export default function IntegrityAuditLogs({
     logs,
     filters,
@@ -103,6 +115,11 @@ export default function IntegrityAuditLogs({
     const [source, setSource] = useState(filters.source ?? '');
     const [streamKey, setStreamKey] = useState(filters.stream_key ?? '');
     const [runId, setRunId] = useState(filters.verification_run_id ?? '');
+
+    const violationTypeItems = filterItems('All types', violationTypes);
+    const severityItems = filterItems('All severities', severityLevels);
+    const recoveryStatusItems = filterItems('All statuses', recoveryStatuses);
+    const sourceItems = filterItems('All sources', sources);
 
     const applyFilters = () => {
         const query: Record<string, string> = {};
@@ -125,6 +142,7 @@ export default function IntegrityAuditLogs({
         router.get('/admin/integrity-audit-logs', {}, { preserveState: true, replace: true });
     };
 
+    const hasAppliedFilters = Object.values(filters).some(Boolean);
     const pendingCount = logs.data.filter((log) => log.recovery_status === 'pending').length;
     const criticalCount = logs.data.filter((log) => log.severity === 'critical').length;
     const restoredCount = logs.data.filter((log) => log.recovery_status === 'restored').length;
@@ -167,71 +185,79 @@ export default function IntegrityAuditLogs({
                     </CardHeader>
                     <CardContent className="flex flex-wrap items-center gap-3">
                         <Select
-                            items={{ __all: 'All types', ...violationTypes }}
-                            value={violationType || '__all'}
-                            onValueChange={(value) => setViolationType(value === '__all' ? '' : (value ?? ''))}
+                            items={violationTypeItems}
+                            value={violationType || null}
+                            onValueChange={(value) => setViolationType(value ?? '')}
                         >
-                            <SelectTrigger className="w-56" aria-label="Filter by violation type">
-                                <SelectValue placeholder="Violation type" />
+                            <SelectTrigger className="w-full max-w-48" aria-label="Filter by violation type">
+                                <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="__all">All types</SelectItem>
-                                {Object.entries(violationTypes).map(([value, label]) => (
-                                    <SelectItem key={value} value={value}>
-                                        {label}
-                                    </SelectItem>
-                                ))}
+                                <SelectGroup>
+                                    <SelectLabel>Violation types</SelectLabel>
+                                    {violationTypeItems.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
                         <Select
-                            items={{ __all: 'All severity', ...severityLevels }}
-                            value={severity || '__all'}
-                            onValueChange={(value) => setSeverity(value === '__all' ? '' : (value ?? ''))}
+                            items={severityItems}
+                            value={severity || null}
+                            onValueChange={(value) => setSeverity(value ?? '')}
                         >
-                            <SelectTrigger className="w-40" aria-label="Filter by severity">
-                                <SelectValue placeholder="Severity" />
+                            <SelectTrigger className="w-full max-w-48" aria-label="Filter by severity">
+                                <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="__all">All severity</SelectItem>
-                                {Object.entries(severityLevels).map(([value, label]) => (
-                                    <SelectItem key={value} value={value}>
-                                        {label}
-                                    </SelectItem>
-                                ))}
+                                <SelectGroup>
+                                    <SelectLabel>Severity levels</SelectLabel>
+                                    {severityItems.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
                         <Select
-                            items={{ __all: 'All statuses', ...recoveryStatuses }}
-                            value={recoveryStatus || '__all'}
-                            onValueChange={(value) => setRecoveryStatus(value === '__all' ? '' : (value ?? ''))}
+                            items={recoveryStatusItems}
+                            value={recoveryStatus || null}
+                            onValueChange={(value) => setRecoveryStatus(value ?? '')}
                         >
-                            <SelectTrigger className="w-40" aria-label="Filter by recovery status">
-                                <SelectValue placeholder="Recovery status" />
+                            <SelectTrigger className="w-full max-w-48" aria-label="Filter by recovery status">
+                                <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="__all">All statuses</SelectItem>
-                                {Object.entries(recoveryStatuses).map(([value, label]) => (
-                                    <SelectItem key={value} value={value}>
-                                        {label}
-                                    </SelectItem>
-                                ))}
+                                <SelectGroup>
+                                    <SelectLabel>Recovery statuses</SelectLabel>
+                                    {recoveryStatusItems.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
                         <Select
-                            items={{ __all: 'All sources', ...sources }}
-                            value={source || '__all'}
-                            onValueChange={(value) => setSource(value === '__all' ? '' : (value ?? ''))}
+                            items={sourceItems}
+                            value={source || null}
+                            onValueChange={(value) => setSource(value ?? '')}
                         >
-                            <SelectTrigger className="w-40" aria-label="Filter by source">
-                                <SelectValue placeholder="Source" />
+                            <SelectTrigger className="w-full max-w-48" aria-label="Filter by source">
+                                <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="__all">All sources</SelectItem>
-                                {Object.entries(sources).map(([value, label]) => (
-                                    <SelectItem key={value} value={value}>
-                                        {label}
-                                    </SelectItem>
-                                ))}
+                                <SelectGroup>
+                                    <SelectLabel>Sources</SelectLabel>
+                                    {sourceItems.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
                         <Input
@@ -258,14 +284,27 @@ export default function IntegrityAuditLogs({
                     </CardHeader>
                     <CardContent className="p-0">
                         {logs.data.length === 0 ? (
-                            <Empty className="py-16">
-                                <EmptyMedia>
-                                    <ScrollText className="h-12 w-12" />
-                                </EmptyMedia>
+                            <Empty>
                                 <EmptyHeader>
-                                    <EmptyTitle>No audit records</EmptyTitle>
-                                    <EmptyDescription>No integrity records match these filters.</EmptyDescription>
+                                    <EmptyMedia variant="icon">
+                                        {hasAppliedFilters ? <SearchX /> : <ScrollText />}
+                                    </EmptyMedia>
+                                    <EmptyTitle>
+                                        {hasAppliedFilters ? 'No matching audit records' : 'No audit records yet'}
+                                    </EmptyTitle>
+                                    <EmptyDescription>
+                                        {hasAppliedFilters
+                                            ? 'Try changing your filters to find integrity audit records.'
+                                            : 'Detected integrity violations and recovery outcomes will appear here.'}
+                                    </EmptyDescription>
                                 </EmptyHeader>
+                                {hasAppliedFilters && (
+                                    <EmptyContent>
+                                        <Button variant="outline" onClick={clearFilters}>
+                                            Clear filters
+                                        </Button>
+                                    </EmptyContent>
+                                )}
                             </Empty>
                         ) : (
                             <Table>

@@ -156,6 +156,15 @@ async fn admins_can_review_pending_integrity_breaches_with_php_page_props(app: A
         .equals("breaches.total", 1)
         .equals("breaches.data.0.stream_key", "PR-2026-003");
 
+    app.get("/admin/integrity-breaches?status=all&stream=procurement.metadata")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("admin/integrity-breaches")
+        .equals("filters.status", "all")
+        .equals("breaches.total", 3)
+        .equals("stats.unresolved", 2);
+
     app.get("/admin/integrity-breaches?pr_number=PR-2026-002&stream=procurement.metadata")
         .acting_as(&user)
         .await

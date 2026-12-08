@@ -25,7 +25,15 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
@@ -102,6 +110,14 @@ const severityVariant: Record<string, 'default' | 'secondary' | 'destructive' | 
     medium: 'secondary',
     low: 'outline',
 };
+
+const statusItems = [
+    { value: 'all', label: 'All statuses' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'restored', label: 'Restored' },
+    { value: 'failed', label: 'Failed' },
+    { value: 'skipped', label: 'Skipped' },
+];
 
 export default function IntegrityBreaches({ breaches, filters, breachTypes, streams, stats }: PageProps) {
     const { status: flashStatus, error: flashError, verificationStatus } = usePage<PageProps>().props;
@@ -229,6 +245,14 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
         );
     };
 
+    const violationTypeItems = [
+        { value: null, label: 'All violation types' },
+        ...Object.entries(breachTypes).map(([value, label]) => ({ value, label })),
+    ];
+    const streamItems = [
+        { value: null, label: 'All streams' },
+        ...Object.entries(streams).map(([value, label]) => ({ value, label })),
+    ];
     const canRepairPr = status === 'pending' && /^PR-\d{4}-\d{3}(-\d{4})?$/.test(prNumber);
 
     return (
@@ -275,59 +299,60 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                     </CardHeader>
                     <CardContent className="flex flex-wrap items-center gap-3">
                         <Select
-                            items={{ __all: 'All violation types', ...breachTypes }}
-                            value={violationType || '__all'}
-                            onValueChange={(value) => setViolationType(value === '__all' ? '' : (value ?? ''))}
+                            items={violationTypeItems}
+                            value={violationType || null}
+                            onValueChange={(value) => setViolationType(value ?? '')}
                         >
-                            <SelectTrigger className="w-56" aria-label="Filter by violation type">
-                                <SelectValue placeholder="Violation type" />
+                            <SelectTrigger className="w-full max-w-48" aria-label="Filter by violation type">
+                                <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="__all">All violation types</SelectItem>
-                                {Object.entries(breachTypes).map(([value, label]) => (
-                                    <SelectItem key={value} value={value}>
-                                        {label}
-                                    </SelectItem>
-                                ))}
+                                <SelectGroup>
+                                    <SelectLabel>Violation types</SelectLabel>
+                                    {violationTypeItems.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
                         <Select
-                            items={{ __all: 'All streams', ...streams }}
-                            value={stream || '__all'}
-                            onValueChange={(value) => setStream(value === '__all' ? '' : (value ?? ''))}
+                            items={streamItems}
+                            value={stream || null}
+                            onValueChange={(value) => setStream(value ?? '')}
                         >
-                            <SelectTrigger className="w-64" aria-label="Filter by stream">
-                                <SelectValue placeholder="Stream" />
+                            <SelectTrigger className="w-full max-w-48" aria-label="Filter by stream">
+                                <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="__all">All streams</SelectItem>
-                                {Object.entries(streams).map(([value, label]) => (
-                                    <SelectItem key={value} value={value}>
-                                        {label}
-                                    </SelectItem>
-                                ))}
+                                <SelectGroup>
+                                    <SelectLabel>Streams</SelectLabel>
+                                    {streamItems.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
                         <Select
-                            items={{
-                                pending: 'Pending',
-                                restored: 'Restored',
-                                failed: 'Failed',
-                                skipped: 'Skipped',
-                                __all: 'All statuses',
-                            }}
-                            value={status || 'pending'}
+                            items={statusItems}
+                            value={status}
                             onValueChange={(value) => setStatus(value ?? 'pending')}
                         >
-                            <SelectTrigger className="w-44" aria-label="Filter by status">
-                                <SelectValue placeholder="Status" />
+                            <SelectTrigger className="w-full max-w-48" aria-label="Filter by status">
+                                <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="pending">Pending</SelectItem>
-                                <SelectItem value="restored">Restored</SelectItem>
-                                <SelectItem value="failed">Failed</SelectItem>
-                                <SelectItem value="skipped">Skipped</SelectItem>
-                                <SelectItem value="__all">All statuses</SelectItem>
+                                <SelectGroup>
+                                    <SelectLabel>Statuses</SelectLabel>
+                                    {statusItems.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
                         <Input

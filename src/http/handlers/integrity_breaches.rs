@@ -29,7 +29,7 @@ pub struct IntegrityBreachFilters {
         "procurement.archive"
     ))]
     stream: Option<String>,
-    #[validate(one_of("pending", "restored", "failed", "skipped"))]
+    #[validate(one_of("all", "pending", "restored", "failed", "skipped"))]
     status: Option<String>,
     #[validate(max_length(64))]
     pr_number: Option<String>,
@@ -42,7 +42,10 @@ pub async fn index(
     actor.authorize(IntegrityViolationLogPolicy::view_any, ()).await?;
 
     let status = filters.status.as_deref().unwrap_or("pending");
-    let mut query = IntegrityViolationLog::query().filter(IntegrityViolationLog::recovery_status.eq(status));
+    let mut query = IntegrityViolationLog::query();
+    if status != "all" {
+        query = query.filter(IntegrityViolationLog::recovery_status.eq(status));
+    }
     if let Some(violation_type) = filters.violation_type.as_deref() {
         query = query.filter(IntegrityViolationLog::violation_type.eq(violation_type));
     }
