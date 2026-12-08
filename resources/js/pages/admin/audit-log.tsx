@@ -1,4 +1,3 @@
-import { DiffView } from '@/components/diff-view';
 import { HeroCard } from '@/components/hero-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,12 +9,35 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { cn } from 'cn';
 import { Head, router, usePage } from '@inertiajs/react';
+import { cn } from 'cn';
 import { format, parseISO } from 'date-fns';
-import { CalendarIcon, FileSearch, FilterX, ScrollText, Search } from 'lucide-react';
+import { ArrowDownUp, CalendarIcon, FileSearch, FilterX, ScrollText, Search } from 'lucide-react';
 import { useState } from 'react';
-import { type DateRange } from 'react-day-picker';
+import type { DateRange } from 'react-day-picker';
+
+function computeDiff(
+    oldValues: Record<string, unknown>,
+    newValues: Record<string, unknown>,
+): Array<{ key: string; old: string; new: string }> {
+    const diff: Array<{ key: string; old: string; new: string }> = [];
+    const allKeys = new Set([...Object.keys(oldValues), ...Object.keys(newValues)]);
+
+    for (const key of allKeys) {
+        const oldVal = oldValues[key];
+        const newVal = newValues[key];
+        // oxlint-disable-next-line typescript/no-base-to-string -- Preserve the audit log's existing display format.
+        const oldStr = oldVal !== undefined && oldVal !== null ? String(oldVal) : '';
+        // oxlint-disable-next-line typescript/no-base-to-string -- Preserve the audit log's existing display format.
+        const newStr = newVal !== undefined && newVal !== null ? String(newVal) : '';
+
+        if (oldStr !== newStr) {
+            diff.push({ key, old: oldStr, new: newStr });
+        }
+    }
+
+    return diff;
+}
 
 interface Actor {
     id: number;
@@ -281,65 +303,123 @@ export default function AuditLog() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {safeLogs.data.map((entry) => (
-                                        <TableRow key={entry.id}>
-                                            <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
-                                                {format(new Date(entry.created_at), 'MMM d, yyyy HH:mm:ss')}
-                                            </TableCell>
-                                            <TableCell>
-                                                {entry.actor ? (
-                                                    <div className="text-sm">
-                                                        <div className="font-medium">{entry.actor.name}</div>
-                                                        <div className="text-muted-foreground text-xs">
-                                                            {entry.actor.email}
+                                    {safeLogs.data.map((entry) => {
+                                        const diff =
+                                            entry.old_values && entry.new_values
+                                                ? computeDiff(entry.old_values, entry.new_values)
+                                                : [];
+
+                                        return (
+                                            <TableRow key={entry.id}>
+                                                <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
+                                                    {format(new Date(entry.created_at), 'MMM d, yyyy HH:mm:ss')}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {entry.actor ? (
+                                                        <div className="text-sm">
+                                                            <div className="font-medium">{entry.actor.name}</div>
+                                                            <div className="text-muted-foreground text-xs">
+                                                                {entry.actor.email}
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-muted-foreground text-xs italic">System</span>
-                                                )}
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge
-                                                    variant={
-                                                        ACTION_VARIANTS[entry.action] ??
-                                                        (entry.critical ? 'destructive' : 'outline')
-                                                    }
-                                                >
-                                                    {entry.action_label || ACTION_LABELS[entry.action] || entry.action}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell className="text-muted-foreground text-xs">
-                                                {entry.subject_type && (
-                                                    <span className="capitalize">{entry.subject_type}</span>
-                                                )}
-                                                {entry.subject_id && (
-                                                    <span className="ml-1 font-mono">#{entry.subject_id}</span>
-                                                )}
-                                                {!entry.subject_type && !entry.subject_id && '—'}
-                                            </TableCell>
-                                            <TableCell className="max-w-xs">
-                                                {entry.new_values && entry.old_values ? (
-                                                    <DiffView
-                                                        oldValues={entry.old_values}
-                                                        newValues={entry.new_values}
-                                                    />
-                                                ) : entry.new_values ? (
-                                                    <pre className="bg-muted/50 overflow-x-auto rounded p-1 text-xs">
-                                                        {JSON.stringify(entry.new_values, null, 1)}
-                                                    </pre>
-                                                ) : entry.old_values ? (
-                                                    <pre className="bg-destructive/5 overflow-x-auto rounded p-1 text-xs">
-                                                        {JSON.stringify(entry.old_values, null, 1)}
-                                                    </pre>
-                                                ) : (
-                                                    <span className="text-muted-foreground text-xs">—</span>
-                                                )}
-                                            </TableCell>
-                                            <TableCell className="text-muted-foreground font-mono text-xs">
-                                                {entry.ip_address ?? '—'}
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
+                                                    ) : (
+                                                        <span className="text-muted-foreground text-xs italic">
+                                                            System
+                                                        </span>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Badge
+                                                        variant={
+                                                            ACTION_VARIANTS[entry.action] ??
+                                                            (entry.critical ? 'destructive' : 'outline')
+                                                        }
+                                                    >
+                                                        {entry.action_label ||
+                                                            ACTION_LABELS[entry.action] ||
+                                                            entry.action}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell className="text-muted-foreground text-xs">
+                                                    {entry.subject_type && (
+                                                        <span className="capitalize">{entry.subject_type}</span>
+                                                    )}
+                                                    {entry.subject_id && (
+                                                        <span className="ml-1 font-mono">#{entry.subject_id}</span>
+                                                    )}
+                                                    {!entry.subject_type && !entry.subject_id && '—'}
+                                                </TableCell>
+                                                <TableCell className="max-w-xs">
+                                                    {entry.new_values && entry.old_values ? (
+                                                        diff.length > 0 && (
+                                                            <div>
+                                                                <div className="text-muted-foreground mb-1 flex items-center gap-1 text-xs">
+                                                                    <ArrowDownUp />
+                                                                    <span>
+                                                                        {diff.length} change
+                                                                        {diff.length !== 1 ? 's' : ''}
+                                                                    </span>
+                                                                </div>
+                                                                <div className="overflow-x-auto rounded border">
+                                                                    <Table>
+                                                                        <TableHeader>
+                                                                            <TableRow>
+                                                                                <TableHead className="p-1 text-[10px]">
+                                                                                    Field
+                                                                                </TableHead>
+                                                                                <TableHead className="p-1 text-[10px]">
+                                                                                    Old
+                                                                                </TableHead>
+                                                                                <TableHead className="p-1 text-[10px]">
+                                                                                    New
+                                                                                </TableHead>
+                                                                            </TableRow>
+                                                                        </TableHeader>
+                                                                        <TableBody>
+                                                                            {diff.map((d) => (
+                                                                                <TableRow key={d.key}>
+                                                                                    <TableCell className="p-1 font-mono text-[10px] font-medium whitespace-nowrap">
+                                                                                        {d.key}
+                                                                                    </TableCell>
+                                                                                    <TableCell className="bg-destructive/10/50 dark:bg-destructive/10/20 p-1 font-mono text-[10px] break-all">
+                                                                                        {d.old || (
+                                                                                            <span className="italic">
+                                                                                                (empty)
+                                                                                            </span>
+                                                                                        )}
+                                                                                    </TableCell>
+                                                                                    <TableCell className="bg-primary/10/50 dark:bg-primary/10/20 p-1 font-mono text-[10px] break-all">
+                                                                                        {d.new || (
+                                                                                            <span className="italic">
+                                                                                                (empty)
+                                                                                            </span>
+                                                                                        )}
+                                                                                    </TableCell>
+                                                                                </TableRow>
+                                                                            ))}
+                                                                        </TableBody>
+                                                                    </Table>
+                                                                </div>
+                                                            </div>
+                                                        )
+                                                    ) : entry.new_values ? (
+                                                        <pre className="bg-muted/50 overflow-x-auto rounded p-1 text-xs">
+                                                            {JSON.stringify(entry.new_values, null, 1)}
+                                                        </pre>
+                                                    ) : entry.old_values ? (
+                                                        <pre className="bg-destructive/5 overflow-x-auto rounded p-1 text-xs">
+                                                            {JSON.stringify(entry.old_values, null, 1)}
+                                                        </pre>
+                                                    ) : (
+                                                        <span className="text-muted-foreground text-xs">—</span>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell className="text-muted-foreground font-mono text-xs">
+                                                    {entry.ip_address ?? '—'}
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })}
                                 </TableBody>
                             </Table>
                         )}
