@@ -163,10 +163,7 @@ export default function AuditLog() {
                 {/* Filters */}
                 <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Search className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2" />
-                            Filters
-                        </CardTitle>
+                        <CardTitle className="text-base">Filters</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
