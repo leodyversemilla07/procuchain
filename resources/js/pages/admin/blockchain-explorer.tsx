@@ -5,6 +5,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -134,6 +135,7 @@ export default function BlockchainExplorer({
     } = useBlockchainExplorer();
     const { overview, latestBlocks, streams, addresses, peers, health, error, updatedAt } = snapshot;
     const isHealthy = health?.status === 'healthy';
+    const [streamFilter, setStreamFilter] = useState('');
     const [mirrorRequestError, setMirrorRequestError] = useState<string | null>(null);
     const [mirrorRefreshing, setMirrorRefreshing] = useState(false);
 
@@ -208,6 +210,13 @@ export default function BlockchainExplorer({
 
     const selectedTabLabel = tabs.find((tab) => tab.value === selectedTab)?.label ?? 'Select a tab';
     const searchResults = search?.results;
+    const streamQuery = streamFilter.trim().toLowerCase();
+    const matchesStream = (id: string, name?: string) =>
+        id.toLowerCase().includes(streamQuery) || name?.toLowerCase().includes(streamQuery);
+    const visibleStreams = streams.filter(({ name }) => matchesStream(name, streamNames[name]));
+    const visibleMirrorStreams = Object.entries(mirrorStatus?.stream_counts ?? {})
+        .filter(([id]) => matchesStream(id, mirrorStatus?.stream_names[id]))
+        .sort(([, a], [, b]) => b - a);
     const breachRatio =
         mirrorStatus && mirrorStatus.total_records > 0
             ? (mirrorStatus.unresolved_breaches / mirrorStatus.total_records) * 100
@@ -1467,6 +1476,22 @@ export default function BlockchainExplorer({
                         ) : null}
                         <TabsContent value="streams">
                             <div className="flex flex-col gap-6">
+                                <div className="flex max-w-sm flex-col gap-2">
+                                    <Label htmlFor="stream-filter">Filter streams</Label>
+                                    <div className="flex items-center gap-2">
+                                        <Input
+                                            id="stream-filter"
+                                            value={streamFilter}
+                                            onChange={(event) => setStreamFilter(event.target.value)}
+                                            placeholder="Name or stream ID"
+                                        />
+                                        {streamFilter && (
+                                            <Button variant="ghost" size="sm" onClick={() => setStreamFilter('')}>
+                                                Clear filter
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
                                 {overview ? (
                                     <Card>
                                         <CardHeader>
@@ -1474,22 +1499,28 @@ export default function BlockchainExplorer({
                                             <CardDescription>Data streams configured on the blockchain</CardDescription>
                                         </CardHeader>
                                         <CardContent>
-                                            {streams.length === 0 ? (
+                                            {visibleStreams.length === 0 ? (
                                                 <Empty>
                                                     <EmptyHeader>
                                                         <EmptyMedia variant="icon">
-                                                            <Database />
+                                                            {streams.length === 0 ? <Database /> : <SearchX />}
                                                         </EmptyMedia>
-                                                        <EmptyTitle>No Streams Found</EmptyTitle>
+                                                        <EmptyTitle>
+                                                            {streams.length === 0
+                                                                ? 'No Streams Found'
+                                                                : 'No Matching Blockchain Streams'}
+                                                        </EmptyTitle>
                                                         <EmptyDescription>
-                                                            There are no blockchain streams configured yet.
+                                                            {streams.length === 0
+                                                                ? 'There are no blockchain streams configured yet.'
+                                                                : 'Try a different stream name or ID.'}
                                                         </EmptyDescription>
                                                     </EmptyHeader>
                                                 </Empty>
                                             ) : (
                                                 <>
                                                     <div className="flex flex-col gap-3 md:hidden">
-                                                        {streams.map((stream) => (
+                                                        {visibleStreams.map((stream) => (
                                                             <Card key={stream.name} className="p-4">
                                                                 <div className="flex flex-col gap-3">
                                                                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -1571,7 +1602,7 @@ export default function BlockchainExplorer({
                                                                 </TableRow>
                                                             </TableHeader>
                                                             <TableBody>
-                                                                {streams.map((stream) => (
+                                                                {visibleStreams.map((stream) => (
                                                                     <TableRow key={stream.name}>
                                                                         <TableCell>
                                                                             <div className="flex flex-col gap-0.5">
@@ -1670,6 +1701,18 @@ export default function BlockchainExplorer({
                                                             </EmptyDescription>
                                                         </EmptyHeader>
                                                     </Empty>
+                                                ) : visibleMirrorStreams.length === 0 ? (
+                                                    <Empty>
+                                                        <EmptyHeader>
+                                                            <EmptyMedia variant="icon">
+                                                                <SearchX />
+                                                            </EmptyMedia>
+                                                            <EmptyTitle>No Matching Mirror Streams</EmptyTitle>
+                                                            <EmptyDescription>
+                                                                Try a different stream name or ID.
+                                                            </EmptyDescription>
+                                                        </EmptyHeader>
+                                                    </Empty>
                                                 ) : (
                                                     <Table>
                                                         <TableHeader>
@@ -1680,32 +1723,29 @@ export default function BlockchainExplorer({
                                                             </TableRow>
                                                         </TableHeader>
                                                         <TableBody>
-                                                            {Object.entries(mirrorStatus.stream_counts)
-                                                                .sort(([, a], [, b]) => b - a)
-                                                                .map(([stream, count]) => (
-                                                                    <TableRow key={stream}>
-                                                                        <TableCell>
-                                                                            <div className="flex flex-col gap-0.5">
-                                                                                <span className="font-medium">
-                                                                                    {mirrorStatus.stream_names[
-                                                                                        stream
-                                                                                    ] ?? stream}
-                                                                                </span>
-                                                                                <span className="text-muted-foreground font-mono text-xs">
-                                                                                    {stream}
-                                                                                </span>
-                                                                            </div>
-                                                                        </TableCell>
-                                                                        <TableCell className="text-right">
-                                                                            {count.toLocaleString()}
-                                                                        </TableCell>
-                                                                        <TableCell className="text-right">
-                                                                            {mirrorStatus.total_records > 0
-                                                                                ? `${((count / mirrorStatus.total_records) * 100).toFixed(1)}%`
-                                                                                : '0%'}
-                                                                        </TableCell>
-                                                                    </TableRow>
-                                                                ))}
+                                                            {visibleMirrorStreams.map(([stream, count]) => (
+                                                                <TableRow key={stream}>
+                                                                    <TableCell>
+                                                                        <div className="flex flex-col gap-0.5">
+                                                                            <span className="font-medium">
+                                                                                {mirrorStatus.stream_names[stream] ??
+                                                                                    stream}
+                                                                            </span>
+                                                                            <span className="text-muted-foreground font-mono text-xs">
+                                                                                {stream}
+                                                                            </span>
+                                                                        </div>
+                                                                    </TableCell>
+                                                                    <TableCell className="text-right">
+                                                                        {count.toLocaleString()}
+                                                                    </TableCell>
+                                                                    <TableCell className="text-right">
+                                                                        {mirrorStatus.total_records > 0
+                                                                            ? `${((count / mirrorStatus.total_records) * 100).toFixed(1)}%`
+                                                                            : '0%'}
+                                                                    </TableCell>
+                                                                </TableRow>
+                                                            ))}
                                                         </TableBody>
                                                     </Table>
                                                 )}
