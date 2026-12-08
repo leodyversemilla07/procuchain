@@ -1,4 +1,3 @@
-import type { VerificationStatusType } from '@/components/verification';
 import type { BreadcrumbItem, SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
 import { useCallback } from 'react';
@@ -6,6 +5,8 @@ import { useCallback } from 'react';
 // =============================================================================
 // Types
 // =============================================================================
+
+export type VerificationStatusType = 'verified' | 'failed' | 'pending' | 'not_verified' | 'warnings';
 
 export interface IntegrityResult {
     is_valid: boolean;
