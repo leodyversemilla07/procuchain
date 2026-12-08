@@ -1,8 +1,8 @@
+import { HeroCard } from '@/components/hero-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AdminSettingsHeader } from '@/components/admin/admin-settings-header';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Edit, FileText } from 'lucide-react';
@@ -37,10 +37,19 @@ export default function StageDocumentConfigs(props: Props) {
         ['Post-Procurement', props.postProcurement],
     ] as const;
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Admin Dashboard', href: '/admin/dashboard' },
+                { title: 'Stage Document Configuration', href: '/admin/stage-documents' },
+            ]}
+        >
+            <Head title="Stage Document Configuration" />
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
-                <Head title="Stage Document Configuration" />
-                <AdminSettingsHeader title="Stage Document Configuration" />
+                <HeroCard
+                    icon={FileText}
+                    title="Stage Document Configuration"
+                    description="Review document requirements by procurement mode and workflow stage."
+                />
                 <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
                     <label htmlFor="mode" className="font-medium">
                         Procurement mode

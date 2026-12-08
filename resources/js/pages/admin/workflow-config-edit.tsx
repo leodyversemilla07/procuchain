@@ -1,12 +1,12 @@
+import { HeroCard } from '@/components/hero-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { AdminSettingsHeader } from '@/components/admin/admin-settings-header';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
-import { RotateCcw, Save } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { GitBranch, RotateCcw, Save } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -53,23 +53,32 @@ export default function WorkflowConfigEdit({ mode, currentStages, currentOptiona
         );
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Admin Dashboard', href: '/admin/dashboard' },
+                { title: 'Workflow Configuration', href: '/admin/workflow-config' },
+                { title: mode.display_name, href: `/admin/workflow-config/${mode.value}/edit` },
+            ]}
+        >
+            <Head title={`Configure ${mode.display_name}`} />
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
-                <Head title={`Configure ${mode.display_name}`} />
-                <AdminSettingsHeader title={`Configure ${mode.display_name}`} />
-                <div className="flex justify-between gap-3">
-                    <Button variant="outline" nativeButton={false} render={<Link href="/admin/workflow-config" />}>
-                        Back to workflows
-                    </Button>
-                    <div className="flex gap-2">
-                        <Button variant="outline" onClick={reset}>
-                            <RotateCcw /> Reset
-                        </Button>
-                        <Button onClick={save}>
-                            <Save /> Save changes
-                        </Button>
-                    </div>
-                </div>
+                <HeroCard
+                    icon={GitBranch}
+                    title={`Configure ${mode.display_name}`}
+                    description="Choose which workflow stages are included and which are optional."
+                    actions={
+                        <>
+                            <Button variant="outline" onClick={reset}>
+                                <RotateCcw data-icon="inline-start" />
+                                Reset
+                            </Button>
+                            <Button onClick={save}>
+                                <Save data-icon="inline-start" />
+                                Save changes
+                            </Button>
+                        </>
+                    }
+                />
                 <Card>
                     <CardHeader>
                         <CardTitle>{mode.display_name}</CardTitle>

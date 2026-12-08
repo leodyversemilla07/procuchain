@@ -1,11 +1,11 @@
+import { HeroCard } from '@/components/hero-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { AdminSettingsHeader } from '@/components/admin/admin-settings-header';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
-import { RotateCcw, Save } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { FileText, RotateCcw, Save } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -66,27 +66,32 @@ export default function StageDocumentConfigEdit({
             { onSuccess: () => toast.success('Stage documents reset to defaults') },
         );
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Admin Dashboard', href: '/admin/dashboard' },
+                { title: 'Stage Document Configuration', href: `/admin/stage-documents?mode=${mode.value}` },
+                { title: stage.display_name, href: `/admin/stage-documents/${mode.value}/${stage.value}/edit` },
+            ]}
+        >
+            <Head title={`Configure ${stage.display_name}`} />
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
-                <Head title={`Configure ${stage.display_name}`} />
-                <AdminSettingsHeader title={`Configure ${stage.display_name}`} />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Button
-                        variant="outline"
-                        nativeButton={false}
-                        render={<Link href={`/admin/stage-documents?mode=${mode.value}`} />}
-                    >
-                        Back to stages
-                    </Button>
-                    <div className="flex gap-2">
-                        <Button variant="outline" onClick={reset}>
-                            <RotateCcw /> Reset
-                        </Button>
-                        <Button onClick={save}>
-                            <Save /> Save changes
-                        </Button>
-                    </div>
-                </div>
+                <HeroCard
+                    icon={FileText}
+                    title={`Configure ${stage.display_name}`}
+                    description="Choose which documents are required or optional for this stage."
+                    actions={
+                        <>
+                            <Button variant="outline" onClick={reset}>
+                                <RotateCcw data-icon="inline-start" />
+                                Reset
+                            </Button>
+                            <Button onClick={save}>
+                                <Save data-icon="inline-start" />
+                                Save changes
+                            </Button>
+                        </>
+                    }
+                />
                 <Card>
                     <CardHeader>
                         <div className="flex flex-wrap items-center gap-2">

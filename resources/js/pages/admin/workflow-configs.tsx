@@ -1,10 +1,10 @@
+import { HeroCard } from '@/components/hero-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { AdminSettingsHeader } from '@/components/admin/admin-settings-header';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
-import { Edit, Eye, RotateCcw } from 'lucide-react';
+import { Edit, Eye, GitBranch, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface WorkflowConfig {
@@ -30,10 +30,19 @@ export default function WorkflowConfigs({ workflows }: { workflows: WorkflowConf
         );
 
     return (
-        <AppLayout>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Admin Dashboard', href: '/admin/dashboard' },
+                { title: 'Workflow Configuration', href: '/admin/workflow-config' },
+            ]}
+        >
+            <Head title="Workflow Configuration" />
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
-                <Head title="Workflow Configuration" />
-                <AdminSettingsHeader title="Workflow Configuration" />
+                <HeroCard
+                    icon={GitBranch}
+                    title="Workflow Configuration"
+                    description="Preview and configure workflow stages for each procurement mode."
+                />
                 <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                     {workflows.map((workflow) => (
                         <Card key={workflow.mode} className="flex flex-col">
