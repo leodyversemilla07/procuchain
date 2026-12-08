@@ -39,7 +39,7 @@ pub async fn index(Authenticated(actor): Authenticated<User>) -> laravel::Result
     actor.authorize(ReportsPolicy::view, ()).await?;
 
     Ok(inertia::render(
-        "reports/index",
+        "reports",
         props! { now => laravel::now().format("%Y-%m-%dT%H:%M:%SZ") },
     ))
 }

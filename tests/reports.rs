@@ -51,7 +51,7 @@ async fn report_pages_are_available_to_procurement_roles(app: Application) -> la
         .acting_as(&user)
         .await
         .assert_inertia()
-        .component("reports/index")
+        .component("reports")
         .has("now");
 
     Ok(())
