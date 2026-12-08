@@ -1,6 +1,5 @@
 import { HeroCard } from '@/components/hero-card';
-import { ReportDistributionCard, useReportGenerator } from '@/components/reports';
-import { reportBasePath, type ReportFilters } from '@/components/reports/report-utils';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -9,10 +8,13 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
+import { xsrfToken } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { BarChart3, Calendar, Download, FileText, Search, TrendingUp } from 'lucide-react';
+import { useState } from 'react';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { toast } from 'sonner';
 
 const MONTHS = [
     'January',
@@ -43,26 +45,34 @@ const FILTER_TYPE_LABELS: Record<ReportFilters['filter_type'], string> = {
     date_range: 'Date Range',
 };
 
-function YearSelect({ value, onChange, years }: { value?: number; onChange: (v: number) => void; years: number[] }) {
-    return (
-        <div className="flex flex-col gap-2">
-            <Label htmlFor="report-year">Year</Label>
-            <Select id="report-year" value={value?.toString() ?? ''} onValueChange={(v) => v && onChange(parseInt(v))}>
-                <SelectTrigger className="w-full">
-                    <SelectValue>{() => value?.toString() ?? 'Year'}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectGroup>
-                        {years.map((year) => (
-                            <SelectItem key={year} value={year.toString()}>
-                                {year}
-                            </SelectItem>
-                        ))}
-                    </SelectGroup>
-                </SelectContent>
-            </Select>
-        </div>
-    );
+interface ReportFilters {
+    filter_type: 'month' | 'year' | 'quarter' | 'date_range';
+    month?: number;
+    year?: number;
+    quarter?: number;
+    date_from?: string;
+    date_to?: string;
+    query?: string;
+    status?: string;
+    stage?: string;
+    mode?: string;
+    category?: string;
+}
+
+interface ReportData {
+    success: boolean;
+    report_generated_at: string;
+    parameters: ReportFilters;
+    summary: {
+        total_count: number;
+        by_status: Record<string, number>;
+        by_stage: Record<string, number>;
+        by_mode: Record<string, number>;
+        by_category: Record<string, number>;
+        total_abc_amount: number | string;
+    };
+    time_series: Array<{ date?: string; month?: string; count: number }>;
+    data: Array<Record<string, unknown>>;
 }
 
 interface ReportIndexProps {
@@ -70,9 +80,104 @@ interface ReportIndexProps {
 }
 
 export default function ReportIndex({ now }: ReportIndexProps) {
-    const { filters, reportData, loading, error, handleFilterChange, generateReport, exportReport } =
-        useReportGenerator();
-    const breadcrumbs: BreadcrumbItem[] = [{ title: 'Reports', href: reportBasePath() }];
+    const reportPath = usePage()
+        .url.split(/[?#]/, 1)[0]
+        .replace(/\/reports(?:\/.*)?$/, '/reports');
+    const breadcrumbs: BreadcrumbItem[] = [{ title: 'Reports', href: reportPath }];
+
+    const [filters, setFilters] = useState<ReportFilters>({
+        filter_type: 'month',
+        month: new Date().getMonth() + 1,
+        year: new Date().getFullYear(),
+    });
+
+    const [reportData, setReportData] = useState<ReportData | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const handleFilterChange = (key: keyof ReportFilters, value: string | number | undefined) => {
+        setFilters((prev) => ({ ...prev, [key]: value }));
+    };
+
+    const generateReport = async () => {
+        setLoading(true);
+        setError(null);
+
+        try {
+            const response = await fetch(`${reportPath}/generate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
+                credentials: 'same-origin',
+                body: JSON.stringify(filters),
+            });
+
+            const contentType = response.headers.get('content-type') ?? '';
+            const isJson = contentType.includes('application/json');
+            const data = isJson ? await response.json() : null;
+
+            if (!response.ok) {
+                throw new Error(
+                    isJson
+                        ? data?.message || `Report generation failed (HTTP ${response.status})`
+                        : `Server error (HTTP ${response.status})`,
+                );
+            }
+
+            if (!data?.success) {
+                throw new Error(data?.message || 'Failed to generate report');
+            }
+
+            setReportData(data);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'An error occurred');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const exportReport = async (format: 'json' | 'csv' | 'pdf') => {
+        try {
+            const response = await fetch(`${reportPath}/export`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': xsrfToken(),
+                    ...(format === 'pdf' && { Accept: 'application/pdf' }),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ ...filters, format }),
+            });
+
+            if (!response.ok) {
+                let message = 'Export failed';
+                try {
+                    const data = await response.json();
+                    message = data.message || message;
+                } catch {
+                    message = response.statusText || `Export failed (HTTP ${response.status})`;
+                }
+                toast.error(message);
+                return;
+            }
+
+            const dateStr = new Date().toISOString().split('T')[0];
+            const filename = `procurement-report-${dateStr}.${format}`;
+
+            const blob =
+                format === 'json'
+                    ? new Blob([JSON.stringify(await response.json(), null, 2)], { type: 'application/json' })
+                    : await response.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error('Export failed:', err);
+            toast.error(err instanceof Error ? err.message : 'Export failed');
+        }
+    };
 
     const currentYear = new Date().getFullYear();
     const years = Array.from({ length: 10 }, (_, i) => currentYear - i);
@@ -142,76 +247,76 @@ export default function ReportIndex({ now }: ReportIndexProps) {
                             </div>
 
                             {filters.filter_type === 'month' && (
-                                <>
-                                    <div className="flex flex-col gap-2">
-                                        <Label htmlFor="report-month">Month</Label>
-                                        <Select
-                                            id="report-month"
-                                            value={filters.month?.toString() ?? ''}
-                                            onValueChange={(value) =>
-                                                value && handleFilterChange('month', parseInt(value))
-                                            }
-                                        >
-                                            <SelectTrigger className="w-full">
-                                                <SelectValue>{() => selectedMonthLabel}</SelectValue>
-                                            </SelectTrigger>
-                                            <SelectContent className="max-h-60 overflow-y-auto">
-                                                <SelectGroup>
-                                                    {MONTHS.map((month, index) => (
-                                                        <SelectItem key={index} value={(index + 1).toString()}>
-                                                            {month}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <YearSelect
-                                        value={filters.year}
-                                        onChange={(v) => handleFilterChange('year', v)}
-                                        years={years}
-                                    />
-                                </>
+                                <div className="flex flex-col gap-2">
+                                    <Label htmlFor="report-month">Month</Label>
+                                    <Select
+                                        id="report-month"
+                                        value={filters.month?.toString() ?? ''}
+                                        onValueChange={(value) => value && handleFilterChange('month', parseInt(value))}
+                                    >
+                                        <SelectTrigger className="w-full">
+                                            <SelectValue>{() => selectedMonthLabel}</SelectValue>
+                                        </SelectTrigger>
+                                        <SelectContent className="max-h-60 overflow-y-auto">
+                                            <SelectGroup>
+                                                {MONTHS.map((month, index) => (
+                                                    <SelectItem key={index} value={(index + 1).toString()}>
+                                                        {month}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             )}
 
                             {filters.filter_type === 'quarter' && (
-                                <>
-                                    <div className="flex flex-col gap-2">
-                                        <Label htmlFor="report-quarter">Quarter</Label>
-                                        <Select
-                                            id="report-quarter"
-                                            value={filters.quarter?.toString() ?? ''}
-                                            onValueChange={(value) =>
-                                                value && handleFilterChange('quarter', parseInt(value))
-                                            }
-                                        >
-                                            <SelectTrigger className="w-full">
-                                                <SelectValue>{() => selectedQuarterLabel}</SelectValue>
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectGroup>
-                                                    <SelectItem value="1">Q1 (Jan-Mar)</SelectItem>
-                                                    <SelectItem value="2">Q2 (Apr-Jun)</SelectItem>
-                                                    <SelectItem value="3">Q3 (Jul-Sep)</SelectItem>
-                                                    <SelectItem value="4">Q4 (Oct-Dec)</SelectItem>
-                                                </SelectGroup>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <YearSelect
-                                        value={filters.year}
-                                        onChange={(v) => handleFilterChange('year', v)}
-                                        years={years}
-                                    />
-                                </>
+                                <div className="flex flex-col gap-2">
+                                    <Label htmlFor="report-quarter">Quarter</Label>
+                                    <Select
+                                        id="report-quarter"
+                                        value={filters.quarter?.toString() ?? ''}
+                                        onValueChange={(value) =>
+                                            value && handleFilterChange('quarter', parseInt(value))
+                                        }
+                                    >
+                                        <SelectTrigger className="w-full">
+                                            <SelectValue>{() => selectedQuarterLabel}</SelectValue>
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectItem value="1">Q1 (Jan-Mar)</SelectItem>
+                                                <SelectItem value="2">Q2 (Apr-Jun)</SelectItem>
+                                                <SelectItem value="3">Q3 (Jul-Sep)</SelectItem>
+                                                <SelectItem value="4">Q4 (Oct-Dec)</SelectItem>
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             )}
 
-                            {filters.filter_type === 'year' && (
-                                <YearSelect
-                                    value={filters.year}
-                                    onChange={(v) => handleFilterChange('year', v)}
-                                    years={years}
-                                />
+                            {filters.filter_type !== 'date_range' && (
+                                <div className="flex flex-col gap-2">
+                                    <Label htmlFor="report-year">Year</Label>
+                                    <Select
+                                        id="report-year"
+                                        value={filters.year?.toString() ?? ''}
+                                        onValueChange={(value) => value && handleFilterChange('year', Number(value))}
+                                    >
+                                        <SelectTrigger className="w-full">
+                                            <SelectValue>{() => filters.year?.toString() ?? 'Year'}</SelectValue>
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                {years.map((year) => (
+                                                    <SelectItem key={year} value={year.toString()}>
+                                                        {year}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             )}
 
                             {filters.filter_type === 'date_range' && (
@@ -313,7 +418,7 @@ export default function ReportIndex({ now }: ReportIndexProps) {
                                                 color: 'hsl(var(--primary))',
                                             },
                                         }}
-                                        className="aspect-auto h-[350px] w-full"
+                                        className="aspect-auto h-87.5 w-full"
                                     >
                                         <AreaChart
                                             data={reportData.time_series}
@@ -378,11 +483,24 @@ export default function ReportIndex({ now }: ReportIndexProps) {
                             </Card>
                         )}
                         <div className="grid gap-4 md:grid-cols-2">
-                            <ReportDistributionCard
-                                title="Distribution by Status"
-                                data={reportData.summary.by_status}
-                            />
-                            <ReportDistributionCard title="Distribution by Mode" data={reportData.summary.by_mode} />
+                            {[
+                                { title: 'Distribution by Status', counts: reportData.summary.by_status },
+                                { title: 'Distribution by Mode', counts: reportData.summary.by_mode },
+                            ].map(({ title, counts }) => (
+                                <Card key={title}>
+                                    <CardHeader>
+                                        <CardTitle>{title}</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="flex flex-col gap-2">
+                                        {Object.entries(counts).map(([key, count]) => (
+                                            <div key={key} className="flex items-center justify-between">
+                                                <span className="text-sm capitalize">{key.replaceAll('_', ' ')}</span>
+                                                <Badge variant="secondary">{count}</Badge>
+                                            </div>
+                                        ))}
+                                    </CardContent>
+                                </Card>
+                            ))}
                         </div>
                     </>
                 )}
