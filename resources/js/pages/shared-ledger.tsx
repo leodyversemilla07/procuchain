@@ -16,11 +16,12 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
+import { orderNodeIds } from '@/lib/network-topology';
 import type { LedgerEntry, LedgerFilters, LedgerPagination, NodeOption, StreamOption } from '@/types/blockchain';
 import { Head, router, usePage } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
-import { BookOpen, Shield } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BookOpen, Network, Shield } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 
 interface NodePurgeState {
@@ -40,10 +41,11 @@ interface SharedLedgerPageProps {
     available_streams: StreamOption[];
     available_nodes: NodeOption[];
     stream_totals: Record<string, number>;
+    default_node: string;
     selected_node: string;
     node_purge_state: NodePurgeState | null;
     filters: LedgerFilters;
-    error?: string;
+    error?: string | null;
 }
 
 const ROUTES = [
@@ -63,7 +65,8 @@ export default function SharedLedger({
     available_streams,
     available_nodes,
     stream_totals,
-    selected_node,
+    default_node,
+    selected_node: node,
     node_purge_state,
     filters,
     error,
@@ -71,8 +74,13 @@ export default function SharedLedger({
     const page = usePage();
     const route = useMemo(() => routeFor(new URL(page.url, 'http://localhost').pathname), [page.url]);
     const [prNumber, setPrNumber] = useState(filters.pr_number ?? '');
-    const [stream, setStream] = useState(filters.stream ?? '');
-    const [node, setNode] = useState(filters.node ?? selected_node ?? 'all');
+    const stream = filters.stream || 'all';
+    const nodesById = new Map(available_nodes.map((availableNode) => [availableNode.id, availableNode]));
+    const orderedNodes = orderNodeIds([...nodesById.keys()]).flatMap((id) => nodesById.get(id) ?? []);
+    const selectedNode = nodesById.get(node);
+    const reachableNodes = available_nodes.filter((availableNode) => availableNode.status === 'reachable').length;
+    const purgedNodes = available_nodes.filter((availableNode) => availableNode.status === 'purged').length;
+    const unreachableNodes = available_nodes.filter((availableNode) => availableNode.status === 'unreachable').length;
     const [dateRange, setDateRange] = useState<DateRange | undefined>({
         from: filters.date_from ? parseISO(filters.date_from) : undefined,
         to: filters.date_to ? parseISO(filters.date_to) : undefined,
@@ -80,14 +88,13 @@ export default function SharedLedger({
     const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
     const [isFiltering, setIsFiltering] = useState(false);
 
-    useEffect(() => setIsFiltering(false), [entries, pagination]);
-
     const hasActiveFilters = Boolean(
         filters.pr_number ||
-        filters.stream ||
+        stream !== 'all' ||
         filters.date_from ||
         filters.date_to ||
-        (filters.node && filters.node !== 'all'),
+        filters.search ||
+        node !== default_node,
     );
 
     const makeUrl = useCallback(
@@ -102,21 +109,22 @@ export default function SharedLedger({
         (overrides: Record<string, string | undefined> = {}) => {
             const query: Record<string, string> = {};
             const effectivePr = overrides.pr_number ?? (prNumber || undefined);
-            const effectiveStream = overrides.stream ?? (stream && stream !== 'all' ? stream : undefined);
-            const effectiveNode = overrides.node ?? (node && node !== 'all' ? node : undefined);
+            const effectiveStream = overrides.stream ?? stream;
+            const effectiveNode = overrides.node ?? node;
             const effectiveDateFrom =
                 overrides.date_from ?? (dateRange?.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined);
             const effectiveDateTo =
                 overrides.date_to ?? (dateRange?.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined);
 
             if (effectivePr) query.pr_number = effectivePr;
-            if (effectiveStream) query.stream = effectiveStream;
-            if (effectiveNode) query.node = effectiveNode;
+            if (effectiveStream !== 'all') query.stream = effectiveStream;
+            if (effectiveNode !== default_node) query.node = effectiveNode;
+            if (filters.search) query.search = filters.search;
             if (effectiveDateFrom) query.date_from = effectiveDateFrom;
             if (effectiveDateTo) query.date_to = effectiveDateTo;
             return query;
         },
-        [dateRange, node, prNumber, stream],
+        [dateRange, default_node, filters.search, node, prNumber, stream],
     );
 
     const navigateFilter = (query: Record<string, string>) => {
@@ -134,8 +142,6 @@ export default function SharedLedger({
 
     const clearFilters = () => {
         setPrNumber('');
-        setStream('');
-        setNode('all');
         setDateRange(undefined);
         setIsFiltering(true);
         router.visit(route, { preserveState: false, replace: true, onFinish: () => setIsFiltering(false) });
@@ -156,6 +162,13 @@ export default function SharedLedger({
                             <span className="text-muted-foreground">
                                 <strong className="text-foreground">{pagination.total.toLocaleString()}</strong> total
                                 transactions
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                            <Network />
+                            <span className="text-muted-foreground">
+                                <strong className="text-foreground">{available_nodes.length}</strong> configured{' '}
+                                {available_nodes.length === 1 ? 'node' : 'nodes'}
                             </span>
                         </div>
                         {Object.entries(stream_totals).map(([name, count]) => {
@@ -183,17 +196,15 @@ export default function SharedLedger({
                     prNumber={prNumber}
                     setPrNumber={setPrNumber}
                     stream={stream}
-                    setStream={setStream}
                     node={node}
-                    setNode={setNode}
                     dateRange={dateRange}
                     setDateRange={setDateRange}
                     available_streams={available_streams}
-                    available_nodes={available_nodes}
+                    available_nodes={orderedNodes}
                     entries={entries}
                     buildQuery={buildQuery}
                     navigate={navigateFilter}
-                    setIsFiltering={setIsFiltering}
+                    isFiltering={isFiltering}
                     hasActiveFilters={hasActiveFilters}
                     clearFilters={clearFilters}
                 />
@@ -201,10 +212,22 @@ export default function SharedLedger({
                 <div className="bg-primary/5 border-primary/20 rounded-lg border px-4 py-3 text-sm">
                     <p className="text-primary flex items-center gap-2 font-medium">
                         <Shield />
-                        {node !== 'all'
-                            ? `Viewing ${available_nodes.find((availableNode) => availableNode.id === node)?.name ?? node} — this node's RPC view`
-                            : 'Immutable & shared — each entry is a verified MultiChain transaction'}
+                        {selectedNode
+                            ? `Viewing ${selectedNode.name} — this node's RPC view`
+                            : `Combined ledger — ${reachableNodes} of ${available_nodes.length} configured nodes reachable`}
                     </p>
+                    {node === 'all' && (purgedNodes > 0 || unreachableNodes > 0) && (
+                        <p className="text-muted-foreground mt-1">
+                            Nodes skipped:{' '}
+                            {[
+                                unreachableNodes > 0 && `${unreachableNodes} unreachable`,
+                                purgedNodes > 0 && `${purgedNodes} purged`,
+                            ]
+                                .filter(Boolean)
+                                .join(', ')}
+                            .
+                        </p>
+                    )}
                     <p className="text-muted-foreground mt-1">
                         Expand a row to compare changed values and inspect its raw blockchain data. Each TX ID
                         identifies its on-chain record.
@@ -235,7 +258,9 @@ export default function SharedLedger({
                                     <EmptyDescription>
                                         {hasActiveFilters
                                             ? 'No entries match the current filters. Try adjusting your criteria.'
-                                            : 'The ledger is empty. Transactions will appear as procurement activity is recorded.'}
+                                            : error
+                                              ? 'Ledger entries could not be loaded from the selected source.'
+                                              : 'The ledger is empty. Transactions will appear as procurement activity is recorded.'}
                                     </EmptyDescription>
                                 </EmptyHeader>
                             </Empty>

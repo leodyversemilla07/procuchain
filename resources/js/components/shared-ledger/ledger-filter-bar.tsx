@@ -1,16 +1,30 @@
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { cn } from 'cn';
 import type { LedgerEntry, NodeOption, StreamOption } from '@/types/blockchain';
 import { format } from 'date-fns';
-import { ArrowDownUp, CalendarIcon, Download, FilterX, ScrollText, Server, ServerCrash } from 'lucide-react';
-import React from 'react';
+import { ArrowDownUp, CalendarIcon, Download, FilterX } from 'lucide-react';
 import { type DateRange } from 'react-day-picker';
 import { STREAM_CONFIG } from './stream-config';
+
+const NODE_STATUS_LABELS = {
+    reachable: 'Reachable',
+    unreachable: 'Unreachable',
+    purged: 'Purged',
+} as const;
 
 interface LedgerFilterBarProps {
     available_streams: StreamOption[];
@@ -18,13 +32,11 @@ interface LedgerFilterBarProps {
     entries: LedgerEntry[];
     buildQuery: (overrides?: Record<string, string | undefined>) => Record<string, string>;
     navigate: (query: Record<string, string>) => void;
-    setIsFiltering: (value: boolean) => void;
+    isFiltering: boolean;
     prNumber: string;
     setPrNumber: (value: string) => void;
     stream: string;
-    setStream: (value: string) => void;
     node: string;
-    setNode: (value: string) => void;
     dateRange: DateRange | undefined;
     setDateRange: (value: DateRange | undefined) => void;
     hasActiveFilters: boolean;
@@ -35,9 +47,7 @@ export function LedgerFilterBar({
     prNumber,
     setPrNumber,
     stream,
-    setStream,
     node,
-    setNode,
     dateRange,
     setDateRange,
     available_streams,
@@ -45,14 +55,33 @@ export function LedgerFilterBar({
     entries,
     buildQuery,
     navigate,
-    setIsFiltering,
+    isFiltering,
     hasActiveFilters,
     clearFilters,
 }: LedgerFilterBarProps) {
-    const selectedStreamLabel = stream && stream !== 'all' ? (STREAM_CONFIG[stream]?.label ?? stream) : 'All streams';
+    const nodeOptions = [
+        ...(available_nodes.length > 1 ? [{ value: 'all', label: 'All configured nodes' }] : []),
+        ...available_nodes.map(({ id, name, status }) => ({
+            value: id,
+            label: status === 'not_checked' ? name : `${name} · ${NODE_STATUS_LABELS[status]}`,
+        })),
+    ];
+    const streamOptions = [{ value: 'all', label: 'All streams' }, ...available_streams];
+    if (!streamOptions.some((option) => option.value === stream)) {
+        streamOptions.push({ value: stream, label: STREAM_CONFIG[stream]?.label ?? stream });
+    }
 
     const handleExport = (entries: LedgerEntry[]) => {
-        const headers = ['Timestamp', 'Stream', 'PR Number', 'Action', 'Summary', 'Actor', 'TX ID', 'Procurement Title'];
+        const headers = [
+            'Timestamp',
+            'Stream',
+            'PR Number',
+            'Action',
+            'Summary',
+            'Actor',
+            'TX ID',
+            'Procurement Title',
+        ];
         const rows = entries.map((e) => [
             e.formatted_timestamp,
             e.stream_display,
@@ -64,7 +93,9 @@ export function LedgerFilterBar({
             e.procurement_title ?? '',
         ]);
 
-        const csv = [headers.join(','), ...rows.map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(','))].join('\n');
+        const csv = [headers.join(','), ...rows.map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(','))].join(
+            '\n',
+        );
         const blob = new Blob([csv], { type: 'text/csv' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -83,126 +114,123 @@ export function LedgerFilterBar({
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                    <Input
-                        type="text"
-                        placeholder="PR Number (e.g. PR-2026-001)"
-                        value={prNumber}
-                        onChange={(e) => setPrNumber(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                                setIsFiltering(true);
-                                navigate(buildQuery());
-                            }
-                        }}
-                    />
-
-                    <Select
-                        value={node || 'all'}
-                        onValueChange={(value) => {
-                            if (!value) return;
-                            setNode(value);
-                            setIsFiltering(true);
-                            navigate(buildQuery({ node: value !== 'all' ? value : undefined }));
-                        }}
-                    >
-                        <SelectTrigger className="w-full">
-                            <SelectValue placeholder="All nodes">
-                                {() => (node && node !== 'all' ? (available_nodes.find((n) => n.id === node)?.name ?? node) : 'All nodes')}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value="all">
-                                    <div className="flex items-center gap-2">
-                                        <Server className="h-3.5 w-3.5" />
-                                        All nodes (shared)
-                                    </div>
-                                </SelectItem>
-                                {available_nodes.map((n) => (
-                                    <SelectItem key={n.id} value={n.id}>
-                                        <div className="flex items-center gap-2">
-                                            {n.is_purged ? <ServerCrash className="text-destructive" /> : <Server className="h-3.5 w-3.5" />}
-                                            {n.name}
-                                        </div>
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-
-                    <Select
-                        value={stream || 'all'}
-                        onValueChange={(value) => {
-                            if (!value) return;
-                            setStream(value);
-                            setIsFiltering(true);
-                            navigate(buildQuery({ stream: value !== 'all' ? value : undefined }));
-                        }}
-                    >
-                        <SelectTrigger className="w-full">
-                            <SelectValue placeholder="All transactions">{() => selectedStreamLabel}</SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                <SelectItem value="all">All transactions</SelectItem>
-                                {available_streams.map((s) => (
-                                    <SelectItem key={s.value} value={s.value}>
-                                        <div className="flex items-center gap-2">
-                                            {React.createElement(STREAM_CONFIG[s.value]?.icon ?? ScrollText, { className: 'h-3.5 w-3.5' })}
-                                            {s.label}
-                                        </div>
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-
-                    <Popover>
-                        <PopoverTrigger
-                            render={
-                                <Button
-                                    variant="outline"
-                                    className={cn('w-full justify-start text-left font-normal', !dateRange?.from && 'text-muted-foreground')}
-                                />
-                            }
+                <FieldGroup className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <Field>
+                        <FieldLabel htmlFor="ledger-pr-number">PR number</FieldLabel>
+                        <Input
+                            id="ledger-pr-number"
+                            type="text"
+                            placeholder="e.g. PR-2026-001"
+                            value={prNumber}
+                            onChange={(event) => setPrNumber(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') navigate(buildQuery());
+                            }}
+                        />
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="ledger-node">Ledger source</FieldLabel>
+                        <Select
+                            items={nodeOptions}
+                            value={node}
+                            disabled={isFiltering || available_nodes.length <= 1}
+                            onValueChange={(value) => {
+                                if (value && value !== node) navigate(buildQuery({ node: value }));
+                            }}
                         >
-                            <CalendarIcon />
-                            {dateRange?.from ? (
-                                dateRange.to ? (
-                                    <>
-                                        {format(dateRange.from, 'MMM d, yyyy')} - {format(dateRange.to, 'MMM d, yyyy')}
-                                    </>
+                            <SelectTrigger id="ledger-node" className="w-full max-w-48">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Nodes</SelectLabel>
+                                    {nodeOptions.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="ledger-stream">Transaction stream</FieldLabel>
+                        <Select
+                            items={streamOptions}
+                            value={stream}
+                            disabled={isFiltering}
+                            onValueChange={(value) => {
+                                if (value && value !== stream) navigate(buildQuery({ stream: value }));
+                            }}
+                        >
+                            <SelectTrigger id="ledger-stream" className="w-full max-w-48">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Streams</SelectLabel>
+                                    {streamOptions.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="ledger-date-range">Dates</FieldLabel>
+                        <Popover>
+                            <PopoverTrigger
+                                render={
+                                    <Button
+                                        id="ledger-date-range"
+                                        variant="outline"
+                                        className={cn(
+                                            'w-full justify-start text-left font-normal',
+                                            !dateRange?.from && 'text-muted-foreground',
+                                        )}
+                                    />
+                                }
+                            >
+                                <CalendarIcon data-icon="inline-start" />
+                                {dateRange?.from ? (
+                                    dateRange.to ? (
+                                        <>
+                                            {format(dateRange.from, 'MMM d, yyyy')} -{' '}
+                                            {format(dateRange.to, 'MMM d, yyyy')}
+                                        </>
+                                    ) : (
+                                        format(dateRange.from, 'MMM d, yyyy')
+                                    )
                                 ) : (
-                                    format(dateRange.from, 'MMM d, yyyy')
-                                )
-                            ) : (
-                                <span>Date range</span>
-                            )}
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                                autoFocus
-                                mode="range"
-                                defaultMonth={dateRange?.from}
-                                selected={dateRange}
-                                onSelect={setDateRange}
-                                numberOfMonths={2}
-                            />
-                        </PopoverContent>
-                    </Popover>
-                </div>
+                                    <span>Date range</span>
+                                )}
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                    autoFocus
+                                    mode="range"
+                                    defaultMonth={dateRange?.from}
+                                    selected={dateRange}
+                                    onSelect={setDateRange}
+                                    numberOfMonths={2}
+                                />
+                            </PopoverContent>
+                        </Popover>
+                    </Field>
+                </FieldGroup>
             </CardContent>
             <CardFooter className="flex gap-2">
                 {hasActiveFilters && (
                     <Button variant="outline" onClick={clearFilters}>
-                        <FilterX />
+                        <FilterX data-icon="inline-start" />
                         Clear
                     </Button>
                 )}
                 <div className="ml-auto">
                     <Button variant="outline" onClick={() => handleExport(entries)} disabled={entries.length === 0}>
-                        <Download />
+                        <Download data-icon="inline-start" />
                         Export CSV
                     </Button>
                 </div>

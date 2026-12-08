@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
 use laravel::time::{Dates, Timestamp, civil::Date};
 use serde::Serialize;
@@ -58,37 +58,38 @@ pub async fn page(
     route_node: &str,
 ) -> Value {
     let nodes = blockchain_network::configured_nodes(config);
-    let requested_node = filters.node.as_deref().filter(|node| !node.trim().is_empty());
-    let selected_node = requested_node.unwrap_or(route_node);
-    let selected_node = if selected_node == "all" || nodes.iter().any(|node| node.id == selected_node) {
-        selected_node.to_owned()
+    let default_node = if let [node] = nodes.as_slice() {
+        node.id.as_str()
+    } else if nodes.iter().any(|node| node.id == route_node) {
+        route_node
     } else {
-        route_node.to_owned()
+        "all"
     };
-    let (mut entries, purge_state, purge_states, mut error) = if selected_node == "all" {
-        let (entries, purge_states, error) = fetch_all_nodes(multichain, &nodes).await;
-        (entries, None, purge_states, error)
-    } else if let Some(node) = nodes.iter().find(|node| node.id == selected_node) {
-        let purge_states = load_purge_states(multichain, &nodes).await;
-        let purge_state = purge_states.get(&node.id).cloned().unwrap_or_else(default_purge_state);
-        let (entries, _, error) = fetch_node(multichain, node, purge_state.clone()).await;
-        (entries, Some(purge_state), purge_states, error)
-    } else {
-        let (entries, missing_streams) = fetch_stream_entries(multichain).await;
-        let error = (missing_streams.len() == STREAMS.len())
-            .then(|| "Failed to load the shared ledger. The blockchain node may be unavailable.".to_owned());
-        (entries, None, HashMap::new(), error)
-    };
+    let selected_node = filters
+        .node
+        .as_deref()
+        .filter(|id| (*id == "all" && nodes.len() > 1) || nodes.iter().any(|node| node.id == *id))
+        .unwrap_or(default_node);
 
-    if entries.is_empty() && selected_node == "all" {
-        let (fallback_entries, missing_streams) = fetch_stream_entries(multichain).await;
-        if !fallback_entries.is_empty() {
-            entries = fallback_entries;
-        } else if error.is_none() && missing_streams.len() == STREAMS.len() {
-            error = Some("Failed to load the shared ledger. The blockchain node may be unavailable.".to_owned());
-        }
-    }
+    let LedgerNetwork {
+        mut entries,
+        available_nodes,
+        node_purge_state,
+    } = read_network(multichain, &nodes, selected_node).await;
+    let has_reachable_node = available_nodes.iter().any(|node| node.status == NodeStatus::Reachable);
+    let has_unreachable_node = available_nodes
+        .iter()
+        .any(|node| node.status == NodeStatus::Unreachable);
+    let error = (!has_reachable_node && has_unreachable_node)
+        .then_some("Failed to load the shared ledger. The selected blockchain nodes could not be reached.");
 
+    let available_streams = entries
+        .iter()
+        .map(|entry| (entry.stream.clone(), stream_display_name(&entry.stream)))
+        .collect::<BTreeMap<_, _>>()
+        .into_iter()
+        .map(|(value, label)| json!({ "value": value, "label": label }))
+        .collect::<Vec<_>>();
     filter_entries(&mut entries, &filters);
     entries.sort_by(|left, right| {
         right
@@ -125,28 +126,10 @@ pub async fn page(
         })
         .collect::<Vec<_>>();
     let last_page = total.div_ceil(ENTRIES_PER_PAGE).max(1);
-    let available_streams = entries
-        .iter()
-        .map(|entry| (entry.stream.clone(), stream_display_name(&entry.stream)))
-        .collect::<BTreeMap<_, _>>()
-        .into_iter()
-        .map(|(value, label)| json!({ "value": value, "label": label }))
-        .collect::<Vec<_>>();
     let mut stream_totals = BTreeMap::<String, usize>::new();
     for entry in &entries {
         *stream_totals.entry(entry.stream.clone()).or_default() += 1;
     }
-    let available_nodes = nodes
-        .iter()
-        .map(|node| {
-            json!({
-                "id": node.id,
-                "name": node.name,
-                "role": node.role,
-                "is_purged": purge_states.get(&node.id).is_some_and(|state| state["is_purged"] == true),
-            })
-        })
-        .collect::<Vec<_>>();
     let filters_prop = json!({
         "pr_number": filters.pr_number,
         "stream": filters.stream,
@@ -168,8 +151,9 @@ pub async fn page(
         "available_streams": available_streams,
         "available_nodes": available_nodes,
         "stream_totals": stream_totals,
+        "default_node": default_node,
         "selected_node": selected_node,
-        "node_purge_state": purge_state,
+        "node_purge_state": node_purge_state,
         "filters": filters_prop,
     });
     if let Some(error) = error {
@@ -178,81 +162,94 @@ pub async fn page(
     props
 }
 
-async fn fetch_all_nodes(
-    primary: &MultiChain,
-    nodes: &[blockchain_network::NetworkNode],
-) -> (Vec<LedgerEntry>, HashMap<String, Value>, Option<String>) {
-    let mut entries = Vec::new();
-    let mut seen = HashSet::new();
-    let purge_states = load_purge_states(primary, nodes).await;
-    let mut failed_nodes = 0;
-
-    for node in nodes {
-        if purge_states
-            .get(&node.id)
-            .is_some_and(|state| state["is_purged"] == true)
-        {
-            continue;
-        }
-
-        let client = primary.at_node(&node.private_ip, node.rpc_port);
-        if let Err(error) = client.get_info().await {
-            tracing::warn!(%error, node = node.id, "Skipping unreachable node in shared ledger");
-            failed_nodes += 1;
-            continue;
-        }
-
-        let (node_entries, _) = fetch_stream_entries(&client).await;
-        for entry in node_entries {
-            if seen.insert(entry.txid.clone()) {
-                entries.push(entry);
-            }
-        }
-    }
-
-    let error = (failed_nodes == nodes.len() && entries.is_empty())
-        .then(|| "Failed to load the shared ledger. Blockchain nodes may be unavailable.".to_owned());
-    (entries, purge_states, error)
+struct LedgerNetwork<'a> {
+    entries: Vec<LedgerEntry>,
+    available_nodes: Vec<LedgerNode<'a>>,
+    node_purge_state: Option<Value>,
 }
 
-async fn load_purge_states(primary: &MultiChain, nodes: &[blockchain_network::NetworkNode]) -> HashMap<String, Value> {
-    let mut states = HashMap::new();
+#[derive(Serialize)]
+struct LedgerNode<'a> {
+    id: &'a str,
+    name: &'a str,
+    role: &'a str,
+    is_purged: bool,
+    status: NodeStatus,
+}
+
+#[derive(Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum NodeStatus {
+    Reachable,
+    Unreachable,
+    Purged,
+    NotChecked,
+}
+
+async fn read_network<'a>(
+    primary: &MultiChain,
+    nodes: &'a [blockchain_network::NetworkNode],
+    selected_node: &str,
+) -> LedgerNetwork<'a> {
+    let mut entries = Vec::new();
+    let mut available_nodes = Vec::with_capacity(nodes.len());
+    let mut node_purge_state = None;
+    let mut seen = HashSet::new();
+    let shared = selected_node == "all";
+
     for node in nodes {
-        states.insert(node.id.clone(), check_purge_state(primary, &node.id).await);
+        let mut state = check_purge_state(primary, &node.id).await;
+        let is_selected = node.id == selected_node;
+        let status = if state["is_purged"] == true {
+            NodeStatus::Purged
+        } else if shared || is_selected {
+            let (node_entries, status) = fetch_node(primary, node, &mut state).await;
+            entries.extend(
+                node_entries
+                    .into_iter()
+                    .filter(|entry| !shared || seen.insert(entry.txid.clone())),
+            );
+            status
+        } else {
+            NodeStatus::NotChecked
+        };
+
+        if is_selected {
+            node_purge_state = Some(state);
+        }
+        available_nodes.push(LedgerNode {
+            id: &node.id,
+            name: &node.name,
+            role: &node.role,
+            is_purged: status == NodeStatus::Purged,
+            status,
+        });
     }
-    states
+
+    LedgerNetwork {
+        entries,
+        available_nodes,
+        node_purge_state,
+    }
 }
 
 async fn fetch_node(
     primary: &MultiChain,
     node: &blockchain_network::NetworkNode,
-    purge_state: Value,
-) -> (Vec<LedgerEntry>, Value, Option<String>) {
-    if purge_state["is_purged"] == true {
-        return (Vec::new(), purge_state, None);
-    }
-
+    state: &mut Value,
+) -> (Vec<LedgerEntry>, NodeStatus) {
     let client = primary.at_node(&node.private_ip, node.rpc_port);
     if let Err(error) = client.get_info().await {
         tracing::warn!(%error, node = node.id, "Shared ledger node is unreachable");
-        let mut state = default_purge_state();
         state["connection_error"] = json!(true);
         state["connection_error_message"] = json!(format!("Node '{}' is unreachable.", node.id));
-        return (
-            Vec::new(),
-            state,
-            Some(
-                "Failed to load the shared ledger. The blockchain node may be unavailable. Please try again."
-                    .to_owned(),
-            ),
-        );
+        return (Vec::new(), NodeStatus::Unreachable);
     }
 
     let (entries, missing_streams) = fetch_stream_entries(&client).await;
-    let mut state = default_purge_state();
     state["unsubscribed_streams"] = json!(missing_streams);
     state["partially_purged"] = json!(!missing_streams.is_empty() && missing_streams.len() < STREAMS.len());
-    (entries, state, None)
+    (entries, NodeStatus::Reachable)
 }
 
 async fn fetch_stream_entries(multichain: &MultiChain) -> (Vec<LedgerEntry>, Vec<String>) {

@@ -74,7 +74,8 @@ export interface NodeOption {
     id: string;
     name: string;
     role: string;
-    is_purged?: boolean;
+    is_purged: boolean;
+    status: 'reachable' | 'unreachable' | 'purged' | 'not_checked';
 }
 
 export interface LedgerFilters {
