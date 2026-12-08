@@ -1,6 +1,6 @@
 //! The blockchain streams the application publishes to, with the labels shown in the interface.
 
-use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 
 /// The stream that holds the raw file content.
 pub const FILE_DATA: &str = "file.data";
@@ -160,9 +160,6 @@ pub fn procurement_streams() -> impl Iterator<Item = &'static Stream> {
 }
 
 /// Every stream identifier with its display name, ready to be sent to the interface.
-pub fn display_names() -> Map<String, Value> {
-    STREAMS
-        .iter()
-        .map(|stream| (stream.id.to_owned(), Value::from(stream.display_name)))
-        .collect()
+pub fn display_names() -> BTreeMap<&'static str, &'static str> {
+    STREAMS.iter().map(|stream| (stream.id, stream.display_name)).collect()
 }

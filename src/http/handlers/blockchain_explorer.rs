@@ -5,10 +5,8 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::config::services::MultiChainConfig;
-use crate::models::{BlockchainExplorerPolicy, User};
-use crate::services::blockchain_monitoring::BlockchainMonitoringService;
-use crate::services::blockchain_network::configured_nodes;
-use crate::services::{multichain::MultiChain, streams};
+use crate::models::{BlockchainExplorerPolicy, IntegrityViolationLogPolicy, User};
+use crate::services::{blockchain_explorer, integrity_mirror, multichain::MultiChain, streams};
 
 pub async fn index(
     Authenticated(actor): Authenticated<User>,
@@ -16,33 +14,23 @@ pub async fn index(
     config: Section<MultiChainConfig>,
 ) -> laravel::Result<Page> {
     actor.authorize(BlockchainExplorerPolicy::view, ()).await?;
-
-    let (page, node_reachable) = match explorer_data(&multichain, &config).await {
-        Ok((page, reachable)) => (page, Some(reachable)),
-        Err(error) => {
-            tracing::warn!(%error, "Failed to load blockchain explorer data");
-            (ExplorerData::unavailable(), None)
-        }
-    };
-    let health = match BlockchainMonitoringService::health_status_with_probe(&multichain, node_reachable).await {
-        Ok(health) => health,
-        Err(error) => {
-            tracing::warn!(%error, "Failed to load the blockchain health status");
-            json!(null)
-        }
-    };
+    let can_view_mirror = actor.can(IntegrityViolationLogPolicy::view_any, ()).await?;
 
     Ok(inertia::render(
         "admin/blockchain-explorer",
         props! {
-            overview => page.overview,
-            latestBlocks => page.latest_blocks,
-            streams => page.streams,
+            snapshot => inertia::lazy(async move || blockchain_explorer::snapshot(&multichain, &config).await),
             streamNames => streams::display_names(),
-            addresses => page.addresses,
-            peers => page.peers,
-            health => health,
-            error => page.error,
+            canViewMirror => inertia::always(can_view_mirror),
+            if can_view_mirror {
+                mirrorStatus => inertia::optional(async || match integrity_mirror::status().await {
+                    Ok(status) => Some(status),
+                    Err(error) => {
+                        tracing::warn!(%error, "Failed to load blockchain mirror status");
+                        None
+                    }
+                }),
+            }
         },
     ))
 }
@@ -201,161 +189,10 @@ pub async fn search(
     Ok(Json(json!({ "success": true, "results": results })))
 }
 
-/// The data of the blockchain explorer page, with the result of the node probe.
-async fn explorer_data(multichain: &MultiChain, config: &MultiChainConfig) -> laravel::Result<(ExplorerData, bool)> {
-    let node_info = multichain.get_info().await?;
-    let node_reachable = node_info.get("nodeaddress").is_some();
-    let (blockchain_info, network_info, peers, streams, addresses) = tokio::try_join!(
-        multichain.get_blockchain_info(),
-        multichain.get_network_info(),
-        multichain.get_peer_info(),
-        multichain.list_streams(),
-        multichain.list_addresses(),
-    )?;
-    let height = blockchain_info["blocks"]
-        .as_u64()
-        .or_else(|| node_info["blocks"].as_u64())
-        .unwrap_or_default();
-    let mut latest_blocks = Vec::new();
-    for offset in 0..height.saturating_add(1).min(10) {
-        let block_height = height - offset;
-        match multichain.get_block(json!(block_height), 1).await {
-            Ok(block) => latest_blocks.push(block_summary(block)),
-            Err(error) => tracing::debug!(%error, block_height, "Could not load a recent blockchain block"),
-        }
-    }
-
-    let streams = streams
-        .into_iter()
-        .filter(|stream| stream["name"] != "root")
-        .map(stream_summary)
-        .collect();
-    let addresses = addresses.into_iter().map(address_summary).collect();
-    let peers = peers.into_iter().map(peer_summary).collect();
-
-    Ok((
-        ExplorerData {
-            overview: Some(json!({
-                "chain": display_value(&node_info["chainname"], "Unknown"),
-                "protocol": display_value(&node_info["protocol"], "Unknown"),
-                "blocks": height,
-                "difficulty": blockchain_info["difficulty"].as_f64().unwrap_or_default(),
-                "connections": network_info["connections"].as_u64().unwrap_or_default(),
-                "version": display_value(&node_info["version"], "Unknown"),
-                "nodeaddress": display_value(&node_info["nodeaddress"], "Unknown"),
-                "nodes": configured_nodes(config).len(),
-            })),
-            latest_blocks,
-            streams,
-            addresses,
-            peers,
-            error: None,
-        },
-        node_reachable,
-    ))
-}
-
-struct ExplorerData {
-    overview: Option<Value>,
-    latest_blocks: Vec<Value>,
-    streams: Vec<Value>,
-    addresses: Vec<Value>,
-    peers: Vec<Value>,
-    error: Option<String>,
-}
-
-impl ExplorerData {
-    fn unavailable() -> Self {
-        Self {
-            overview: None,
-            latest_blocks: Vec::new(),
-            streams: Vec::new(),
-            addresses: Vec::new(),
-            peers: Vec::new(),
-            error: Some("Blockchain data is unavailable. Check the RPC connection and retry.".to_owned()),
-        }
-    }
-}
-
-fn block_summary(block: Value) -> Value {
-    json!({
-        "height": block["height"].as_u64().unwrap_or_default(),
-        "hash": block["hash"].as_str().unwrap_or("Unknown"),
-        "time": block["time"].as_i64().unwrap_or_default(),
-        "miner": display_value(&block["miner"], "Unknown"),
-        "tx_count": block["tx"].as_array().map_or(0, Vec::len),
-        "size": block["size"].as_u64().unwrap_or_default(),
-    })
-}
-
-fn stream_summary(stream: Value) -> Value {
-    json!({
-        "name": streams::canonical_name(stream["name"].as_str().unwrap_or("Unknown")),
-        "createtxid": stream["createtxid"],
-        "streamref": stream["streamref"],
-        "items": stream["items"].as_u64().unwrap_or_default(),
-        "confirmed": stream["confirmed"].as_u64().unwrap_or_default(),
-        "keys": stream["keys"].as_u64().unwrap_or_default(),
-        "publishers": stream["publishers"].as_u64().unwrap_or_default(),
-        "subscribed": stream["subscribed"].as_bool().unwrap_or(false),
-        "synchronized": stream["synchronized"].as_bool().unwrap_or(false),
-    })
-}
-
-fn address_summary(address: Value) -> Value {
-    if let Some(address) = address.as_str() {
-        json!({ "address": address, "ismine": true })
-    } else {
-        json!({
-            "address": address["address"].as_str().unwrap_or("Unknown"),
-            "ismine": address["ismine"].as_bool().unwrap_or(false),
-        })
-    }
-}
-
-fn peer_summary(peer: Value) -> Value {
-    json!({
-        "id": peer["id"].as_i64().unwrap_or_default(),
-        "addr": peer["addr"].as_str().unwrap_or("Unknown"),
-        "addrlocal": peer["addrlocal"],
-        "services": peer["services"].as_str().unwrap_or("0000000000000000"),
-        "relaytxes": peer["relaytxes"].as_bool().unwrap_or(true),
-        "lastsend": peer["lastsend"].as_i64().unwrap_or_default(),
-        "lastrecv": peer["lastrecv"].as_i64().unwrap_or_default(),
-        "bytessent": peer["bytessent"].as_u64().unwrap_or_default(),
-        "bytesrecv": peer["bytesrecv"].as_u64().unwrap_or_default(),
-        "conntime": peer["conntime"].as_i64().unwrap_or_default(),
-        "timeoffset": peer["timeoffset"].as_i64().unwrap_or_default(),
-        "pingtime": peer["pingtime"],
-        "minping": peer["minping"],
-        "pingwait": peer["pingwait"],
-        "version": peer["version"].as_i64().unwrap_or_default(),
-        "subver": peer["subver"].as_str().unwrap_or("Unknown"),
-        "inbound": peer["inbound"].as_bool().unwrap_or(false),
-        "startingheight": peer["startingheight"].as_i64().unwrap_or_default(),
-        "banscore": peer["banscore"].as_i64().unwrap_or_default(),
-        "synced_headers": peer["synced_headers"].as_i64().unwrap_or_default(),
-        "synced_blocks": peer["synced_blocks"].as_i64().unwrap_or_default(),
-        "inflight": peer["inflight"].as_array().cloned().unwrap_or_default(),
-        "whitelisted": peer["whitelisted"].as_bool().unwrap_or(false),
-        "minfeefilter": peer["minfeefilter"].as_f64().unwrap_or_default(),
-        "bytesrecv_per_msg": peer["bytesrecv_per_msg"].as_object().cloned().unwrap_or_default(),
-        "bytesent_per_msg": peer["bytesent_per_msg"].as_object().cloned().unwrap_or_default(),
-    })
-}
-
 fn block_value(block: &str) -> Value {
     block
         .parse::<u64>()
         .map_or_else(|_| json!(block), |height| json!(height))
-}
-
-fn display_value(value: &Value, fallback: &str) -> String {
-    match value {
-        Value::String(value) => value.clone(),
-        Value::Number(value) => value.to_string(),
-        _ => fallback.to_owned(),
-    }
 }
 
 fn failure(error: &str) -> Value {

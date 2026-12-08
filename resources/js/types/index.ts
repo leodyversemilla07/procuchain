@@ -47,6 +47,7 @@ export type {
     AddressInfo,
     BlockInfo,
     BlockchainExplorerData,
+    BlockchainExplorerProps,
     BlockchainOverview,
     DocumentMetrics,
     ExtendedUser,

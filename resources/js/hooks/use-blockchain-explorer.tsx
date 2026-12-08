@@ -1,20 +1,9 @@
-import type { AddressInfo, BlockInfo, BlockchainOverview, HealthStatus, PeerInfo, SearchResults, StreamInfo } from '@/types';
+import type { BlockchainExplorerData, SearchResults } from '@/types';
 import { router, usePoll } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
-export type { AddressInfo, BlockInfo, BlockchainOverview, HealthStatus, PeerInfo, SearchResults, StreamInfo } from '@/types';
-
-interface UseBlockchainExplorerOptions {
-    overview: BlockchainOverview | null;
-    latestBlocks: BlockInfo[];
-    streams: StreamInfo[];
-    addresses: AddressInfo[];
-    peers: PeerInfo[];
-    health: HealthStatus | null;
-}
-
-export function useBlockchainExplorer({ overview, latestBlocks, streams, addresses, peers, health }: UseBlockchainExplorerOptions) {
+export function useBlockchainExplorer() {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedTab, setSelectedTab] = useState('overview');
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -24,12 +13,10 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
     const [expandedBlocks, setExpandedBlocks] = useState<Set<string>>(new Set());
     const [expandedPeers, setExpandedPeers] = useState<Set<number>>(new Set());
 
-    const isHealthy = health?.status === 'healthy';
-
     const { stop, start } = usePoll(
         30000,
         {
-            only: ['overview', 'latestBlocks', 'streams', 'addresses', 'peers', 'health'],
+            only: ['snapshot'],
         },
         {
             autoStart: false,
@@ -85,12 +72,26 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
     }, [searchQuery]);
 
     const handleRefresh = useCallback(() => {
-        setIsRefreshing(true);
+        const failed = () => {
+            toast.error('Unable to refresh blockchain data.');
+            return false;
+        };
+
         router.reload({
-            onFinish: () => {
-                setIsRefreshing(false);
-                toast.success('Data refreshed');
+            only: ['snapshot'],
+            onStart: () => setIsRefreshing(true),
+            onSuccess: ({ props }) => {
+                const snapshot = props.snapshot as BlockchainExplorerData | undefined;
+                if (snapshot?.overview && !snapshot.error) {
+                    toast.success('Data refreshed');
+                } else {
+                    toast.error(snapshot?.error ?? 'Unable to refresh blockchain data.');
+                }
             },
+            onError: failed,
+            onHttpException: failed,
+            onNetworkError: failed,
+            onFinish: () => setIsRefreshing(false),
         });
     }, []);
 
@@ -119,12 +120,6 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
     }, []);
 
     return {
-        overview,
-        latestBlocks,
-        streams,
-        addresses,
-        peers,
-        health,
         searchQuery,
         setSearchQuery,
         selectedTab,
@@ -136,7 +131,6 @@ export function useBlockchainExplorer({ overview, latestBlocks, streams, address
         search,
         expandedBlocks,
         expandedPeers,
-        isHealthy,
         handleSearch,
         handleRefresh,
         clearSearchResults,

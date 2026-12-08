@@ -1,8 +1,14 @@
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
 use app::models::User;
 use laravel::http::client::{self, Request};
 use laravel::model::update;
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
+use spatie_permission::PermissionRegistrar;
 
 fn multichain_app() -> Application {
     app::testing::configure()
@@ -103,25 +109,123 @@ async fn administrators_can_view_live_chain_summary_and_recent_blocks(app: Appli
         .await
         .assert_inertia()
         .component("admin/blockchain-explorer")
-        .equals("overview.chain", "testchain")
-        .equals("overview.blocks", 25)
-        .equals("overview.connections", 3)
-        .equals("latestBlocks.0.height", 25)
-        .equals("latestBlocks.0.tx_count", 1)
-        .equals("streams.0.name", "procurement.status")
-        .equals("streams.1.name", "file.data")
-        .equals("streams.1.items", 2)
-        .equals("streams.2.name", "file.metadata")
-        .equals("streams.3.name", "file.chunks")
-        .equals("streams.4.name", "External.Stream")
+        .equals("snapshot.overview.chain", "testchain")
+        .equals("snapshot.overview.blocks", 25)
+        .equals("snapshot.overview.connections", 3)
+        .equals("snapshot.latestBlocks.0.height", 25)
+        .equals("snapshot.latestBlocks.0.tx_count", 1)
+        .equals("snapshot.streams.0.name", "procurement.status")
+        .equals("snapshot.streams.1.name", "file.data")
+        .equals("snapshot.streams.1.items", 2)
+        .equals("snapshot.streams.2.name", "file.metadata")
+        .equals("snapshot.streams.3.name", "file.chunks")
+        .equals("snapshot.streams.4.name", "External.Stream")
         .satisfies("streamNames", |names: serde_json::Value| {
             names["file.chunks"] == "File Chunks"
         })
-        .equals("addresses.0.address", "test-address")
-        .equals("peers.0.addr", "192.0.2.7:4777");
+        .equals("snapshot.addresses.0.address", "test-address")
+        .equals("snapshot.peers.0.addr", "192.0.2.7:4777")
+        .equals("snapshot.peers.0.pingtime", Value::Null)
+        .equals("snapshot.error", Value::Null)
+        .has("snapshot.updatedAt")
+        .equals("canViewMirror", true)
+        .missing("mirrorStatus");
 
     http.assert_sent_count(16);
     http.assert_sent(|request| request.data()["method"] == "liststreams");
+
+    Ok(())
+}
+
+#[laravel::test(app = multichain_app)]
+async fn mirror_loads_during_an_rpc_outage_and_snapshot_polling_can_recover(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let online = Arc::new(AtomicBool::new(false));
+    let node_online = Arc::clone(&online);
+    let http = client::fake().with("127.0.0.1:4786/", move |request: &Request| {
+        if !node_online.load(Ordering::Relaxed) {
+            return json!({ "result": null, "error": { "code": -28, "message": "Node unavailable" } });
+        }
+
+        let result = match request.data()["method"].as_str() {
+            Some("getinfo") => json!({ "chainname": "testchain", "nodeaddress": "test-node-address" }),
+            Some("getblockchaininfo") => json!({ "blocks": 0 }),
+            Some("getnetworkinfo") => json!({ "connections": 0 }),
+            Some("getpeerinfo" | "liststreams" | "listaddresses") => json!([]),
+            Some("getblock") => json!({ "height": 0, "hash": "genesis" }),
+            method => panic!("Unexpected RPC method: {method:?}"),
+        };
+        json!({ "result": result, "error": null })
+    });
+
+    let page = app
+        .get("/admin/blockchain-explorer")
+        .acting_as(&user)
+        .await
+        .assert_inertia();
+    page.equals("snapshot.overview", Value::Null)
+        .equals("snapshot.updatedAt", Value::Null)
+        .equals("snapshot.health.status", "unhealthy")
+        .satisfies("snapshot.error", |error: String| !error.is_empty())
+        .missing("mirrorStatus");
+
+    let rpc_count = http.sent().len();
+    page.reload_only(&["mirrorStatus"])
+        .await
+        .missing("snapshot")
+        .equals("mirrorStatus.total_records", 0)
+        .satisfies("mirrorStatus.stream_names", |names: Value| {
+            names["file.metadata"] == "File Metadata"
+        });
+    http.assert_sent_count(rpc_count);
+
+    online.store(true, Ordering::Relaxed);
+    page.reload_only(&["snapshot"])
+        .await
+        .missing("mirrorStatus")
+        .equals("snapshot.error", Value::Null)
+        .equals("snapshot.overview.blocks", 0)
+        .equals("snapshot.health.status", "healthy")
+        .satisfies("snapshot.updatedAt", |updated_at: String| !updated_at.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test(app = multichain_app)]
+async fn explorer_access_does_not_grant_access_to_mirror_data(app: Application) -> laravel::Result<()> {
+    let user = admin().await?;
+    let registrar = laravel::resolve::<PermissionRegistrar>().await?;
+    let role = registrar.find_or_create_role("admin", "web", None).await?;
+    role.revoke_permission_to("manage users").await?;
+    let http = client::fake();
+
+    let page = app
+        .get("/admin/blockchain-explorer")
+        .acting_as(&user)
+        .await
+        .assert_inertia();
+    page.component("admin/blockchain-explorer")
+        .equals("canViewMirror", false)
+        .missing("mirrorStatus");
+
+    let rpc_count = http.sent().len();
+    app.get("/admin/blockchain-explorer")
+        .acting_as(&user)
+        .header("X-Inertia", "true")
+        .header("X-Inertia-Version", &page.page().version)
+        .header("X-Inertia-Partial-Component", "admin/blockchain-explorer")
+        .header("X-Inertia-Partial-Data", "mirrorStatus")
+        .await
+        .assert_inertia()
+        .equals("canViewMirror", false)
+        .missing("mirrorStatus")
+        .missing("snapshot");
+    http.assert_sent_count(rpc_count);
+
+    app.get("/admin/integrity-breaches/mirror-status")
+        .acting_as(&user)
+        .await
+        .assert_forbidden();
 
     Ok(())
 }

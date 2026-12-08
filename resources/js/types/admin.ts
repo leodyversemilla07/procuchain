@@ -159,7 +159,7 @@ export interface AddressInfo {
 export interface PeerInfo {
     id: number;
     addr: string;
-    addrlocal?: string;
+    addrlocal: string | null;
     services: string;
     relaytxes: boolean;
     lastsend: number;
@@ -168,9 +168,9 @@ export interface PeerInfo {
     bytesrecv: number;
     conntime: number;
     timeoffset: number;
-    pingtime?: number;
-    minping?: number;
-    pingwait?: number;
+    pingtime: number | null;
+    minping: number | null;
+    pingwait: number | null;
     version: number;
     subver: string;
     inbound: boolean;
@@ -203,9 +203,9 @@ export interface HealthStatus {
 }
 
 export interface SearchResults {
-    block?: object;
-    transaction?: object;
-    address?: object;
+    block?: Record<string, unknown>;
+    transaction?: Record<string, unknown>;
+    address?: Record<string, unknown>;
 }
 
 export interface BlockchainExplorerData {
@@ -215,5 +215,25 @@ export interface BlockchainExplorerData {
     addresses: AddressInfo[];
     peers: PeerInfo[];
     health: HealthStatus | null;
-    error?: string;
+    error: string | null;
+    updatedAt: string | null;
+}
+
+interface MirrorStatus {
+    total_records: number;
+    unresolved_breaches: number;
+    last_sync: string | null;
+    last_verified: string | null;
+    last_audit_run: string | null;
+    pending_repairs: number;
+    stream_counts: Record<string, number>;
+    stream_names: Record<string, string>;
+    breach_counts: Record<string, number>;
+}
+
+export interface BlockchainExplorerProps {
+    snapshot: BlockchainExplorerData;
+    streamNames: Record<string, string>;
+    canViewMirror: boolean;
+    mirrorStatus?: MirrorStatus | null;
 }

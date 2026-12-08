@@ -27,8 +27,8 @@ export function truncateHash(hash: string, length: number = 10): string {
     return hash.length > length ? `${hash.substring(0, length)}...` : hash;
 }
 
-export function formatPingTime(pingtime?: number): string {
-    if (!pingtime) {
+export function formatPingTime(pingtime?: number | null): string {
+    if (pingtime == null) {
         return 'N/A';
     }
 
