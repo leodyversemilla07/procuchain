@@ -1,6 +1,5 @@
 import BlockIpConfirmationDialog from '@/components/admin/block-ip-confirmation-dialog';
 import { HeroCard } from '@/components/hero-card';
-import { Pagination } from '@/components/pagination';
 import { StatsGrid } from '@/components/stats-grid';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +16,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -24,6 +24,13 @@ import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationNext,
+    PaginationPrevious,
+} from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
     type LoginLog,
@@ -251,6 +258,13 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
         setPageSize(size);
         setCombinedPage(1);
     };
+
+    const canGoPrevious = combinedPage > 1;
+    const canGoNext = combinedPage < totalCombinedPages;
+    const pageSizeItems = [
+        ...[10, 25, 50, 100, 250].map((size) => ({ value: String(size), label: String(size) })),
+        { value: '9999', label: 'All' },
+    ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -1091,14 +1105,59 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
 
                         {paginatedCombinedLogs.length > 0 && (
                             <CardFooter className="justify-end">
-                                <Pagination
-                                    pageIndex={combinedPage - 1}
-                                    pageSize={pageSize}
-                                    pageCount={totalCombinedPages}
-                                    totalItems={combinedFilteredAndSortedLogs.length}
-                                    onPageChange={(index) => setCombinedPage(index + 1)}
-                                    onPageSizeChange={handlePageSizeChange}
-                                />
+                                <div className="flex w-full flex-wrap items-center justify-between gap-4">
+                                    <Field orientation="horizontal" className="w-fit">
+                                        <FieldLabel htmlFor="login-logs-rows-per-page">Rows per page</FieldLabel>
+                                        <Select
+                                            items={pageSizeItems}
+                                            value={String(pageSize)}
+                                            onValueChange={(value) => {
+                                                if (value !== null) handlePageSizeChange(Number(value));
+                                            }}
+                                        >
+                                            <SelectTrigger className="w-20" id="login-logs-rows-per-page">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent align="start">
+                                                <SelectGroup>
+                                                    {pageSizeItems.map(({ value, label }) => (
+                                                        <SelectItem key={value} value={value}>
+                                                            {label}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </Field>
+                                    <Pagination className="mx-0 w-auto">
+                                        <PaginationContent>
+                                            <PaginationItem>
+                                                <PaginationPrevious
+                                                    href={canGoPrevious ? '#' : undefined}
+                                                    aria-disabled={!canGoPrevious || undefined}
+                                                    tabIndex={canGoPrevious ? undefined : -1}
+                                                    className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                                                    onClick={(event) => {
+                                                        event.preventDefault();
+                                                        if (canGoPrevious) setCombinedPage(combinedPage - 1);
+                                                    }}
+                                                />
+                                            </PaginationItem>
+                                            <PaginationItem>
+                                                <PaginationNext
+                                                    href={canGoNext ? '#' : undefined}
+                                                    aria-disabled={!canGoNext || undefined}
+                                                    tabIndex={canGoNext ? undefined : -1}
+                                                    className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                                                    onClick={(event) => {
+                                                        event.preventDefault();
+                                                        if (canGoNext) setCombinedPage(combinedPage + 1);
+                                                    }}
+                                                />
+                                            </PaginationItem>
+                                        </PaginationContent>
+                                    </Pagination>
+                                </div>
                             </CardFooter>
                         )}
                     </Card>

@@ -14,22 +14,42 @@ import { ArrowDownIcon, ArrowUpDown, ArrowUpIcon } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { ErrorState } from '@/components/error-state';
-import { Pagination } from '@/components/pagination';
 import { LoadingSkeleton } from '@/components/procurements-list/loading-skeleton';
 import { MobileCardView } from '@/components/procurements-list/mobile-card-view';
 import { ProcurementBulkActionsBar } from '@/components/procurements-list/procurement-bulk-actions-bar';
-import { ProcurementFiltersToolbar, type ProcurementFilterOption } from '@/components/procurements-list/procurement-filters-toolbar';
+import {
+    ProcurementFiltersToolbar,
+    type ProcurementFilterOption,
+} from '@/components/procurements-list/procurement-filters-toolbar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldLabel } from '@/components/ui/field';
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationNext,
+    PaginationPrevious,
+} from '@/components/ui/pagination';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { exportProcurementsToCSV } from '@/lib/csv';
 import { cn } from 'cn';
 import { ProcurementListItem } from '@/types';
 
 // Re-export cell components for backwards compatibility
-export { BadgeCell, DocumentCountCell, IdCell, LastUpdatedCell, ModeCell, StageCell, StatusCell, TitleCell } from './cells';
+export {
+    BadgeCell,
+    DocumentCountCell,
+    IdCell,
+    LastUpdatedCell,
+    ModeCell,
+    StageCell,
+    StatusCell,
+    TitleCell,
+} from './cells';
 
 interface DataTableCheckboxProps {
     checked: boolean;
@@ -74,7 +94,13 @@ export interface ProcurementsDataTableProps {
     onArchivedChange?: (archived: boolean) => void;
 }
 
-export function DataTableCheckbox({ checked, indeterminate = false, onCheckedChange, disabled = false, title }: DataTableCheckboxProps) {
+export function DataTableCheckbox({
+    checked,
+    indeterminate = false,
+    onCheckedChange,
+    disabled = false,
+    title,
+}: DataTableCheckboxProps) {
     return (
         <div className="flex h-full w-full min-w-6 items-center justify-center">
             <Checkbox
@@ -89,9 +115,17 @@ export function DataTableCheckbox({ checked, indeterminate = false, onCheckedCha
     );
 }
 
-export function DataTableColumnHeader<TData, TValue>({ column, title, className }: DataTableColumnHeaderProps<TData, TValue>) {
+export function DataTableColumnHeader<TData, TValue>({
+    column,
+    title,
+    className,
+}: DataTableColumnHeaderProps<TData, TValue>) {
     if (!column.getCanSort()) {
-        return <div className={cn('text-muted-foreground text-xs font-medium tracking-wide uppercase', className)}>{title}</div>;
+        return (
+            <div className={cn('text-muted-foreground text-xs font-medium tracking-wide uppercase', className)}>
+                {title}
+            </div>
+        );
     }
 
     const isSorted = column.getIsSorted();
@@ -99,7 +133,12 @@ export function DataTableColumnHeader<TData, TValue>({ column, title, className 
     return (
         <div className={cn('flex items-center gap-2', className)}>
             <div className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{title}</div>
-            <Button variant="ghost" size="sm" onClick={() => column.toggleSorting(isSorted === 'asc')} className="h-8 w-8 p-0">
+            <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => column.toggleSorting(isSorted === 'asc')}
+                className="h-8 w-8 p-0"
+            >
                 {isSorted === 'desc' ? <ArrowDownIcon /> : isSorted === 'asc' ? <ArrowUpIcon /> : <ArrowUpDown />}
                 <span className="sr-only">Toggle sort</span>
             </Button>
@@ -192,12 +231,17 @@ export function ProcurementsDataTable({
         );
     if (data.length === 0) {
         // Check URL params for active filters
-        const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+        const params =
+            typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
         const hasSearch = Boolean(params.get('search'));
         const hasStage = params.get('stage') && params.get('stage') !== 'all';
         const hasFilters = hasSearch || hasStage || isArchived;
 
-        const title = hasFilters ? (isArchived ? 'No archived procurements' : 'No procurements match your search') : 'No procurements available yet';
+        const title = hasFilters
+            ? isArchived
+                ? 'No archived procurements'
+                : 'No procurements match your search'
+            : 'No procurements available yet';
         const description = hasFilters
             ? isArchived
                 ? 'There are no archived procurements at this time. Switch to Active to view current procurements.'
@@ -208,23 +252,28 @@ export function ProcurementsDataTable({
 
         return (
             <Card className="overflow-hidden">
-                {searchValue !== undefined && onSearchChange && stageValue !== undefined && onStageChange && stageOptions && onRefresh && (
-                    <CardHeader className="pb-4">
-                        <ProcurementFiltersToolbar
-                            searchValue={searchValue}
-                            onSearchChange={onSearchChange}
-                            stageValue={stageValue}
-                            onStageChange={onStageChange}
-                            stageOptions={stageOptions}
-                            onRefresh={onRefresh}
-                            refreshDisabled={refreshDisabled}
-                            isRefreshing={isRefreshing}
-                            lastRefreshed={lastRefreshed}
-                            isArchived={isArchived}
-                            onArchivedChange={onArchivedChange}
-                        />
-                    </CardHeader>
-                )}
+                {searchValue !== undefined &&
+                    onSearchChange &&
+                    stageValue !== undefined &&
+                    onStageChange &&
+                    stageOptions &&
+                    onRefresh && (
+                        <CardHeader className="pb-4">
+                            <ProcurementFiltersToolbar
+                                searchValue={searchValue}
+                                onSearchChange={onSearchChange}
+                                stageValue={stageValue}
+                                onStageChange={onStageChange}
+                                stageOptions={stageOptions}
+                                onRefresh={onRefresh}
+                                refreshDisabled={refreshDisabled}
+                                isRefreshing={isRefreshing}
+                                lastRefreshed={lastRefreshed}
+                                isArchived={isArchived}
+                                onArchivedChange={onArchivedChange}
+                            />
+                        </CardHeader>
+                    )}
                 <CardContent className="flex justify-center px-6 py-12">
                     <Empty>
                         <EmptyHeader>
@@ -254,6 +303,16 @@ export function ProcurementsDataTable({
         );
     }
 
+    const currentPageIndex = pageIndex ?? 0;
+    const rowsPerPage = pageSize ?? 10;
+    const pageCount = Math.ceil((serverTotal ?? 0) / rowsPerPage);
+    const canGoPrevious = !!onNavigatePage && currentPageIndex > 0;
+    const canGoNext = !!onNavigatePage && currentPageIndex < pageCount - 1;
+    const pageSizeItems = [
+        ...[10, 25, 50, 100, 250].map((size) => ({ value: String(size), label: String(size) })),
+        { value: '9999', label: 'All' },
+    ];
+
     return (
         <div className="w-full">
             <ProcurementBulkActionsBar
@@ -266,53 +325,12 @@ export function ProcurementsDataTable({
             {/* Mobile Card View (visible on small screens) */}
             <div className="flex flex-col gap-3 md:hidden">
                 {/* Mobile Filters */}
-                {searchValue !== undefined && onSearchChange && stageValue !== undefined && onStageChange && stageOptions && onRefresh && (
-                    <ProcurementFiltersToolbar
-                        searchValue={searchValue}
-                        onSearchChange={onSearchChange}
-                        stageValue={stageValue}
-                        onStageChange={onStageChange}
-                        stageOptions={stageOptions}
-                        onRefresh={onRefresh}
-                        refreshDisabled={refreshDisabled}
-                        isRefreshing={isRefreshing}
-                        lastRefreshed={lastRefreshed}
-                        isArchived={isArchived}
-                        onArchivedChange={onArchivedChange}
-                    />
-                )}
-                {table.getRowModel().rows.map((row) => (
-                    <MobileCardView
-                        key={row.id}
-                        procurement={row.original}
-                        selected={row.getIsSelected()}
-                        onSelect={(checked) => row.toggleSelected(checked)}
-                        onOpenPreProcurementDialog={onOpenPreProcurementDialog}
-                        onOpenPreBidDialog={onOpenPreBidDialog}
-                        onOpenSupplementalBidBulletinDialog={onOpenSupplementalBidBulletinDialog}
-                        userRole={userRole}
-                    />
-                ))}
-
-                {/* Mobile Pagination */}
-                {table.getRowModel().rows.length > 0 && (
-                    <div className="flex justify-center pt-4">
-                        <Pagination
-                            pageIndex={pageIndex ?? 0}
-                            pageSize={pageSize ?? 10}
-                            pageCount={serverTotal ? Math.max(1, Math.ceil(serverTotal / (pageSize ?? 10))) : 1}
-                            totalItems={serverTotal ?? 0}
-                            onPageChange={onNavigatePage!}
-                            onPageSizeChange={onChangePageSize!}
-                        />
-                    </div>
-                )}
-            </div>
-
-            {/* Desktop Table View (hidden on small screens) */}
-            <Card className="hidden overflow-hidden md:block">
-                <CardHeader className="pb-4">
-                    {searchValue !== undefined && onSearchChange && stageValue !== undefined && onStageChange && stageOptions && onRefresh && (
+                {searchValue !== undefined &&
+                    onSearchChange &&
+                    stageValue !== undefined &&
+                    onStageChange &&
+                    stageOptions &&
+                    onRefresh && (
                         <ProcurementFiltersToolbar
                             searchValue={searchValue}
                             onSearchChange={onSearchChange}
@@ -327,6 +345,43 @@ export function ProcurementsDataTable({
                             onArchivedChange={onArchivedChange}
                         />
                     )}
+                {table.getRowModel().rows.map((row) => (
+                    <MobileCardView
+                        key={row.id}
+                        procurement={row.original}
+                        selected={row.getIsSelected()}
+                        onSelect={(checked) => row.toggleSelected(checked)}
+                        onOpenPreProcurementDialog={onOpenPreProcurementDialog}
+                        onOpenPreBidDialog={onOpenPreBidDialog}
+                        onOpenSupplementalBidBulletinDialog={onOpenSupplementalBidBulletinDialog}
+                        userRole={userRole}
+                    />
+                ))}
+            </div>
+
+            {/* Desktop Table View (hidden on small screens) */}
+            <Card className="hidden overflow-hidden md:block">
+                <CardHeader className="pb-4">
+                    {searchValue !== undefined &&
+                        onSearchChange &&
+                        stageValue !== undefined &&
+                        onStageChange &&
+                        stageOptions &&
+                        onRefresh && (
+                            <ProcurementFiltersToolbar
+                                searchValue={searchValue}
+                                onSearchChange={onSearchChange}
+                                stageValue={stageValue}
+                                onStageChange={onStageChange}
+                                stageOptions={stageOptions}
+                                onRefresh={onRefresh}
+                                refreshDisabled={refreshDisabled}
+                                isRefreshing={isRefreshing}
+                                lastRefreshed={lastRefreshed}
+                                isArchived={isArchived}
+                                onArchivedChange={onArchivedChange}
+                            />
+                        )}
                 </CardHeader>
                 <CardContent className="px-0 py-0">
                     <div className="overflow-x-auto">
@@ -335,10 +390,17 @@ export function ProcurementsDataTable({
                                 {table.getHeaderGroups().map((headerGroup) => (
                                     <TableRow key={headerGroup.id}>
                                         {headerGroup.headers.map((header) => {
-                                            const columnMeta = header.column.columnDef.meta as { className?: string } | undefined;
+                                            const columnMeta = header.column.columnDef.meta as
+                                                | { className?: string }
+                                                | undefined;
                                             return (
                                                 <TableHead key={header.id} className={columnMeta?.className}>
-                                                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                                    {header.isPlaceholder
+                                                        ? null
+                                                        : flexRender(
+                                                              header.column.columnDef.header,
+                                                              header.getContext(),
+                                                          )}
                                                 </TableHead>
                                             );
                                         })}
@@ -354,7 +416,9 @@ export function ProcurementsDataTable({
                                             className={row.getIsSelected() ? 'bg-muted/50' : ''}
                                         >
                                             {row.getVisibleCells().map((cell) => {
-                                                const columnMeta = cell.column.columnDef.meta as { className?: string } | undefined;
+                                                const columnMeta = cell.column.columnDef.meta as
+                                                    | { className?: string }
+                                                    | undefined;
                                                 return (
                                                     <TableCell key={cell.id} className={columnMeta?.className}>
                                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -374,17 +438,62 @@ export function ProcurementsDataTable({
                         </Table>
                     </div>
                 </CardContent>
-                <CardFooter className="justify-end border-t">
-                    <Pagination
-                        pageIndex={pageIndex ?? 0}
-                        pageSize={pageSize ?? 10}
-                        pageCount={serverTotal ? Math.max(1, Math.ceil(serverTotal / (pageSize ?? 10))) : 1}
-                        totalItems={serverTotal ?? 0}
-                        onPageChange={onNavigatePage!}
-                        onPageSizeChange={onChangePageSize!}
-                    />
-                </CardFooter>
             </Card>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+                {onChangePageSize && (
+                    <Field orientation="horizontal" className="w-fit">
+                        <FieldLabel htmlFor="procurements-rows-per-page">Rows per page</FieldLabel>
+                        <Select
+                            items={pageSizeItems}
+                            value={String(rowsPerPage)}
+                            onValueChange={(value) => {
+                                if (value !== null) onChangePageSize(Number(value));
+                            }}
+                        >
+                            <SelectTrigger className="w-20" id="procurements-rows-per-page">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent align="start">
+                                <SelectGroup>
+                                    {pageSizeItems.map(({ value, label }) => (
+                                        <SelectItem key={value} value={value}>
+                                            {label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                )}
+                <Pagination className="mx-0 w-auto">
+                    <PaginationContent>
+                        <PaginationItem>
+                            <PaginationPrevious
+                                href={canGoPrevious ? '#' : undefined}
+                                aria-disabled={!canGoPrevious || undefined}
+                                tabIndex={canGoPrevious ? undefined : -1}
+                                className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    if (canGoPrevious) onNavigatePage?.(currentPageIndex - 1);
+                                }}
+                            />
+                        </PaginationItem>
+                        <PaginationItem>
+                            <PaginationNext
+                                href={canGoNext ? '#' : undefined}
+                                aria-disabled={!canGoNext || undefined}
+                                tabIndex={canGoNext ? undefined : -1}
+                                className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    if (canGoNext) onNavigatePage?.(currentPageIndex + 1);
+                                }}
+                            />
+                        </PaginationItem>
+                    </PaginationContent>
+                </Pagination>
+            </div>
         </div>
     );
 }

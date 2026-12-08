@@ -1,7 +1,6 @@
 import UserDetailsSheet from '@/components/admin/user-details-sheet';
 import UserLoginHistorySheet from '@/components/admin/user-login-history-sheet';
 import { HeroCard } from '@/components/hero-card';
-import { Pagination } from '@/components/pagination';
 import { StatsGrid } from '@/components/stats-grid';
 import {
     AlertDialog,
@@ -15,7 +14,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
@@ -42,6 +41,13 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationNext,
+    PaginationPrevious,
+} from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useUserManagement } from '@/hooks/use-user-management';
@@ -184,6 +190,14 @@ export default function AdminUserManagement() {
             setIsResetPasswordDialogOpen(false);
         }
     };
+
+    const { pageSize } = table.getState().pagination;
+    const canGoPrevious = table.getCanPreviousPage();
+    const canGoNext = table.getCanNextPage();
+    const pageSizeItems = [
+        ...[10, 25, 50, 100, 250].map((size) => ({ value: String(size), label: String(size) })),
+        { value: '9999', label: 'All' },
+    ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -503,16 +517,6 @@ export default function AdminUserManagement() {
                                         </TableBody>
                                     </Table>
                                 </CardContent>
-                                <CardFooter className="justify-end border-t px-6 py-5">
-                                    <Pagination
-                                        pageIndex={table.getState().pagination.pageIndex}
-                                        pageSize={table.getState().pagination.pageSize}
-                                        pageCount={table.getPageCount()}
-                                        totalItems={table.getFilteredRowModel().rows.length}
-                                        onPageChange={table.setPageIndex}
-                                        onPageSizeChange={table.setPageSize}
-                                    />
-                                </CardFooter>
                             </Card>
                         )}
 
@@ -675,16 +679,62 @@ export default function AdminUserManagement() {
                                               );
                                           })}
                                 </div>
-                                <div className="mt-4 flex justify-center">
-                                    <Pagination
-                                        pageIndex={table.getState().pagination.pageIndex}
-                                        pageSize={table.getState().pagination.pageSize}
-                                        pageCount={table.getPageCount()}
-                                        totalItems={table.getFilteredRowModel().rows.length}
-                                        onPageChange={table.setPageIndex}
-                                        onPageSizeChange={table.setPageSize}
-                                    />
-                                </div>
+                            </div>
+                        )}
+
+                        {filteredUsers.length > 0 && (
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <Field orientation="horizontal" className="w-fit">
+                                    <FieldLabel htmlFor="user-management-rows-per-page">Rows per page</FieldLabel>
+                                    <Select
+                                        items={pageSizeItems}
+                                        value={String(pageSize)}
+                                        onValueChange={(value) => {
+                                            if (value !== null) table.setPageSize(Number(value));
+                                        }}
+                                    >
+                                        <SelectTrigger className="w-20" id="user-management-rows-per-page">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent align="start">
+                                            <SelectGroup>
+                                                {pageSizeItems.map(({ value, label }) => (
+                                                    <SelectItem key={value} value={value}>
+                                                        {label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                                <Pagination className="mx-0 w-auto">
+                                    <PaginationContent>
+                                        <PaginationItem>
+                                            <PaginationPrevious
+                                                href={canGoPrevious ? '#' : undefined}
+                                                aria-disabled={!canGoPrevious || undefined}
+                                                tabIndex={canGoPrevious ? undefined : -1}
+                                                className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                                                onClick={(event) => {
+                                                    event.preventDefault();
+                                                    if (canGoPrevious) table.previousPage();
+                                                }}
+                                            />
+                                        </PaginationItem>
+                                        <PaginationItem>
+                                            <PaginationNext
+                                                href={canGoNext ? '#' : undefined}
+                                                aria-disabled={!canGoNext || undefined}
+                                                tabIndex={canGoNext ? undefined : -1}
+                                                className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                                                onClick={(event) => {
+                                                    event.preventDefault();
+                                                    if (canGoNext) table.nextPage();
+                                                }}
+                                            />
+                                        </PaginationItem>
+                                    </PaginationContent>
+                                </Pagination>
                             </div>
                         )}
                     </>
