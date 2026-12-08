@@ -1,13 +1,24 @@
-import { CompletionDialog } from '@/components/procurement/stage-upload/completion-dialog';
-import { DeliveryDetailsPanel } from '@/components/procurement/stage-upload/delivery-details-panel';
-import { DocumentUploadList } from '@/components/procurement/stage-upload/document-upload-list';
-import { StageCompletionFooter } from '@/components/procurement/stage-upload/stage-completion-footer';
-import type { ConfirmDialogState, StageUploadProcurement } from '@/components/procurement/stage-upload/types';
-import { UploadConfirmDialog } from '@/components/procurement/stage-upload/upload-confirm-dialog';
-import { WorkflowProgressPanel } from '@/components/procurement/stage-upload/workflow-progress-panel';
+import { DatePickerInput } from '@/components/date-picker';
+import FileUploadArea from '@/components/file-upload-area';
 import { HeroCard } from '@/components/hero-card';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { Spinner } from '@/components/ui/spinner';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useBlockchainJob } from '@/hooks/use-blockchain-job';
 import { useStageActions } from '@/hooks/use-stage-actions';
 import AppLayout from '@/layouts/app-layout';
@@ -24,13 +35,38 @@ import {
     getProcurementDetailBreadcrumb,
     getProcurementsListBreadcrumb,
 } from '@/utils/breadcrumbs';
-import { Head, router, usePage } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2, FileCheck2, FileText, LoaderCircle, RotateCcw } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    AlertCircle,
+    ArrowRight,
+    CheckCircle2,
+    Clock,
+    FileCheck2,
+    FileText,
+    LoaderCircle,
+    Lock,
+    MapPin,
+    RotateCcw,
+} from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+interface ConfirmDialogState {
+    open: boolean;
+    documentValue: string;
+    documentName: string;
+}
+
 interface StageUploadProps {
-    procurement: StageUploadProcurement & {
+    procurement: {
+        pr_number: string;
+        title: string;
+        status?: string;
+        stage_value?: string;
+        current_stage?: string | null;
+        delivery_location?: string | null;
+        delivery_date?: string | null;
+        delivery_term_days?: number | null;
         blockchain_write_status: string;
     };
     workflowInfo?: WorkflowInfo;
@@ -97,6 +133,10 @@ export default function StageUpload({
         [uploadedDocuments],
     );
 
+    const documentOptions = [
+        ...(documentGuide?.required_documents ?? []),
+        ...(documentGuide?.optional_documents ?? []),
+    ];
     const uploadedRequiredCount = getUploadedRequiredCount(documentGuide, publishedDocumentTypes);
     const uploadedOptionalCount = getUploadedOptionalCount(documentGuide, publishedDocumentTypes);
     const completionPercentage = getStageCompletionPercentage(documentGuide, uploadedRequiredCount);
@@ -292,54 +332,360 @@ export default function StageUpload({
                 />
 
                 <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
-                    <WorkflowProgressPanel
-                        procurement={procurement}
-                        workflowInfo={workflowInfo}
-                        documentGuide={documentGuide}
-                        completionPercentage={completionPercentage}
-                        uploadedRequiredCount={uploadedRequiredCount}
-                        uploadedOptionalCount={uploadedOptionalCount}
-                    >
-                        {procurement.stage_value === 'notice_to_proceed' && (
-                            <DeliveryDetailsPanel
-                                deliveryForm={deliveryForm}
-                                isStageCompleted={isStageCompleted}
-                                deliveryDetailsSaved={deliveryDetailsSaved}
-                                isStageFuture={isStageFuture}
-                                isSavingDelivery={isSavingDelivery}
-                                onDeliveryFormChange={handleDeliveryFormChange}
-                                onSaveDeliveryDetails={handleSaveDeliveryDetails}
-                            />
-                        )}
-                    </WorkflowProgressPanel>
+                    <Card className="border-sidebar-border/70 dark:border-sidebar-border h-fit shadow-md">
+                        <CardHeader className="border-b pb-4">
+                            <CardTitle className="text-muted-foreground flex items-center gap-2 text-xs font-semibold tracking-tight uppercase">
+                                <Clock className="h-3.5 w-3.5" />
+                                Workflow Progress
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex flex-col gap-6 p-6">
+                            {workflowInfo && (
+                                <div className="flex flex-col gap-6">
+                                    <div className="flex items-center justify-between gap-2">
+                                        {workflowInfo.mode && (
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger
+                                                        render={
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="bg-primary/5 text-primary border-primary/20 cursor-help"
+                                                            >
+                                                                {workflowInfo.mode.display_name}
+                                                            </Badge>
+                                                        }
+                                                    />
+                                                    <TooltipContent side="bottom" className="max-w-sm">
+                                                        <p className="text-sm">{workflowInfo.mode.description}</p>
+                                                        <p className="text-muted-foreground mt-1 text-xs">
+                                                            Reference: NGPA IRR {workflowInfo.mode.irr_section}
+                                                        </p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        )}
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-2.5">
+                                        {workflowInfo.workflow.stages.map((stage, index) => (
+                                            <TooltipProvider key={stage.value}>
+                                                <Tooltip>
+                                                    <TooltipTrigger
+                                                        render={
+                                                            <Link
+                                                                href={stage.url || '#'}
+                                                                className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all hover:scale-110 ${
+                                                                    stage.value === procurement.stage_value
+                                                                        ? 'bg-primary border-primary text-primary-foreground ring-primary/20 ring-4'
+                                                                        : stage.is_completed
+                                                                          ? 'bg-primary/100 border-green-500 text-white shadow-sm'
+                                                                          : stage.is_optional
+                                                                            ? 'border-muted-foreground/40 text-muted-foreground/40 border-dashed'
+                                                                            : 'border-muted-foreground/20 text-muted-foreground/20 bg-muted/30'
+                                                                }`}
+                                                            >
+                                                                {stage.is_completed ? (
+                                                                    <CheckCircle2 />
+                                                                ) : (
+                                                                    <span className="text-xs font-bold">
+                                                                        {index + 1}
+                                                                    </span>
+                                                                )}
+                                                            </Link>
+                                                        }
+                                                    />
+                                                    <TooltipContent side="right" className="flex flex-col gap-1">
+                                                        <span className="font-bold">{stage.display_name}</span>
+                                                        <span className="text-[10px] opacity-70">Step {index + 1}</span>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        ))}
+                                    </div>
+
+                                    {documentGuide && (
+                                        <div className="flex flex-col gap-3 border-t pt-4">
+                                            <div className="flex items-center justify-between text-xs font-bold">
+                                                <span className="text-muted-foreground tracking-wider uppercase">
+                                                    Completion
+                                                </span>
+                                                <span className="text-primary">{completionPercentage}%</span>
+                                            </div>
+                                            <Progress value={completionPercentage} className="h-2 rounded-full" />
+                                            <p className="text-muted-foreground text-[10px] italic">
+                                                {uploadedRequiredCount} of {documentGuide.counts.required_count}{' '}
+                                                required
+                                                {documentGuide.counts.optional_count > 0 && (
+                                                    <>
+                                                        {' '}
+                                                        &middot; {uploadedOptionalCount} of{' '}
+                                                        {documentGuide.counts.optional_count} optional
+                                                    </>
+                                                )}
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    <div className="flex flex-col gap-2 border-t pt-4 text-[10px]">
+                                        <div className="flex items-center gap-2">
+                                            <div className="bg-primary h-2 w-2 rounded-full" />{' '}
+                                            <span>Current Stage</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <div className="bg-primary/100 h-2 w-2 rounded-full" />{' '}
+                                            <span>Completed</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <div className="bg-muted/30 border-muted-foreground/20 h-2 w-2 rounded-full border" />
+                                            <span>Pending</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <div className="border-muted-foreground/50 h-2 w-2 rounded-full border border-dashed" />
+                                            <span>Optional</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {procurement.stage_value === 'notice_to_proceed' && (
+                                <div className="mt-4 flex flex-col gap-4 border-t pt-6">
+                                    <h4 className="text-muted-foreground flex items-center gap-2 text-xs font-bold uppercase">
+                                        <MapPin className="h-3.5 w-3.5" />
+                                        Delivery Info
+                                    </h4>
+                                    <div className="flex flex-col gap-3">
+                                        <div className="flex flex-col gap-1">
+                                            <Label className="text-[10px] tracking-tighter uppercase opacity-70">
+                                                Location
+                                            </Label>
+                                            <Input
+                                                value={deliveryForm.delivery_location}
+                                                onChange={(event) =>
+                                                    handleDeliveryFormChange('delivery_location', event.target.value)
+                                                }
+                                                disabled={isStageCompleted || deliveryDetailsSaved || isStageFuture}
+                                                className="bg-muted/30 h-8 text-xs"
+                                            />
+                                        </div>
+                                        <div className="flex flex-col gap-1">
+                                            <Label className="text-[10px] tracking-tighter uppercase opacity-70">
+                                                Date
+                                            </Label>
+                                            <DatePickerInput
+                                                id="delivery_date"
+                                                value={deliveryForm.delivery_date}
+                                                onChange={(value) => handleDeliveryFormChange('delivery_date', value)}
+                                                disabled={isStageCompleted || deliveryDetailsSaved || isStageFuture}
+                                            />
+                                        </div>
+                                        <div className="flex flex-col gap-1">
+                                            <Label className="text-[10px] tracking-tighter uppercase opacity-70">
+                                                Term (Days)
+                                            </Label>
+                                            <Input
+                                                type="number"
+                                                value={deliveryForm.delivery_term_days}
+                                                onChange={(event) =>
+                                                    handleDeliveryFormChange('delivery_term_days', event.target.value)
+                                                }
+                                                disabled={isStageCompleted || deliveryDetailsSaved || isStageFuture}
+                                                className="bg-muted/30 h-8 text-xs"
+                                            />
+                                        </div>
+                                        {!deliveryDetailsSaved && !isStageCompleted && !isStageFuture && (
+                                            <Button
+                                                onClick={handleSaveDeliveryDetails}
+                                                disabled={isSavingDelivery}
+                                                className="h-8 w-full text-xs"
+                                            >
+                                                {isSavingDelivery ? <Spinner /> : 'Save Details'}
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
 
                     <div className="flex flex-col gap-6 lg:col-span-2">
-                        <DocumentUploadList
-                            documentGuide={documentGuide}
-                            uploadedDocuments={publishedDocumentTypes}
-                            files={files}
-                            dragging={dragging}
-                            isStageCompleted={isStageCompleted}
-                            isStageFuture={isStageFuture}
-                            isUploading={isUploading}
-                            onFileChange={handleFileChange}
-                            onDragStateChange={handleDragStateChange}
-                            onFileDrop={handleFileDrop}
-                            onRemoveFile={handleRemoveFile}
-                            onUploadClick={handleUploadClick}
-                        />
+                        <Card className="border-sidebar-border/70 dark:border-sidebar-border min-h-[400px] shadow-md lg:col-span-2">
+                            <CardContent className="flex flex-col gap-8 p-6">
+                                {isStageFuture ? (
+                                    <div className="text-muted-foreground flex flex-col items-center justify-center py-20 text-center opacity-30">
+                                        <Lock size={48} className="mb-4" />
+                                        <h3 className="text-foreground text-lg font-semibold">Stage is Locked</h3>
+                                        <p className="mt-1 max-w-xs text-xs italic">
+                                            Please finish the current stage tasks first.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-col gap-6">
+                                        {documentGuide &&
+                                            documentOptions.map((document) => {
+                                                const isUploaded = publishedDocumentTypes.includes(document.value);
+                                                const isRequired = documentGuide.required_documents.some(
+                                                    (requiredDocument) => requiredDocument.value === document.value,
+                                                );
 
-                        <UploadedDocumentsCard documents={uploadedDocuments} documentGuide={documentGuide} />
+                                                return (
+                                                    <div
+                                                        key={document.value}
+                                                        className="bg-card/50 hover:bg-card relative rounded-2xl border p-5 transition-all hover:shadow-sm"
+                                                    >
+                                                        <div className="mb-4 flex items-start justify-between">
+                                                            <div className="flex flex-col gap-1 text-left">
+                                                                <div className="flex items-center gap-2">
+                                                                    <h4 className="text-base font-semibold">
+                                                                        {document.display_name}
+                                                                    </h4>
+                                                                    {isRequired && (
+                                                                        <Badge
+                                                                            variant="destructive"
+                                                                            className="h-4 px-1 text-[9px] font-bold uppercase"
+                                                                        >
+                                                                            Required
+                                                                        </Badge>
+                                                                    )}
+                                                                </div>
+                                                                {document.description && (
+                                                                    <p className="text-muted-foreground text-xs leading-relaxed">
+                                                                        {document.description}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                            {isUploaded && (
+                                                                <Badge className="bg-primary/100 hover:bg-primary py-0 text-[10px]">
+                                                                    <CheckCircle2 className="mr-1 h-3 w-3" /> UPLOADED
+                                                                </Badge>
+                                                            )}
+                                                        </div>
 
-                        <StageCompletionFooter
-                            isStageCompleted={isStageCompleted}
-                            isStageFuture={isStageFuture}
-                            nextStageInfo={nextStageInfo}
-                            allRequiredUploaded={allRequiredUploaded}
-                            isUploading={isUploading}
-                            isMarkingComplete={isMarkingComplete}
-                            onMarkComplete={() => setCompleteDialog(true)}
-                        >
+                                                        {!isUploaded && !isStageCompleted && (
+                                                            <div className="flex flex-col items-stretch gap-4 lg:flex-row">
+                                                                <div className="flex-1">
+                                                                    <FileUploadArea
+                                                                        label=""
+                                                                        file={files[document.value] || null}
+                                                                        isDragging={dragging[document.value] || false}
+                                                                        onFileChange={handleFileChange(document.value)}
+                                                                        onDragEnter={(event) => {
+                                                                            event.preventDefault();
+                                                                            handleDragStateChange(document.value, true);
+                                                                        }}
+                                                                        onDragLeave={(event) => {
+                                                                            event.preventDefault();
+                                                                            handleDragStateChange(
+                                                                                document.value,
+                                                                                false,
+                                                                            );
+                                                                        }}
+                                                                        onDragOver={(event) => event.preventDefault()}
+                                                                        onDrop={(event) => {
+                                                                            event.preventDefault();
+                                                                            handleDragStateChange(
+                                                                                document.value,
+                                                                                false,
+                                                                            );
+                                                                            handleFileDrop(
+                                                                                document.value,
+                                                                                event.dataTransfer.files[0] ?? null,
+                                                                            );
+                                                                        }}
+                                                                        onRemove={() =>
+                                                                            handleRemoveFile(document.value)
+                                                                        }
+                                                                        inputId={`file-${document.value}`}
+                                                                    />
+                                                                </div>
+                                                                <Button
+                                                                    onClick={() =>
+                                                                        handleUploadClick(
+                                                                            document.value,
+                                                                            document.display_name,
+                                                                        )
+                                                                    }
+                                                                    disabled={!files[document.value] || isUploading}
+                                                                    className="shadow-sm transition-transform active:scale-95 lg:h-auto lg:w-[120px]"
+                                                                >
+                                                                    {isUploading ? <Spinner /> : 'UPLOAD'}
+                                                                </Button>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Uploaded for this stage</CardTitle>
+                                <CardDescription>
+                                    Documents published to the blockchain for this procurement stage.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                                {uploadedDocuments.length === 0 ? (
+                                    <p className="text-muted-foreground rounded-lg border border-dashed py-8 text-center text-sm">
+                                        No documents uploaded yet.
+                                    </p>
+                                ) : (
+                                    uploadedDocuments.map((document) => {
+                                        const option = documentOptions.find(
+                                            (item) => item.value === document.document_type,
+                                        );
+                                        return (
+                                            <article
+                                                key={document.id}
+                                                className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                                            >
+                                                <FileText className="text-muted-foreground size-5" />
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="font-medium">
+                                                        {option?.display_name ?? document.document_type}
+                                                    </p>
+                                                    <p className="text-muted-foreground truncate text-sm">
+                                                        {document.filename}
+                                                    </p>
+                                                    {document.blockchain_write_error && (
+                                                        <p className="text-destructive mt-1 text-sm">
+                                                            {document.blockchain_write_error}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <Badge
+                                                    variant={
+                                                        document.blockchain_write_status === 'done'
+                                                            ? 'default'
+                                                            : document.blockchain_write_status === 'failed'
+                                                              ? 'destructive'
+                                                              : 'outline'
+                                                    }
+                                                >
+                                                    {document.blockchain_write_status === 'done' ? (
+                                                        <CheckCircle2 />
+                                                    ) : document.blockchain_write_status === 'pending' ? (
+                                                        <LoaderCircle className="animate-spin" />
+                                                    ) : (
+                                                        <AlertCircle />
+                                                    )}
+                                                    {document.blockchain_write_status === 'done'
+                                                        ? 'Published'
+                                                        : document.blockchain_write_status === 'failed'
+                                                          ? 'Failed'
+                                                          : 'Publishing'}
+                                                </Badge>
+                                            </article>
+                                        );
+                                    })
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        <CardFooter className="bg-muted/5 flex flex-col gap-4 rounded-b-xl border-t p-6">
                             {stageError && <p className="text-destructive text-sm">{stageError}</p>}
                             {documentGuide?.is_optional && (
                                 <button
@@ -361,103 +707,124 @@ export default function StageUpload({
                                     <RotateCcw className="size-3.5" /> Issue another bulletin
                                 </button>
                             )}
-                        </StageCompletionFooter>
+                            {isStageCompleted ? (
+                                <div className="bg-primary/100/10 flex w-full items-center justify-between rounded-xl border border-green-500/20 p-4">
+                                    <div className="text-primary flex items-center gap-3">
+                                        <CheckCircle2 className="h-5 w-5" />
+                                        <span className="text-xs font-bold tracking-tight uppercase">
+                                            Stage Complete
+                                        </span>
+                                    </div>
+                                    {nextStageInfo && (
+                                        <Button
+                                            variant="outline"
+                                            className="text-primary border-green-500/20 bg-white"
+                                            nativeButton={false}
+                                            render={<Link href={nextStageInfo.url} />}
+                                        >
+                                            NEXT: {nextStageInfo.name} <ArrowRight />
+                                        </Button>
+                                    )}
+                                </div>
+                            ) : isStageFuture ? (
+                                <Button disabled className="h-12 w-full font-black uppercase">
+                                    <Lock /> Locked
+                                </Button>
+                            ) : (
+                                <Button
+                                    disabled={!allRequiredUploaded || isUploading || isMarkingComplete}
+                                    onClick={() => setCompleteDialog(true)}
+                                    className="h-12 w-full text-sm font-bold tracking-tight uppercase shadow-lg transition-all hover:-translate-y-px active:translate-y-0"
+                                >
+                                    {isMarkingComplete ? <Spinner /> : <CheckCircle2 />}
+                                    Mark as Complete
+                                </Button>
+                            )}
+                        </CardFooter>
                     </div>
                 </div>
             </div>
 
-            <UploadConfirmDialog
-                dialog={confirmDialog}
-                isUploading={isUploading}
+            <AlertDialog
+                open={confirmDialog.open}
                 onOpenChange={(open) => {
                     if (!isUploading) {
                         setConfirmDialog((previous) => ({ ...previous, open }));
                     }
                 }}
-                onConfirm={() => void handleConfirmUpload()}
-            />
+            >
+                <AlertDialogContent className="rounded-2xl">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-2xl font-black">Confirm Upload</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Attach <strong>{confirmDialog.documentName}</strong> to the blockchain?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isUploading} className="rounded-lg">
+                            Wait, go back
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={() => void handleConfirmUpload()}
+                            disabled={isUploading}
+                            className="rounded-lg px-8"
+                        >
+                            {isUploading ? <Spinner /> : null}
+                            Confirm
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
-            <CompletionDialog
+            <AlertDialog
                 open={completeDialog}
-                isMarkingComplete={isMarkingComplete}
-                stageName={documentGuide?.stage_display_name ?? 'this stage'}
-                prNumber={procurement.pr_number}
                 onOpenChange={(open) => {
                     if (!isMarkingComplete) {
                         setCompleteDialog(open);
                     }
                 }}
-                onConfirm={() => void handleMarkComplete()}
-            />
+            >
+                <AlertDialogContent className="rounded-2xl">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-2xl font-black">
+                            {isMarkingComplete ? 'Processing...' : 'Mark Stage as Complete?'}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {isMarkingComplete ? (
+                                <span className="flex items-center gap-2">
+                                    <Spinner className="h-4 w-4" />
+                                    Recording on blockchain. Please wait...
+                                </span>
+                            ) : (
+                                <>
+                                    This will finalize{' '}
+                                    <strong>{documentGuide?.stage_display_name ?? 'this stage'}</strong> for{' '}
+                                    <strong>{procurement.pr_number}</strong> and record it on the blockchain. This
+                                    action cannot be undone.
+                                </>
+                            )}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isMarkingComplete} className="rounded-lg">
+                            Cancel
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={() => void handleMarkComplete()}
+                            disabled={isMarkingComplete}
+                            className="rounded-lg px-8"
+                        >
+                            {isMarkingComplete ? (
+                                <span className="flex items-center gap-2">
+                                    <Spinner /> Processing...
+                                </span>
+                            ) : (
+                                'Confirm'
+                            )}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </AppLayout>
-    );
-}
-
-function UploadedDocumentsCard({
-    documents,
-    documentGuide,
-}: {
-    documents: UploadedDocument[];
-    documentGuide?: DocumentGuide;
-}) {
-    const options = [...(documentGuide?.required_documents ?? []), ...(documentGuide?.optional_documents ?? [])];
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Uploaded for this stage</CardTitle>
-                <CardDescription>Documents published to the blockchain for this procurement stage.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-                {documents.length === 0 ? (
-                    <p className="text-muted-foreground rounded-lg border border-dashed py-8 text-center text-sm">
-                        No documents uploaded yet.
-                    </p>
-                ) : (
-                    documents.map((document) => {
-                        const option = options.find((item) => item.value === document.document_type);
-                        return (
-                            <article
-                                key={document.id}
-                                className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
-                            >
-                                <FileText className="text-muted-foreground size-5" />
-                                <div className="min-w-0 flex-1">
-                                    <p className="font-medium">{option?.display_name ?? document.document_type}</p>
-                                    <p className="text-muted-foreground truncate text-sm">{document.filename}</p>
-                                    {document.blockchain_write_error && (
-                                        <p className="text-destructive mt-1 text-sm">
-                                            {document.blockchain_write_error}
-                                        </p>
-                                    )}
-                                </div>
-                                <Badge
-                                    variant={
-                                        document.blockchain_write_status === 'done'
-                                            ? 'default'
-                                            : document.blockchain_write_status === 'failed'
-                                              ? 'destructive'
-                                              : 'outline'
-                                    }
-                                >
-                                    {document.blockchain_write_status === 'done' ? (
-                                        <CheckCircle2 />
-                                    ) : document.blockchain_write_status === 'pending' ? (
-                                        <LoaderCircle className="animate-spin" />
-                                    ) : (
-                                        <AlertCircle />
-                                    )}
-                                    {document.blockchain_write_status === 'done'
-                                        ? 'Published'
-                                        : document.blockchain_write_status === 'failed'
-                                          ? 'Failed'
-                                          : 'Publishing'}
-                                </Badge>
-                            </article>
-                        );
-                    })
-                )}
-            </CardContent>
-        </Card>
     );
 }
