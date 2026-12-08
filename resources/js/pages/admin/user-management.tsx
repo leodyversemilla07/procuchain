@@ -272,7 +272,7 @@ export default function AdminUserManagement() {
                                                 value={roleFilter}
                                                 onValueChange={(value) => value && setRoleFilter(value)}
                                             >
-                                                <SelectTrigger className="h-10 w-full text-sm md:w-[200px] lg:w-[180px]">
+                                                <SelectTrigger className="h-10 w-full text-sm md:w-50 lg:w-45">
                                                     <SelectValue placeholder="Filter by role">
                                                         {() => roleFilterLabels[roleFilter] ?? 'Filter by role'}
                                                     </SelectValue>
@@ -291,7 +291,7 @@ export default function AdminUserManagement() {
                                                 value={verificationFilter}
                                                 onValueChange={(value) => value && setVerificationFilter(value)}
                                             >
-                                                <SelectTrigger className="h-10 w-full text-sm md:w-[200px] lg:w-[180px]">
+                                                <SelectTrigger className="h-10 w-full text-sm md:w-50 lg:w-45">
                                                     <SelectValue placeholder="Email status">
                                                         {() =>
                                                             verificationFilterLabels[verificationFilter] ??
@@ -691,7 +691,7 @@ export default function AdminUserManagement() {
                 </div>
 
                 <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-                    <DialogContent className="sm:max-w-[600px] [&>button]:hidden">
+                    <DialogContent className="sm:max-w-150 [&>button]:hidden">
                         <DialogHeader>
                             <DialogTitle>Create New User</DialogTitle>
                             <DialogDescription>
@@ -804,7 +804,7 @@ export default function AdminUserManagement() {
                     </DialogContent>
                 </Dialog>
                 <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-                    <DialogContent className="sm:max-w-[600px] [&>button]:hidden">
+                    <DialogContent className="sm:max-w-150 [&>button]:hidden">
                         <DialogHeader>
                             <DialogTitle>Edit User</DialogTitle>
                             <DialogDescription>Update user information and access permissions.</DialogDescription>
@@ -915,7 +915,7 @@ export default function AdminUserManagement() {
                     </DialogContent>
                 </Dialog>
                 <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-                    <AlertDialogContent className="sm:max-w-[500px]">
+                    <AlertDialogContent className="sm:max-w-125">
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete User Account</AlertDialogTitle>
                             <AlertDialogDescription>
@@ -964,7 +964,7 @@ export default function AdminUserManagement() {
                     </AlertDialogContent>
                 </AlertDialog>
                 <AlertDialog open={isBulkDeleteDialogOpen} onOpenChange={setIsBulkDeleteDialogOpen}>
-                    <AlertDialogContent className="sm:max-w-[500px]">
+                    <AlertDialogContent className="sm:max-w-125">
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Multiple Users</AlertDialogTitle>
                             <AlertDialogDescription>

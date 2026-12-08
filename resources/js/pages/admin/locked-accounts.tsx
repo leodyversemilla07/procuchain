@@ -272,7 +272,7 @@ export default function AdminLockedAccounts() {
                             </div>
                             <div className="flex flex-col gap-2 sm:flex-row">
                                 <Select value={roleFilter} onValueChange={(value) => value && setRoleFilter(value)}>
-                                    <SelectTrigger className="w-full sm:w-[180px]">
+                                    <SelectTrigger className="w-full sm:w-45">
                                         <SelectValue placeholder="Filter by role">
                                             {() => roleFilterLabels[roleFilter] ?? 'Filter by role'}
                                         </SelectValue>
@@ -288,7 +288,7 @@ export default function AdminLockedAccounts() {
                                     </SelectContent>
                                 </Select>
                                 <Select value={statusFilter} onValueChange={(value) => value && setStatusFilter(value)}>
-                                    <SelectTrigger className="w-full sm:w-[180px]">
+                                    <SelectTrigger className="w-full sm:w-45">
                                         <SelectValue placeholder="Filter by status">
                                             {() => statusFilterLabels[statusFilter] ?? 'Filter by status'}
                                         </SelectValue>

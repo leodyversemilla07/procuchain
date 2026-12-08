@@ -823,7 +823,7 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
                         {/* Desktop Table View */}
                         <CardContent className="hidden p-0 md:block">
                             <div className="overflow-x-auto">
-                                <Table className="min-w-[1000px]">
+                                <Table className="min-w-250">
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead className="w-12 pl-6">
@@ -837,14 +837,14 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
                                                 />
                                             </TableHead>
                                             <TableHead className="w-24">Category</TableHead>
-                                            <TableHead className="min-w-[180px]">User/Email</TableHead>
+                                            <TableHead className="min-w-45">User/Email</TableHead>
                                             <TableHead className="w-28">Role</TableHead>
                                             <TableHead className="w-20">2FA</TableHead>
                                             <TableHead className="w-20">Status</TableHead>
-                                            <TableHead className="min-w-[140px]">IP Address</TableHead>
+                                            <TableHead className="min-w-35">IP Address</TableHead>
                                             <TableHead className="w-24">Device</TableHead>
                                             <TableHead className="w-24">Browser</TableHead>
-                                            <TableHead className="min-w-[150px]">Time</TableHead>
+                                            <TableHead className="min-w-37.5">Time</TableHead>
                                             <TableHead className="w-20">Session</TableHead>
                                             <TableHead className="w-12 pr-6">Actions</TableHead>
                                         </TableRow>
@@ -894,7 +894,7 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
                                                         )}
                                                     </TableCell>
                                                     <TableCell>
-                                                        <div className="flex max-w-[180px] flex-col gap-1">
+                                                        <div className="flex max-w-45 flex-col gap-1">
                                                             <div
                                                                 className="truncate font-medium"
                                                                 title={log.user?.name || 'Unknown User'}
@@ -930,7 +930,7 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
                                                     </TableCell>
                                                     <TableCell>{getStatusBadge(log.successful)}</TableCell>
                                                     <TableCell>
-                                                        <div className="max-w-[140px]">
+                                                        <div className="max-w-35">
                                                             <div className="flex items-center gap-2">
                                                                 <Globe />
                                                                 <span
@@ -982,7 +982,7 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
                                                     </TableCell>
                                                     <TableCell>
                                                         <div
-                                                            className="max-w-[100px] truncate text-sm"
+                                                            className="max-w-25 truncate text-sm"
                                                             title={log.browser || 'Unknown'}
                                                         >
                                                             {highlightSearchTerm(
@@ -1106,7 +1106,7 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
 
                 {selectedLog && (
                     <Sheet open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
-                        <SheetContent className="flex w-full flex-col overflow-x-hidden sm:max-w-[700px]" side="right">
+                        <SheetContent className="flex w-full flex-col overflow-x-hidden sm:max-w-175" side="right">
                             <SheetHeader className="flex flex-col gap-2 pr-8">
                                 <SheetTitle>Login Details</SheetTitle>
                                 <SheetDescription>
