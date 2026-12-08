@@ -23,6 +23,7 @@ import { useBlockchainJob } from '@/hooks/use-blockchain-job';
 import { useStageActions } from '@/hooks/use-stage-actions';
 import AppLayout from '@/layouts/app-layout';
 import {
+    getNextStageLink,
     getStageCompletionPercentage,
     getUploadedOptionalCount,
     getUploadedRequiredCount,
@@ -85,7 +86,6 @@ export default function StageUpload({
     const [isUploading, setIsUploading] = useState(false);
     const [isMarkingComplete, setIsMarkingComplete] = useState(false);
     const [isSavingDelivery, setIsSavingDelivery] = useState(false);
-    const [nextStageInfo, setNextStageInfo] = useState<{ name: string; url: string } | null>(null);
     const [stageError, setStageError] = useState('');
     const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
         open: false,
@@ -115,6 +115,7 @@ export default function StageUpload({
         return { isCompleted, isCurrent, isFuture: !isCurrent && !isCompleted };
     }, [procurement.current_stage, stageValue, workflowInfo]);
     const { isCompleted: isStageCompleted, isFuture: isStageFuture } = stageStatus;
+    const nextStage = getNextStageLink(stageValue, workflowInfo?.workflow.stages);
 
     const actions = useStageActions(stageValue, documentGuide?.phase_key);
 
@@ -149,15 +150,11 @@ export default function StageUpload({
         setStageError('');
         const loadingToast = toast.loading('Recording on blockchain...');
         try {
-            const result = await submitAndPoll(
+            await submitAndPoll(
                 actions.complete({ pr_number: procurement.pr_number, stage: stageValue }).url,
                 new FormData(),
             );
             toast.success('Stage marked as complete!', { id: loadingToast });
-            const blockchain = result.result as { next_stage_name?: string; next_stage_url?: string } | undefined;
-            if (blockchain?.next_stage_name && blockchain.next_stage_url) {
-                setNextStageInfo({ name: blockchain.next_stage_name, url: blockchain.next_stage_url });
-            }
             router.reload();
         } catch (error) {
             toast.error('Failed to mark stage as complete', {
@@ -708,21 +705,21 @@ export default function StageUpload({
                                 </button>
                             )}
                             {isStageCompleted ? (
-                                <div className="bg-primary/100/10 flex w-full items-center justify-between rounded-xl border border-green-500/20 p-4">
+                                <div className="bg-primary/10 border-primary/20 flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
                                     <div className="text-primary flex items-center gap-3">
                                         <CheckCircle2 className="h-5 w-5" />
                                         <span className="text-xs font-bold tracking-tight uppercase">
                                             Stage Complete
                                         </span>
                                     </div>
-                                    {nextStageInfo && (
+                                    {nextStage && (
                                         <Button
-                                            variant="outline"
-                                            className="text-primary border-green-500/20 bg-white"
+                                            className="h-auto min-h-8 max-w-full py-1 text-left whitespace-normal"
                                             nativeButton={false}
-                                            render={<Link href={nextStageInfo.url} />}
+                                            render={<Link href={nextStage.url} />}
                                         >
-                                            NEXT: {nextStageInfo.name} <ArrowRight />
+                                            <span>Next stage: {nextStage.name}</span>
+                                            <ArrowRight data-icon="inline-end" />
                                         </Button>
                                     )}
                                 </div>

@@ -1,4 +1,17 @@
 import type { DocumentGuide } from '@/types/document-guide';
+import type { WorkflowStage } from '@/types/workflow';
+
+export function getNextStageLink(stageValue: string, stages: readonly WorkflowStage[] = []) {
+    const index = stages.findIndex((stage) => stage.value === stageValue);
+    if (index === -1 || !stages[index].is_completed) {
+        return undefined;
+    }
+
+    const next = stages[index + 1];
+    if (next?.url && (next.is_current || next.is_completed)) {
+        return { name: next.display_name, url: next.url };
+    }
+}
 
 export function getUploadedRequiredCount(documentGuide: DocumentGuide | undefined, uploadedDocuments: string[]): number {
     if (!documentGuide) {
