@@ -47,7 +47,7 @@ interface ProcurementCorrection {
 
 interface ProcurementCorrectionsTabProps {
     prNumber: string;
-    hasCorrections?: boolean;
+    canSubmit: boolean;
     latestCorrection?: {
         timestamp: string;
         corrected_by: string;
@@ -74,7 +74,13 @@ interface ProcurementCorrectionsTabProps {
     };
 }
 
-export function ProcurementCorrectionsTab({ prNumber, latestCorrection, corrections = [], procurement }: ProcurementCorrectionsTabProps) {
+export function ProcurementCorrectionsTab({
+    prNumber,
+    canSubmit,
+    latestCorrection,
+    corrections = [],
+    procurement,
+}: ProcurementCorrectionsTabProps) {
     const [submitting, setSubmitting] = useState(false);
     const [showCorrectionDialog, setShowCorrectionDialog] = useState(false);
     const [correctionForm, setCorrectionForm] = useState({
@@ -95,18 +101,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
         approval_date: procurement?.approval_date || '',
     });
 
-    // Load corrections history - removed since data comes from props
-    // const loadCorrections = useCallback(async () => { ... }, [prNumber, toast]);
-
-    // useEffect(() => {
-    //     if (hasCorrections) {
-    //         loadCorrections();
-    //     }
-    // }, [hasCorrections, loadCorrections]);
-
-    // Handle form submission
-    const handleSubmitCorrection = async (e: React.FormEvent) => {
+    const handleSubmitCorrection = (e: React.FormEvent) => {
         e.preventDefault();
+        if (!canSubmit) return;
         setSubmitting(true);
 
         try {
@@ -167,18 +164,25 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                     <h3 className="text-lg font-semibold">Procurement Corrections</h3>
-                    <p className="text-muted-foreground text-sm">View and submit corrections to procurement metadata</p>
+                    <p className="text-muted-foreground text-sm">
+                        {canSubmit
+                            ? 'Review past corrections or submit a correction to the procurement record.'
+                            : 'Review changes recorded for this procurement.'}
+                    </p>
                 </div>
-                <Sheet open={showCorrectionDialog} onOpenChange={setShowCorrectionDialog}>
-                    <SheetTrigger render={<Button />}>
-                        <Edit />
-                        Submit Correction
-                    </SheetTrigger>
+                <Sheet open={canSubmit && showCorrectionDialog} onOpenChange={setShowCorrectionDialog}>
+                    {canSubmit && (
+                        <SheetTrigger render={<Button />}>
+                            <Edit data-icon="inline-start" />
+                            Submit correction
+                        </SheetTrigger>
+                    )}
                     <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
                         <SheetHeader>
                             <SheetTitle>Submit Procurement Correction</SheetTitle>
                             <SheetDescription>
-                                Correct any inaccuracies in the procurement metadata. All corrections are recorded on the blockchain.
+                                Correct any inaccuracies in the procurement metadata. All corrections are recorded on
+                                the blockchain.
                             </SheetDescription>
                         </SheetHeader>
                         <div className="flex flex-col gap-4">
@@ -188,7 +192,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                 <Textarea
                                     id="correction_reason"
                                     value={correctionForm.correction_reason}
-                                    onChange={(e) => setCorrectionForm((prev) => ({ ...prev, correction_reason: e.target.value }))}
+                                    onChange={(e) =>
+                                        setCorrectionForm((prev) => ({ ...prev, correction_reason: e.target.value }))
+                                    }
                                     placeholder="Please explain why this correction is needed..."
                                     required
                                     rows={3}
@@ -197,14 +203,18 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
 
                             {/* Basic Information */}
                             <div className="flex flex-col gap-4">
-                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">Basic Information</h4>
+                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">
+                                    Basic Information
+                                </h4>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="title">Title</Label>
                                         <Input
                                             id="title"
                                             value={correctionForm.title}
-                                            onChange={(e) => setCorrectionForm((prev) => ({ ...prev, title: e.target.value }))}
+                                            onChange={(e) =>
+                                                setCorrectionForm((prev) => ({ ...prev, title: e.target.value }))
+                                            }
                                             placeholder="Enter corrected title"
                                         />
                                     </div>
@@ -215,7 +225,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                             type="number"
                                             step="0.01"
                                             value={correctionForm.abc_amount}
-                                            onChange={(e) => setCorrectionForm((prev) => ({ ...prev, abc_amount: e.target.value }))}
+                                            onChange={(e) =>
+                                                setCorrectionForm((prev) => ({ ...prev, abc_amount: e.target.value }))
+                                            }
                                             placeholder="0.00"
                                         />
                                     </div>
@@ -224,7 +236,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                         <Textarea
                                             id="description"
                                             value={correctionForm.description}
-                                            onChange={(e) => setCorrectionForm((prev) => ({ ...prev, description: e.target.value }))}
+                                            onChange={(e) =>
+                                                setCorrectionForm((prev) => ({ ...prev, description: e.target.value }))
+                                            }
                                             placeholder="Enter corrected description"
                                             rows={2}
                                         />
@@ -234,7 +248,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
 
                             {/* Classification */}
                             <div className="flex flex-col gap-4">
-                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">Classification</h4>
+                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">
+                                    Classification
+                                </h4>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="category">Category</Label>
@@ -242,7 +258,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                             id="category"
                                             items={CATEGORY_OPTIONS}
                                             value={correctionForm.category}
-                                            onValueChange={(value) => value && setCorrectionForm((prev) => ({ ...prev, category: value }))}
+                                            onValueChange={(value) =>
+                                                value && setCorrectionForm((prev) => ({ ...prev, category: value }))
+                                            }
                                         >
                                             <SelectTrigger>
                                                 <SelectValue placeholder="Select category" />
@@ -264,7 +282,10 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                             id="procurement_mode"
                                             items={PROCUREMENT_MODE_OPTIONS}
                                             value={correctionForm.procurement_mode}
-                                            onValueChange={(value) => value && setCorrectionForm((prev) => ({ ...prev, procurement_mode: value }))}
+                                            onValueChange={(value) =>
+                                                value &&
+                                                setCorrectionForm((prev) => ({ ...prev, procurement_mode: value }))
+                                            }
                                         >
                                             <SelectTrigger>
                                                 <SelectValue placeholder="Select procurement mode" />
@@ -285,14 +306,18 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
 
                             {/* Office & End User */}
                             <div className="flex flex-col gap-4">
-                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">Office & End User</h4>
+                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">
+                                    Office & End User
+                                </h4>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="office">Office</Label>
                                         <Input
                                             id="office"
                                             value={correctionForm.office}
-                                            onChange={(e) => setCorrectionForm((prev) => ({ ...prev, office: e.target.value }))}
+                                            onChange={(e) =>
+                                                setCorrectionForm((prev) => ({ ...prev, office: e.target.value }))
+                                            }
                                             placeholder="Enter corrected office"
                                         />
                                     </div>
@@ -301,7 +326,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                         <Input
                                             id="end_user"
                                             value={correctionForm.end_user}
-                                            onChange={(e) => setCorrectionForm((prev) => ({ ...prev, end_user: e.target.value }))}
+                                            onChange={(e) =>
+                                                setCorrectionForm((prev) => ({ ...prev, end_user: e.target.value }))
+                                            }
                                             placeholder="Enter corrected end user"
                                         />
                                     </div>
@@ -310,14 +337,21 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
 
                             {/* BAC Resolution */}
                             <div className="flex flex-col gap-4">
-                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">BAC Resolution</h4>
+                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">
+                                    BAC Resolution
+                                </h4>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="bac_resolution_number">BAC Resolution Number</Label>
                                         <Input
                                             id="bac_resolution_number"
                                             value={correctionForm.bac_resolution_number}
-                                            onChange={(e) => setCorrectionForm((prev) => ({ ...prev, bac_resolution_number: e.target.value }))}
+                                            onChange={(e) =>
+                                                setCorrectionForm((prev) => ({
+                                                    ...prev,
+                                                    bac_resolution_number: e.target.value,
+                                                }))
+                                            }
                                             placeholder="Enter BAC resolution number"
                                         />
                                     </div>
@@ -325,7 +359,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                         <DatePickerInput
                                             id="bac_resolution_date"
                                             value={correctionForm.bac_resolution_date}
-                                            onChange={(value) => setCorrectionForm((prev) => ({ ...prev, bac_resolution_date: value }))}
+                                            onChange={(value) =>
+                                                setCorrectionForm((prev) => ({ ...prev, bac_resolution_date: value }))
+                                            }
                                             placeholder="Select BAC resolution date"
                                             label="BAC Resolution Date"
                                         />
@@ -335,14 +371,21 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
 
                             {/* PhilGEPS */}
                             <div className="flex flex-col gap-4">
-                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">PhilGEPS</h4>
+                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">
+                                    PhilGEPS
+                                </h4>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="philgeps_reference">PhilGEPS Reference</Label>
                                         <Input
                                             id="philgeps_reference"
                                             value={correctionForm.philgeps_reference}
-                                            onChange={(e) => setCorrectionForm((prev) => ({ ...prev, philgeps_reference: e.target.value }))}
+                                            onChange={(e) =>
+                                                setCorrectionForm((prev) => ({
+                                                    ...prev,
+                                                    philgeps_reference: e.target.value,
+                                                }))
+                                            }
                                             placeholder="Enter PhilGEPS reference"
                                         />
                                     </div>
@@ -350,7 +393,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                         <DatePickerInput
                                             id="philgeps_posting_date"
                                             value={correctionForm.philgeps_posting_date}
-                                            onChange={(value) => setCorrectionForm((prev) => ({ ...prev, philgeps_posting_date: value }))}
+                                            onChange={(value) =>
+                                                setCorrectionForm((prev) => ({ ...prev, philgeps_posting_date: value }))
+                                            }
                                             placeholder="Select PhilGEPS posting date"
                                             label="PhilGEPS Posting Date"
                                         />
@@ -360,14 +405,18 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
 
                             {/* Approval */}
                             <div className="flex flex-col gap-4">
-                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">Approval</h4>
+                                <h4 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">
+                                    Approval
+                                </h4>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="approved_by">Approved By</Label>
                                         <Input
                                             id="approved_by"
                                             value={correctionForm.approved_by}
-                                            onChange={(e) => setCorrectionForm((prev) => ({ ...prev, approved_by: e.target.value }))}
+                                            onChange={(e) =>
+                                                setCorrectionForm((prev) => ({ ...prev, approved_by: e.target.value }))
+                                            }
                                             placeholder="Enter approver name"
                                         />
                                     </div>
@@ -375,7 +424,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                         <DatePickerInput
                                             id="approval_date"
                                             value={correctionForm.approval_date}
-                                            onChange={(value) => setCorrectionForm((prev) => ({ ...prev, approval_date: value }))}
+                                            onChange={(value) =>
+                                                setCorrectionForm((prev) => ({ ...prev, approval_date: value }))
+                                            }
                                             placeholder="Select approval date"
                                             label="Approval Date"
                                         />
@@ -384,7 +435,12 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                             </div>
 
                             <div className="flex justify-end gap-2 pt-4">
-                                <Button type="button" variant="outline" onClick={() => setShowCorrectionDialog(false)} disabled={submitting}>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setShowCorrectionDialog(false)}
+                                    disabled={submitting}
+                                >
                                     Cancel
                                 </Button>
                                 <Button onClick={handleSubmitCorrection} disabled={submitting}>
@@ -408,7 +464,7 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
 
             {/* Latest Correction Summary */}
             {latestCorrection && (
-                <div className="bg-muted/50/50 rounded-xl border border-amber-200 p-4">
+                <div className="bg-muted/50 rounded-xl border p-4">
                     <div className="flex items-start gap-4">
                         <div className="bg-muted text-muted-foreground mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
                             <Clock />
@@ -420,7 +476,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                     {new Date(latestCorrection.timestamp).toLocaleDateString()}
                                 </span>
                             </div>
-                            <p className="text-muted-foreground min-w-0 text-sm break-words">{latestCorrection.reason}</p>
+                            <p className="text-muted-foreground min-w-0 text-sm wrap-break-word">
+                                {latestCorrection.reason}
+                            </p>
                             <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 text-xs">
                                 <span className="text-muted-foreground shrink-0 font-medium">Changed:</span>
                                 {latestCorrection.changed_fields.map((field, index) => (
@@ -432,7 +490,9 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                         {formatFieldName(field)}
                                     </Badge>
                                 ))}
-                                <span className="text-muted-foreground ml-auto shrink-0 truncate">by {latestCorrection.corrected_by}</span>
+                                <span className="text-muted-foreground ml-auto shrink-0 truncate">
+                                    by {latestCorrection.corrected_by}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -448,16 +508,18 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                 {corrections.length > 0 ? (
                     <div className="border-border relative ml-3 flex flex-col gap-8 border-l pl-8">
                         {corrections.map((correction, index) => (
-                            <div key={index} className="min-w-0">
+                            <div key={index} className="relative min-w-0">
                                 {/* Timeline Dot */}
-                                <div className="bg-background ring-background absolute top-1.5 -left-[37px] flex h-5 w-5 items-center justify-center rounded-full border ring-4">
+                                <div className="bg-background ring-background absolute top-1.5 -left-9.25 flex h-5 w-5 items-center justify-center rounded-full border ring-4">
                                     <div className="bg-muted-foreground h-2 w-2 rounded-full" />
                                 </div>
 
                                 <div className="flex min-w-0 flex-col gap-2">
                                     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="flex min-w-0 items-center gap-2">
-                                            <span className="min-w-0 truncate text-sm font-semibold">{correction.correction_type_display}</span>
+                                            <span className="min-w-0 truncate text-sm font-semibold">
+                                                {correction.correction_type_display}
+                                            </span>
                                             <Badge variant="secondary" className="h-5 shrink-0 px-1.5 text-[10px]">
                                                 {correction.corrected_by}
                                             </Badge>
@@ -468,8 +530,10 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                     </div>
 
                                     <div className="bg-muted/30 min-w-0 rounded-lg border p-3 text-sm">
-                                        <div className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">Reason</div>
-                                        <p className="break-words">{correction.reason}</p>
+                                        <div className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+                                            Reason
+                                        </div>
+                                        <p className="wrap-break-word">{correction.reason}</p>
 
                                         {correction.changed_fields.length > 0 && (
                                             <>
@@ -478,7 +542,11 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                                 </div>
                                                 <div className="flex flex-wrap gap-1.5">
                                                     {correction.changed_fields.map((field, fieldIndex) => (
-                                                        <Badge key={fieldIndex} variant="outline" className="bg-background text-xs">
+                                                        <Badge
+                                                            key={fieldIndex}
+                                                            variant="outline"
+                                                            className="bg-background text-xs"
+                                                        >
                                                             {formatFieldName(field)}
                                                         </Badge>
                                                     ))}
@@ -499,7 +567,7 @@ export function ProcurementCorrectionsTab({ prNumber, latestCorrection, correcti
                                 </EmptyMedia>
                                 <EmptyTitle className="mt-4">No Corrections Yet</EmptyTitle>
                                 <EmptyDescription>
-                                    This procurement has not been corrected. Corrections will appear here once submitted.
+                                    No corrections have been recorded for this procurement.
                                 </EmptyDescription>
                             </EmptyHeader>
                         </Empty>

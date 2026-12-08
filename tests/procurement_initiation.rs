@@ -1,6 +1,7 @@
 use app::jobs::publish_procurement::PublishProcurement;
-use app::models::{Procurement, ProcurementStage, User};
-use laravel::model::update;
+use app::models::{Procurement, ProcurementDocument, ProcurementEvent, ProcurementStage, User};
+use laravel::model::{create, update};
+use laravel::time::Timestamp;
 use laravel::{queue, testing::prelude::*};
 use serde_json::json;
 
@@ -105,7 +106,7 @@ async fn initiation_persists_the_request_queues_blockchain_publication_and_expos
 }
 
 #[laravel::test]
-async fn procurement_details_expose_the_legacy_tab_payload(app: Application) -> laravel::Result<()> {
+async fn procurement_details_expose_the_tab_payload(app: Application) -> laravel::Result<()> {
     let _queue = queue::fake();
     let user = secretariat().await?;
     create_listed_procurement(&app, &user, "PR-2026-001-0005").await?;
@@ -116,6 +117,7 @@ async fn procurement_details_expose_the_legacy_tab_payload(app: Application) -> 
         .assert_ok()
         .assert_inertia()
         .component("procurements/show-procurement")
+        .equals("canCorrectProcurement", true)
         .equals("procurement.status.stage", "procurement_initiation")
         .equals("procurement.status.stage_formatted", "Procurement Initiation")
         .equals("procurement.status.status_formatted", "Pending")
@@ -124,11 +126,157 @@ async fn procurement_details_expose_the_legacy_tab_payload(app: Application) -> 
         .equals("procurement.details.category_label", "Goods")
         .equals("procurement.details.procurement_mode_label", "Competitive Bidding")
         .equals("procurement.has_corrections", false)
-        .has("procurement.documents")
-        .has("procurement.events")
+        .equals("procurement.documents.count", 0)
+        .has_count("procurement.documents.groups", 0)
         .has("procurement.timeline")
         .has("procurement.corrections")
         .has("workflow.stages.0.display_name");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn procurement_details_group_distinct_documents_by_workflow_stage(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let user = secretariat().await?;
+    let procurement = create_listed_procurement(&app, &user, "PR-2026-001-0007").await?;
+    let old: Timestamp = "2026-12-05T10:00:00Z".parse().unwrap();
+    let new: Timestamp = "2026-12-08T10:00:00Z".parse().unwrap();
+
+    for (stage, file_key, uploaded_at, hash) in [
+        ("procurement_initiation", "documents/plan #1.pdf", old, "older-hash"),
+        ("procurement_initiation", "documents/plan #1.pdf", new, "newest-hash"),
+        ("procurement_initiation", "documents/plan 2.pdf", old, "second-hash"),
+        (
+            "pre_procurement_conference",
+            "documents/minutes.pdf",
+            new,
+            "minutes-hash",
+        ),
+        ("bidding_documents", "documents/bid.pdf", old, "bid-hash"),
+    ] {
+        create!(ProcurementDocument {
+            procurement_id: procurement.id,
+            document_type: "procurement_plan",
+            stage,
+            filename: "plan.pdf",
+            file_key,
+            storage_path: file_key,
+            file_size: 128,
+            hash,
+            uploaded_by: "BAC Secretariat",
+            uploaded_at,
+            ..
+        })
+        .await?;
+    }
+
+    app.get(format!("/bac-secretariat/procurements-list/{}", procurement.pr_number))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("procurement.documents.count", 4)
+        .equals("procurement.documents.has_current_stage_documents", true)
+        .has_count("procurement.documents.groups", 3)
+        .equals("procurement.documents.groups.0.stage_id", "procurement_initiation")
+        .equals("procurement.documents.groups.0.is_current", true)
+        .has_count("procurement.documents.groups.0.documents", 2)
+        .equals("procurement.documents.groups.0.documents.0.hash", "newest-hash")
+        .satisfies(
+            "procurement.documents.groups.0.documents.0.viewer_url",
+            |url: String| url.ends_with("/pdf-viewer/documents/plan%20%231.pdf"),
+        )
+        .satisfies(
+            "procurement.documents.groups.0.documents.0.download_url",
+            |url: String| url.ends_with("/files/documents/plan%20%231.pdf"),
+        )
+        .equals("procurement.documents.groups.1.stage_id", "bidding_documents")
+        .equals("procurement.documents.groups.2.stage_id", "pre_procurement_conference")
+        .equals("procurement.documents.groups.2.is_current", false);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn procurement_details_merge_timeline_entries_by_local_day(app: Application) -> laravel::Result<()> {
+    let now: Timestamp = "2026-12-08T12:03:00Z".parse().unwrap();
+    app.travel_to(now);
+    let _queue = queue::fake();
+    let user = secretariat().await?;
+    let procurement = create_listed_procurement(&app, &user, "PR-2026-001-0008").await?;
+    let previous_day: Timestamp = "2026-12-05T12:00:00Z".parse().unwrap();
+    let earlier_today: Timestamp = "2026-12-08T12:02:00Z".parse().unwrap();
+
+    for (stage, status, entered_at) in [
+        (
+            "pre_procurement_conference",
+            "pre_procurement_conference_held",
+            previous_day,
+        ),
+        ("bidding_documents", "bidding_documents_published", earlier_today),
+    ] {
+        create!(ProcurementStage {
+            procurement_id: procurement.id,
+            stage,
+            status,
+            entered_at,
+            is_blockchain_verified: false,
+            has_breach: false,
+            ..
+        })
+        .await?;
+    }
+    create!(ProcurementEvent {
+        procurement_id: procurement.id,
+        event_type: "document_uploaded",
+        category: "document_management",
+        severity: "info",
+        details: "A file was uploaded.",
+        stage: "pre_procurement_conference",
+        document_count: 1,
+        occurred_at: now,
+        ..
+    })
+    .await?;
+
+    app.get(format!("/bac-secretariat/procurements-list/{}", procurement.pr_number))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .has_count("procurement.timeline", 2)
+        .equals("procurement.timeline.0.is_today", true)
+        .has_count("procurement.timeline.0.entries", 2)
+        .equals("procurement.timeline.0.entries.0.kind", "document_event")
+        .equals("procurement.timeline.0.entries.0.title", "Document Uploaded")
+        .equals("procurement.timeline.0.entries.0.document_count", 1)
+        .equals("procurement.timeline.0.entries.1.kind", "stage_change")
+        .equals("procurement.timeline.1.is_today", false)
+        .equals("procurement.timeline.1.entries.0.kind", "stage_change");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hope_can_view_procurement_details_but_cannot_submit_corrections(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let owner = secretariat().await?;
+    let procurement = create_listed_procurement(&app, &owner, "PR-2026-001-0006").await?;
+    let mut viewer = User::factory().create().await?;
+    update!(viewer {
+        role: Some("hope".to_owned())
+    })
+    .await?;
+
+    app.get(format!("/hope/procurements-list/{}", procurement.pr_number))
+        .acting_as(&viewer)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("procurements/show-procurement")
+        .equals("canCorrectProcurement", false)
+        .has("procurement.corrections");
 
     Ok(())
 }

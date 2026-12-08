@@ -5,10 +5,12 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
+use serde::Serialize;
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::http::handlers::procurement_corrections;
+use crate::http::handlers::{document_downloads, pdf_viewer, procurement_corrections};
 use crate::models::{
     Procurement, ProcurementArchive, ProcurementDocument, ProcurementDocumentCorrection, ProcurementEvent,
     ProcurementPolicy, ProcurementStage, User,
@@ -246,6 +248,7 @@ pub async fn show(
         .await?
         .ok_or_else(|| laravel::abort(404))?;
     user.authorize(ProcurementPolicy::view, &procurement).await?;
+    let can_correct_procurement = user.can(ProcurementPolicy::correct, &procurement).await?;
 
     let stages = ProcurementStage::query()
         .filter(ProcurementStage::procurement_id.eq(procurement.id))
@@ -256,6 +259,7 @@ pub async fn show(
         .filter(ProcurementDocument::procurement_id.eq(procurement.id))
         .filter(ProcurementDocument::is_active.eq(true))
         .order_by(ProcurementDocument::uploaded_at.desc())
+        .order_by(ProcurementDocument::id.desc())
         .get()
         .await?;
     let events = ProcurementEvent::query()
@@ -320,102 +324,10 @@ pub async fn show(
         .map(|index| ((index + 1) as f64 / stage_list.len() as f64) * 100.0)
         .unwrap_or(0.0);
 
-    let mut document_corrections_by_txid: HashMap<&str, &ProcurementDocumentCorrection> = HashMap::new();
-    for correction in &document_corrections {
-        document_corrections_by_txid
-            .entry(correction.original_txid.as_str())
-            .or_insert(correction);
-    }
-
-    let documents = documents
-        .iter()
-        .map(|document| {
-            let latest_correction = document
-                .txid
-                .as_deref()
-                .and_then(|txid| document_corrections_by_txid.get(txid))
-                .copied();
-            json!({
-                "file_key": document.file_key,
-                "document_type": document.document_type,
-                "document_type_formatted": document_type_label(&document.document_type),
-                "hash": document.hash,
-                "hash_short": shorten_hash(&document.hash, 5, 5),
-                "hash_medium": shorten_hash(&document.hash, 6, 4),
-                "file_size": document.file_size,
-                "file_size_formatted": format_file_size(document.file_size),
-                "stage": document.stage,
-                "stage_formatted": stage_name(&stage_list, &document.stage),
-                "pr_number": procurement.pr_number,
-                "procurement_title": procurement.title,
-                "user_address": document.user_address,
-                "timestamp": document.uploaded_at,
-                "formatted_date": format_local(document.uploaded_at, "%b %-d, %Y, %-I:%M %p"),
-                "formatted_date_only": format_local(document.uploaded_at, "%Y-%m-%d"),
-                "formatted_time_only": format_local(document.uploaded_at, "%H:%M:%S"),
-                "metadata_txid": document.txid,
-                "data_txid": document.txid,
-                "has_corrections": latest_correction.is_some(),
-                "latest_correction": latest_correction
-                    .map(procurement_corrections::document_correction_summary),
-            })
-        })
-        .collect::<Vec<_>>();
-
-    let events = events
-        .iter()
-        .map(|event| {
-            json!({
-                "timestamp": event.occurred_at,
-                "formatted_date": format_local(event.occurred_at, "%Y-%m-%d %H:%M:%S"),
-                "formatted_date_only": format_local(event.occurred_at, "%Y-%m-%d"),
-                "formatted_time_only": format_local(event.occurred_at, "%H:%M:%S"),
-                "event_type": event.event_type,
-                "event_type_formatted": event_type_label(&event.event_type),
-                "details": event.details,
-                "stage": event.stage,
-                "stage_formatted": stage_name(&stage_list, &event.stage),
-                "stage_order": stage_order(&stage_list, &event.stage),
-                "document_count": event.document_count,
-                "pr_number": procurement.pr_number,
-                "procurement_title": procurement.title,
-                "user_address": event.user_address,
-                "category": event.category,
-                "category_formatted": title_case(&event.category),
-                "severity": event.severity,
-            })
-        })
-        .collect::<Vec<_>>();
-
-    let timeline = stages
-        .iter()
-        .rev()
-        .map(|stage| {
-            let status = stage.status.as_str();
-            json!({
-                "stage": stage.stage,
-                "stage_formatted": stage_name(&stage_list, &stage.stage),
-                "stage_description": stage_list.iter()
-                    .find(|definition| definition["id"] == stage.stage)
-                    .and_then(|definition| definition["description"].as_str())
-                    .unwrap_or_default(),
-                "stage_order": stage_order(&stage_list, &stage.stage),
-                "phase": workflow::phase_for_stage(&stage.stage).key,
-                "phase_display": workflow::phase_for_stage(&stage.stage).display_name,
-                "current_status": status,
-                "status": status,
-                "status_formatted": title_case(status),
-                "timestamp": stage.entered_at,
-                "formatted_date": format_local(stage.entered_at, "%Y-%m-%d %H:%M:%S"),
-                "formatted_date_only": format_local(stage.entered_at, "%Y-%m-%d"),
-                "formatted_time_only": format_local(stage.entered_at, "%H:%M:%S"),
-                "pr_number": procurement.pr_number,
-                "procurement_title": procurement.title,
-                "user_address": stage.user_address,
-                "metadata": stage.metadata,
-            })
-        })
-        .collect::<Vec<_>>();
+    let document_groups = document_groups(&documents, &document_corrections, &stage_list, current_stage)?;
+    let document_count: usize = document_groups.iter().map(|group| group.documents.len()).sum();
+    let has_current_stage_documents = document_groups.iter().any(|group| group.is_current);
+    let timeline = timeline_days(&stages, &events, &stage_list);
 
     let corrections = metadata_corrections
         .iter()
@@ -477,8 +389,11 @@ pub async fn show(
             "created_at": created_at,
             "created_at_formatted": format_local(created_at, "%b %-d, %Y, %-I:%M %p"),
         },
-        "documents": documents,
-        "events": events,
+        "documents": {
+            "groups": document_groups,
+            "count": document_count,
+            "has_current_stage_documents": has_current_stage_documents,
+        },
         "timeline": timeline,
         "has_corrections": !metadata_corrections.is_empty(),
         "latest_correction": latest_correction,
@@ -491,6 +406,7 @@ pub async fn show(
         "procurements/show-procurement",
         props! {
             procurement => procurement_payload,
+            canCorrectProcurement => can_correct_procurement,
             workflow => workflow
                 .as_ref()
                 .map(|workflow| json!({
@@ -501,6 +417,171 @@ pub async fn show(
                 .unwrap_or(Value::Null),
         },
     ))
+}
+
+#[derive(Serialize)]
+struct DocumentGroup<'a> {
+    stage_id: &'a str,
+    label: String,
+    is_current: bool,
+    documents: Vec<DocumentRow<'a>>,
+}
+
+#[derive(Serialize)]
+struct DocumentRow<'a> {
+    file_key: &'a str,
+    name: String,
+    hash: &'a str,
+    file_size: String,
+    uploaded_at: Timestamp,
+    uploaded_at_label: String,
+    viewer_url: String,
+    download_url: String,
+    txid: Option<&'a str>,
+    document_type: &'a str,
+    latest_correction: Option<Value>,
+}
+
+fn document_groups<'a>(
+    documents: &'a [ProcurementDocument],
+    corrections: &[ProcurementDocumentCorrection],
+    stages: &[Value],
+    current_stage: &str,
+) -> laravel::Result<Vec<DocumentGroup<'a>>> {
+    let mut latest_corrections = HashMap::new();
+    for correction in corrections {
+        latest_corrections
+            .entry(correction.original_txid.as_str())
+            .or_insert(correction);
+    }
+
+    let mut seen = HashSet::new();
+    let mut groups = Vec::<DocumentGroup<'a>>::new();
+    let mut group_indexes = HashMap::new();
+    for document in documents {
+        if !seen.insert(document.file_key.as_str()) {
+            continue;
+        }
+
+        let stage = document.stage.as_str();
+        let index = *group_indexes.entry(stage).or_insert_with(|| {
+            let index = groups.len();
+            groups.push(DocumentGroup {
+                stage_id: stage,
+                label: if stage.is_empty() {
+                    "Unassigned stage".to_owned()
+                } else {
+                    stage_name(stages, stage)
+                },
+                is_current: stage == current_stage,
+                documents: Vec::new(),
+            });
+            index
+        });
+
+        let file_key = document.file_key.as_str();
+        let txid = document.txid.as_deref();
+        groups[index].documents.push(DocumentRow {
+            file_key,
+            name: document_type_label(&document.document_type),
+            hash: &document.hash,
+            file_size: format_file_size(document.file_size),
+            uploaded_at: document.uploaded_at,
+            uploaded_at_label: format_local(document.uploaded_at, "%b %-d, %Y, %-I:%M %p"),
+            viewer_url: route!(pdf_viewer::show, file_key)?,
+            download_url: route!(document_downloads::show, file_key)?,
+            txid,
+            document_type: &document.document_type,
+            latest_correction: txid
+                .and_then(|txid| latest_corrections.get(txid))
+                .map(|correction| procurement_corrections::document_correction_summary(correction)),
+        });
+    }
+
+    groups.sort_by_key(|group| Reverse((group.is_current, stage_order(stages, group.stage_id))));
+    Ok(groups)
+}
+
+#[derive(Serialize)]
+struct TimelineDay {
+    date: String,
+    label: String,
+    is_today: bool,
+    entries: Vec<TimelineEntry>,
+}
+
+#[derive(Serialize)]
+struct TimelineEntry {
+    id: String,
+    kind: TimelineKind,
+    title: String,
+    description: String,
+    category: Option<String>,
+    document_count: i32,
+    timestamp: Timestamp,
+    time: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum TimelineKind {
+    StageChange,
+    DocumentEvent,
+    Correction,
+    Event,
+}
+
+fn timeline_days(stages: &[ProcurementStage], events: &[ProcurementEvent], definitions: &[Value]) -> Vec<TimelineDay> {
+    let today = format_local(laravel::now().timestamp(), "%Y-%m-%d");
+    let mut days = BTreeMap::new();
+    let stage_entries = stages.iter().rev().map(|stage| TimelineEntry {
+        id: format!("stage-{}", stage.id),
+        kind: TimelineKind::StageChange,
+        title: stage_name(definitions, &stage.stage),
+        description: format!("Stage update · {}", title_case(&stage.status)),
+        category: None,
+        document_count: 0,
+        timestamp: stage.entered_at,
+        time: format_local(stage.entered_at, "%H:%M:%S"),
+    });
+    let event_entries = events.iter().map(|event| TimelineEntry {
+        id: format!("event-{}", event.id),
+        kind: if event.document_count > 0 {
+            TimelineKind::DocumentEvent
+        } else if event.event_type == "correction" {
+            TimelineKind::Correction
+        } else {
+            TimelineKind::Event
+        },
+        title: event_type_label(&event.event_type),
+        description: event.details.clone(),
+        category: (!event.category.is_empty() && event.category != "stage_transition")
+            .then(|| title_case(&event.category)),
+        document_count: event.document_count,
+        timestamp: event.occurred_at,
+        time: format_local(event.occurred_at, "%H:%M:%S"),
+    });
+
+    for entry in stage_entries.chain(event_entries) {
+        let date = format_local(entry.timestamp, "%Y-%m-%d");
+        days.entry(date.clone())
+            .or_insert_with(|| TimelineDay {
+                is_today: date == today,
+                date,
+                label: format_local(entry.timestamp, "%B %-d, %Y"),
+                entries: Vec::new(),
+            })
+            .entries
+            .push(entry);
+    }
+
+    days.into_values()
+        .rev()
+        .map(|mut day| {
+            day.entries.sort_by_key(|entry| Reverse(entry.timestamp));
+            day
+        })
+        .collect()
 }
 
 fn title_case(value: &str) -> String {
@@ -624,14 +705,6 @@ fn format_file_size(bytes: i64) -> String {
     };
     let size = (bytes as f64) / 1024_f64.powi(index as i32);
     format!("{size:.decimals$} {}", units[index])
-}
-
-fn shorten_hash(hash: &str, start: usize, end: usize) -> String {
-    if hash.len() <= start + end {
-        return hash.to_owned();
-    }
-
-    format!("{}...{}", &hash[..start], &hash[hash.len() - end..])
 }
 
 pub async fn blockchain_status(

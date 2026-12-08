@@ -1,5 +1,5 @@
-import { ProcurementCorrectionsTab } from '@/components/show-procurement/corrections-tab';
 import { DocumentCorrectionSheet } from '@/components/documents/document-correction-sheet';
+import { ProcurementCorrectionsTab } from '@/components/procurement-corrections-tab';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -88,7 +88,7 @@ export default function ProcurementCorrections({
                 </div>
                 <ProcurementCorrectionsTab
                     prNumber={procurement.pr_number}
-                    hasCorrections={procurement.has_corrections}
+                    canSubmit
                     latestCorrection={procurement.latest_correction ?? undefined}
                     corrections={corrections}
                     procurement={{
