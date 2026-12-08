@@ -2,7 +2,7 @@ import { AlertCircle, ArrowUpCircle, FileCheck, FileText } from 'lucide-react';
 import type { FC, JSX } from 'react';
 
 import { TruncateBadge } from '@/components/truncate-badge';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import type { Event, TimelineItem } from '@/types';
 
 interface TimelineEventItemProps {

@@ -8,7 +8,7 @@ import {
     Pagination as UIPagination,
 } from '@/components/ui/pagination';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import * as React from 'react';
 
 interface PaginationProps {

@@ -1,5 +1,5 @@
 import { Badge, type badgeVariants } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import type { VariantProps } from 'class-variance-authority';
 import type { FC, ReactNode } from 'react';
 

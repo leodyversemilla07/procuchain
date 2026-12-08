@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import type { LedgerEntry } from '@/types/blockchain';
 import { ArrowDownUp, ChevronDown, ClipboardCopy, ExternalLink, RotateCcw, ServerCrash, Trash2 } from 'lucide-react';
 import React from 'react';

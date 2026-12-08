@@ -3,7 +3,7 @@ import { TruncateBadge } from '@/components/truncate-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { PdfDocument, SharedData, UserRole, ViewStats } from '@/types';
 import { formatStatus, getStageIcon, getStatusBadgeColor, getStatusIcon } from '@/utils/pdf-viewer/helpers';
 import { usePage } from '@inertiajs/react';

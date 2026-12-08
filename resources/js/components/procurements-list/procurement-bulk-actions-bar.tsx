@@ -3,7 +3,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 
 export interface ProcurementBulkActionsBarProps {
     selectedCount: number;

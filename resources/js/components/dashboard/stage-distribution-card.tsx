@@ -3,7 +3,7 @@ import { ErrorState } from '@/components/error-state';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip } from '@/components/ui/chart';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import type { LucideIcon } from 'lucide-react';
 import { FileText } from 'lucide-react';
 import { useMemo } from 'react';

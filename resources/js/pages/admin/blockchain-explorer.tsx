@@ -20,7 +20,7 @@ import {
     getSyncStatus,
     truncateHash,
 } from '@/lib/blockchain-explorer';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import AppLayout from '@/layouts/app-layout';
 import type { BlockchainExplorerProps } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';

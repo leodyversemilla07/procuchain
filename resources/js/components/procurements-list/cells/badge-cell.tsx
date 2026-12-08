@@ -1,7 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsTruncated } from '@/hooks/use-is-truncated';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { useRef } from 'react';
 
 interface BadgeCellProps<T extends string> {

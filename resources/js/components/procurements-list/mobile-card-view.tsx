@@ -3,7 +3,7 @@ import { TruncateBadge } from '@/components/truncate-badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { getStageBadgeStyle, getStatusBadgeStyle } from '@/constants/procurement-badges';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import type { Stage, Status } from '@/types';
 import { ProcurementListItem } from '@/types';
 import { procurementShowUrl } from '@/utils/procurement-urls';

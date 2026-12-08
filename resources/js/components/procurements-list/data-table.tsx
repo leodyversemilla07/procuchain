@@ -25,7 +25,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { exportProcurementsToCSV } from '@/lib/csv';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { ProcurementListItem } from '@/types';
 
 // Re-export cell components for backwards compatibility

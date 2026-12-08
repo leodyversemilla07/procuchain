@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { FileText, FileUp, X } from 'lucide-react';
 import React from 'react';
 

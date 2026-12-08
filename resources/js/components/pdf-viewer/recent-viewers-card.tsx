@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { DocumentView } from '@/types';
 import { formatRole, formatUserAddress, getRoleBadgeColor } from '@/utils/pdf-viewer/helpers';
 import { Clock, Globe, Shield, Users } from 'lucide-react';

@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { Check, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 

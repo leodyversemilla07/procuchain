@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { ViewStats } from '@/types';
 import { formatRole, getRoleBadgeColor } from '@/utils/pdf-viewer/helpers';
 import { BarChart3 } from 'lucide-react';

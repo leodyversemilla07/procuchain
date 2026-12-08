@@ -4,7 +4,7 @@ import { type FC } from 'react';
 import { TruncateBadge } from '@/components/truncate-badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 
 interface ProcurementDetails {
     app_reference?: string;

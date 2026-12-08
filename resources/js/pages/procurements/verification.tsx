@@ -25,7 +25,7 @@ import { VerificationDetailTabs } from '@/components/verification/verification-d
 import { VerificationSummaryCards } from '@/components/verification/verification-summary-cards';
 import { useVerificationReport, type VerificationPageProps } from '@/hooks/use-verification-report';
 import AppLayout from '@/layouts/app-layout';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { Head, Link } from '@inertiajs/react';
 
 export default function VerificationPage(props: VerificationPageProps) {

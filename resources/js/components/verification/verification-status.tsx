@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { formatDistanceToNow } from 'date-fns';
 import { AlertCircle, AlertTriangle, CheckCircle, Clock, XCircle } from 'lucide-react';
 

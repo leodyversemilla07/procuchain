@@ -4,7 +4,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import type { LedgerEntry, NodeOption, StreamOption } from '@/types/blockchain';
 import { format } from 'date-fns';
 import { ArrowDownUp, CalendarIcon, Download, FilterX, ScrollText, Server, ServerCrash } from 'lucide-react';

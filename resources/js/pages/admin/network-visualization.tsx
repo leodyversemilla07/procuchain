@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { nodeAppearance, nodePositions, topologyKind } from '@/lib/network-topology';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { Head, router, usePoll } from '@inertiajs/react';
 import { formatDistanceToNow } from 'date-fns';
 import {

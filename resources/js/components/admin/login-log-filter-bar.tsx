@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
+import { cn } from 'cn';
 import { format } from 'date-fns';
 import { CalendarIcon, ChevronDown, Download, Filter, Search, X } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
