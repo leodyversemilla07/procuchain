@@ -14,11 +14,13 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — SQL migrations.
 - `resources/js/pages/` — Inertia React page components.
-- `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `tests/` — Rust feature and direct component tests (`#[laravel::test]`).
+- `tests/frontend/` — Vite Plus tests for the TypeScript and React frontend.
 
 ## Commands
 
-- Run tests: `cargo test` (filter by name, e.g. `cargo test posts`)
+- Run Rust tests: `cargo test` (filter by name, e.g. `cargo test posts`)
+- Run frontend tests: `npm run test`
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
 - Lint Rust: `cargo clippy --all-targets`
 - Format Rust: `cargo fmt`

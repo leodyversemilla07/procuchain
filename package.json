@@ -11,8 +11,8 @@
         "ssr": "node bootstrap/ssr/app.js",
         "types:check": "tsc --noEmit",
         "test": "vp test run",
-        "check": "vp check resources/js/app.tsx resources/js/pages vite.config.ts tsconfig.json package.json",
-        "check:fix": "vp check --fix resources/js/app.tsx resources/js/pages vite.config.ts tsconfig.json package.json"
+        "check": "vp check resources/js/app.tsx resources/js/pages tests/frontend vite.config.ts tsconfig.json package.json",
+        "check:fix": "vp check --fix resources/js/app.tsx resources/js/pages tests/frontend vite.config.ts tsconfig.json package.json"
     },
     "dependencies": {
         "@base-ui/react": "^1.9.0",
@@ -37,7 +37,7 @@
         "tailwindcss": "^4.3.3",
         "tailwindcss-animate": "^1.0.7",
         "typescript": "^5.9.3",
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
     },
     "devDependencies": {
         "@types/node": "^22.13.5",
@@ -46,7 +46,7 @@
         "laravel-vite-plugin": "^3.2.0",
         "nodemon": "3.1.11",
         "shadcn": "^4.24.0",
-        "vite-plus": "1.8.0"
+        "vite-plus": "1.10.0"
     },
     "optionalDependencies": {
         "@rollup/rollup-linux-x64-gnu": "^4.57.1",
@@ -54,7 +54,7 @@
         "lightningcss-linux-x64-gnu": "^1.31.1"
     },
     "overrides": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
     },
     "engines": {
         "node": "^22.18.0 || ^24.11.0 || >=26.0.0"

@@ -1,6 +1,6 @@
 import type { WorkflowStage } from '@/types/workflow';
-import { describe, expect, it } from 'vitest';
-import { getNextStageLink } from './stage-upload';
+import { describe, expect, it } from 'vite-plus/test';
+import { getNextStageLink } from '@/lib/stage-upload';
 
 const initiation: WorkflowStage = {
     value: 'procurement_initiation',
@@ -32,7 +32,9 @@ describe('getNextStageLink', () => {
     });
 
     it('does not link from an incomplete stage or to a locked stage', () => {
-        expect(getNextStageLink(initiation.value, [{ ...initiation, is_completed: false }, preparation])).toBeUndefined();
+        expect(
+            getNextStageLink(initiation.value, [{ ...initiation, is_completed: false }, preparation]),
+        ).toBeUndefined();
         expect(getNextStageLink(initiation.value, [initiation, { ...preparation, is_current: false }])).toBeUndefined();
     });
 

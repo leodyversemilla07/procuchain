@@ -1,7 +1,7 @@
 import { createElement, type ComponentProps, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
-import ShowProcurement from './show-procurement';
+import { describe, expect, it, vi } from 'vite-plus/test';
+import ShowProcurement from '@/pages/procurements/show-procurement';
 
 vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: ReactNode }) => children }));
 

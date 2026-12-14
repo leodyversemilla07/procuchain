@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { truncateAtWord } from './utils';
+import { describe, expect, it } from 'vite-plus/test';
+import { truncateAtWord } from '@/lib/utils';
 
 describe('truncateAtWord', () => {
     it('keeps labels that fit and omits the title', () => {

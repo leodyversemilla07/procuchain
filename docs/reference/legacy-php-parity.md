@@ -329,7 +329,7 @@ is kept because the live stage-upload page uses it.
 
 After the cleanup and the ports back the Rust graph contains 274 modules. Every
 module is reachable from `resources/js/app.tsx` and `resources/js/pages/**`;
-`resources/js/lib/navigation.test.ts` is the root of its own test graph. There
+`tests/frontend/navigation.test.ts` is the root of its own test graph. There
 are no broken imports. The npm packages used only by the removed primitives
 (`cmdk`, `embla-carousel-react`, `vaul`, and `react-resizable-panels`) were
 uninstalled.
@@ -361,7 +361,7 @@ parity above.
 
 - The 21 PHP-reachable UI modules listed in the frontend parity table are
   ported back. The next frontend step is a component test suite: the sidebar
-  navigation is covered by `resources/js/lib/navigation.test.ts`, the other
+  navigation is covered by `tests/frontend/navigation.test.ts`, the other
   pages are only covered by the type checker and the build.
 - The remaining console gaps are repair, migration, and debug utilities. Port
   them only if the operational runbooks still depend on them.

@@ -1,5 +1,5 @@
 import { getFooterNavItemsByRole, getNavItemsByRole, getRoleUrl, type NavigationPermissions } from '@/lib/navigation';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 const noCapabilities: NavigationPermissions['can'] = {
     manageProcurement: false,
@@ -46,10 +46,7 @@ describe('sidebar navigation', () => {
     });
 
     it('shows the BAC Secretariat tools', () => {
-        const permissions = permissionsFor('bac_secretariat', [
-            'view bac-secretariat dashboard',
-            'view procurement',
-        ]);
+        const permissions = permissionsFor('bac_secretariat', ['view bac-secretariat dashboard', 'view procurement']);
         permissions.can.manageProcurement = true;
 
         expect(

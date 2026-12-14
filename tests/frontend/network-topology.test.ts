@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { nodeAppearance, nodePositions, orderNodeIds, topologyKind } from './network-topology';
+import { describe, expect, it } from 'vite-plus/test';
+import { nodeAppearance, nodePositions, orderNodeIds, topologyKind } from '@/lib/network-topology';
 
 describe('topologyKind', () => {
     it('calls a single node a single node', () => {

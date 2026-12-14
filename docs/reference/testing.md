@@ -5,7 +5,8 @@ This document describes the current verification surface for ProcuChain.
 ## Test Stack
 
 - Rust integration tests under `tests/`, built with the framework's `#[laravel::test]` attribute
-- unit tests colocated with the code where useful
+- Rust unit tests colocated with the code where useful
+- frontend unit and component tests under `tests/frontend/`, run with Vite Plus
 - TypeScript type checking for the Inertia/React frontend
 - Vite Plus checks for formatting and linting
 
@@ -40,6 +41,7 @@ cargo test --test multichain_node_health_command
 ### Frontend and Tooling
 
 ```bash
+npm run test
 npm run types:check
 npm run check
 npm run check:fix
@@ -74,7 +76,7 @@ Examples:
 - handler or middleware change -> targeted feature test file
 - service or command change -> targeted integration test plus a direct unit test if useful
 - route or shared prop change -> `npm run types:check` plus the relevant Rust test
-- frontend page change -> `npm run check`, `npm run types:check`, and `npm run build`
+- frontend page change -> `npm run test`, `npm run check`, `npm run types:check`, and `npm run build`
 - docs-only change -> no test run required; optionally verify commands with
   `cargo run -- route:list` or `cargo run -- list`
 
@@ -86,6 +88,7 @@ For a typical feature or refactor PR:
 cargo fmt --all -- --check
 cargo test
 cargo clippy --all-targets -- -D warnings
+npm run test
 npm run types:check
 npm run check
 npm run build
