@@ -1,18 +1,20 @@
-import { Spinner } from '@/components/ui/spinner';
-import { CheckCircle, Clock, Edit, FileText } from 'lucide-react';
-import { useState } from 'react';
-import { toast } from '@/components/ui/toast';
-
-import { DatePickerInput } from '@/components/date-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { toast } from '@/components/ui/toast';
 import { router } from '@inertiajs/react';
+import { format, parseISO } from 'date-fns';
+import { CalendarIcon, CheckCircle, Clock, Edit, FileText } from 'lucide-react';
+import { useState } from 'react';
 
 const CATEGORY_OPTIONS = [
     { value: 'goods', label: 'Goods' },
@@ -100,6 +102,14 @@ export function ProcurementCorrectionsTab({
         approved_by: procurement?.approved_by || '',
         approval_date: procurement?.approval_date || '',
     });
+
+    const bacResolutionDate = correctionForm.bac_resolution_date
+        ? parseISO(correctionForm.bac_resolution_date)
+        : undefined;
+    const philgepsPostingDate = correctionForm.philgeps_posting_date
+        ? parseISO(correctionForm.philgeps_posting_date)
+        : undefined;
+    const approvalDate = correctionForm.approval_date ? parseISO(correctionForm.approval_date) : undefined;
 
     const handleSubmitCorrection = (e: React.FormEvent) => {
         e.preventDefault();
@@ -355,17 +365,40 @@ export function ProcurementCorrectionsTab({
                                             placeholder="Enter BAC resolution number"
                                         />
                                     </div>
-                                    <div className="flex flex-col gap-2">
-                                        <DatePickerInput
-                                            id="bac_resolution_date"
-                                            value={correctionForm.bac_resolution_date}
-                                            onChange={(value) =>
-                                                setCorrectionForm((prev) => ({ ...prev, bac_resolution_date: value }))
-                                            }
-                                            placeholder="Select BAC resolution date"
-                                            label="BAC Resolution Date"
-                                        />
-                                    </div>
+                                    <Field>
+                                        <FieldLabel htmlFor="bac_resolution_date">BAC Resolution Date</FieldLabel>
+                                        <Popover>
+                                            <PopoverTrigger
+                                                render={
+                                                    <Button
+                                                        type="button"
+                                                        id="bac_resolution_date"
+                                                        variant="outline"
+                                                        className="justify-start font-normal"
+                                                    />
+                                                }
+                                            >
+                                                <CalendarIcon data-icon="inline-start" />
+                                                {bacResolutionDate
+                                                    ? format(bacResolutionDate, 'PPP')
+                                                    : 'Select BAC resolution date'}
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0" align="start">
+                                                <Calendar
+                                                    mode="single"
+                                                    selected={bacResolutionDate}
+                                                    defaultMonth={bacResolutionDate}
+                                                    captionLayout="dropdown"
+                                                    onSelect={(date) =>
+                                                        setCorrectionForm((prev) => ({
+                                                            ...prev,
+                                                            bac_resolution_date: date ? format(date, 'yyyy-MM-dd') : '',
+                                                        }))
+                                                    }
+                                                />
+                                            </PopoverContent>
+                                        </Popover>
+                                    </Field>
                                 </div>
                             </div>
 
@@ -389,17 +422,42 @@ export function ProcurementCorrectionsTab({
                                             placeholder="Enter PhilGEPS reference"
                                         />
                                     </div>
-                                    <div className="flex flex-col gap-2">
-                                        <DatePickerInput
-                                            id="philgeps_posting_date"
-                                            value={correctionForm.philgeps_posting_date}
-                                            onChange={(value) =>
-                                                setCorrectionForm((prev) => ({ ...prev, philgeps_posting_date: value }))
-                                            }
-                                            placeholder="Select PhilGEPS posting date"
-                                            label="PhilGEPS Posting Date"
-                                        />
-                                    </div>
+                                    <Field>
+                                        <FieldLabel htmlFor="philgeps_posting_date">PhilGEPS Posting Date</FieldLabel>
+                                        <Popover>
+                                            <PopoverTrigger
+                                                render={
+                                                    <Button
+                                                        type="button"
+                                                        id="philgeps_posting_date"
+                                                        variant="outline"
+                                                        className="justify-start font-normal"
+                                                    />
+                                                }
+                                            >
+                                                <CalendarIcon data-icon="inline-start" />
+                                                {philgepsPostingDate
+                                                    ? format(philgepsPostingDate, 'PPP')
+                                                    : 'Select PhilGEPS posting date'}
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0" align="start">
+                                                <Calendar
+                                                    mode="single"
+                                                    selected={philgepsPostingDate}
+                                                    defaultMonth={philgepsPostingDate}
+                                                    captionLayout="dropdown"
+                                                    onSelect={(date) =>
+                                                        setCorrectionForm((prev) => ({
+                                                            ...prev,
+                                                            philgeps_posting_date: date
+                                                                ? format(date, 'yyyy-MM-dd')
+                                                                : '',
+                                                        }))
+                                                    }
+                                                />
+                                            </PopoverContent>
+                                        </Popover>
+                                    </Field>
                                 </div>
                             </div>
 
@@ -420,17 +478,38 @@ export function ProcurementCorrectionsTab({
                                             placeholder="Enter approver name"
                                         />
                                     </div>
-                                    <div className="flex flex-col gap-2">
-                                        <DatePickerInput
-                                            id="approval_date"
-                                            value={correctionForm.approval_date}
-                                            onChange={(value) =>
-                                                setCorrectionForm((prev) => ({ ...prev, approval_date: value }))
-                                            }
-                                            placeholder="Select approval date"
-                                            label="Approval Date"
-                                        />
-                                    </div>
+                                    <Field>
+                                        <FieldLabel htmlFor="approval_date">Approval Date</FieldLabel>
+                                        <Popover>
+                                            <PopoverTrigger
+                                                render={
+                                                    <Button
+                                                        type="button"
+                                                        id="approval_date"
+                                                        variant="outline"
+                                                        className="justify-start font-normal"
+                                                    />
+                                                }
+                                            >
+                                                <CalendarIcon data-icon="inline-start" />
+                                                {approvalDate ? format(approvalDate, 'PPP') : 'Select approval date'}
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0" align="start">
+                                                <Calendar
+                                                    mode="single"
+                                                    selected={approvalDate}
+                                                    defaultMonth={approvalDate}
+                                                    captionLayout="dropdown"
+                                                    onSelect={(date) =>
+                                                        setCorrectionForm((prev) => ({
+                                                            ...prev,
+                                                            approval_date: date ? format(date, 'yyyy-MM-dd') : '',
+                                                        }))
+                                                    }
+                                                />
+                                            </PopoverContent>
+                                        </Popover>
+                                    </Field>
                                 </div>
                             </div>
 

@@ -1,4 +1,3 @@
-import { DatePickerInput } from '@/components/date-picker';
 import FileUploadArea from '@/components/file-upload-area';
 import { HeroCard } from '@/components/hero-card';
 import {
@@ -13,9 +12,12 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -37,9 +39,11 @@ import {
     getProcurementsListBreadcrumb,
 } from '@/utils/breadcrumbs';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { format, parseISO } from 'date-fns';
 import {
     AlertCircle,
     ArrowRight,
+    CalendarIcon,
     CheckCircle2,
     Clock,
     FileCheck2,
@@ -115,6 +119,8 @@ export default function StageUpload({
         return { isCompleted, isCurrent, isFuture: !isCurrent && !isCompleted };
     }, [procurement.current_stage, stageValue, workflowInfo]);
     const { isCompleted: isStageCompleted, isFuture: isStageFuture } = stageStatus;
+    const deliveryDate = deliveryForm.delivery_date ? parseISO(deliveryForm.delivery_date) : undefined;
+    const deliveryDateDisabled = isStageCompleted || deliveryDetailsSaved || isStageFuture;
     const nextStage = getNextStageLink(stageValue, workflowInfo?.workflow.stages);
 
     const actions = useStageActions(stageValue, documentGuide?.phase_key);
@@ -475,17 +481,39 @@ export default function StageUpload({
                                                 className="bg-muted/30 h-8 text-xs"
                                             />
                                         </div>
-                                        <div className="flex flex-col gap-1">
-                                            <Label className="text-[10px] tracking-tighter uppercase opacity-70">
-                                                Date
-                                            </Label>
-                                            <DatePickerInput
-                                                id="delivery_date"
-                                                value={deliveryForm.delivery_date}
-                                                onChange={(value) => handleDeliveryFormChange('delivery_date', value)}
-                                                disabled={isStageCompleted || deliveryDetailsSaved || isStageFuture}
-                                            />
-                                        </div>
+                                        <Field data-disabled={deliveryDateDisabled || undefined}>
+                                            <FieldLabel htmlFor="delivery_date">Delivery Date</FieldLabel>
+                                            <Popover>
+                                                <PopoverTrigger
+                                                    render={
+                                                        <Button
+                                                            type="button"
+                                                            id="delivery_date"
+                                                            variant="outline"
+                                                            className="justify-start font-normal"
+                                                            disabled={deliveryDateDisabled}
+                                                        />
+                                                    }
+                                                >
+                                                    <CalendarIcon data-icon="inline-start" />
+                                                    {deliveryDate ? format(deliveryDate, 'PPP') : 'Pick a date'}
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0" align="start">
+                                                    <Calendar
+                                                        mode="single"
+                                                        selected={deliveryDate}
+                                                        defaultMonth={deliveryDate}
+                                                        captionLayout="dropdown"
+                                                        onSelect={(date) =>
+                                                            handleDeliveryFormChange(
+                                                                'delivery_date',
+                                                                date ? format(date, 'yyyy-MM-dd') : '',
+                                                            )
+                                                        }
+                                                    />
+                                                </PopoverContent>
+                                            </Popover>
+                                        </Field>
                                         <div className="flex flex-col gap-1">
                                             <Label className="text-[10px] tracking-tighter uppercase opacity-70">
                                                 Term (Days)
