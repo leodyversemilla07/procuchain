@@ -1,8 +1,7 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 
-import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -59,9 +58,13 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             <div className="flex items-center">
                                 <FieldLabel htmlFor="password">Password</FieldLabel>
                                 {canResetPassword && (
-                                    <TextLink href="/forgot-password" className="ml-auto text-sm" tabIndex={5}>
+                                    <Link
+                                        href="/forgot-password"
+                                        className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500 ml-auto text-sm"
+                                        tabIndex={5}
+                                    >
                                         Forgot password?
-                                    </TextLink>
+                                    </Link>
                                 )}
                             </div>
                             <div className="relative">

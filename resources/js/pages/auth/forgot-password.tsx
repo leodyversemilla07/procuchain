@@ -1,9 +1,8 @@
 // Components
 import { Spinner } from '@/components/ui/spinner';
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -46,7 +45,12 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                 <div className="text-muted-foreground flex items-center justify-center gap-1 text-center text-sm">
                     <span>Or, return to</span>
-                    <TextLink href="/login">log in</TextLink>
+                    <Link
+                        href="/login"
+                        className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                    >
+                        log in
+                    </Link>
                 </div>
             </div>
         </AuthLayout>
