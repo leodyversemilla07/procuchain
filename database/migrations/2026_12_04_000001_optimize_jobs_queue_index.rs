@@ -1,6 +1,6 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     let has_legacy_index = tx.schema().has_index("jobs", "jobs_queue_index").await?;
     let has_ordered_index = tx.schema().has_index("jobs", ["queue", "id"]).await?;
 

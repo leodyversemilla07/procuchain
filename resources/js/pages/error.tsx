@@ -17,7 +17,6 @@ export default function ErrorPage({ error }: ErrorProps) {
             404: '404: Page Not Found',
             403: '403: Forbidden',
             401: '401: Unauthorized',
-            419: '419: Page Expired',
             429: '429: Too Many Requests',
         }[status] || 'Error';
 
@@ -28,7 +27,6 @@ export default function ErrorPage({ error }: ErrorProps) {
             404: 'Sorry, the page you are looking for could not be found.',
             403: 'Sorry, you are forbidden from accessing this page.',
             401: 'Sorry, you are not authorized to access this page.',
-            419: 'Sorry, your session has expired. Please refresh and try again.',
             429: 'Too many requests. Please wait a moment and try again.',
         }[status] || error.message;
 
