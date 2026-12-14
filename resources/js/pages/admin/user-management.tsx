@@ -1,7 +1,6 @@
 import UserDetailsSheet from '@/components/admin/user-details-sheet';
 import UserLoginHistorySheet from '@/components/admin/user-login-history-sheet';
 import { HeroCard } from '@/components/hero-card';
-import { StatsGrid } from '@/components/stats-grid';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -52,11 +51,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useUserManagement } from '@/hooks/use-user-management';
 import AppLayout from '@/layouts/app-layout';
-import { getRoleBadgeColor, getRoleDisplayName } from '@/types/user';
+import { getRoleBadgeColor, getRoleDisplayName, type User } from '@/types/user';
 import { Head, router } from '@inertiajs/react';
-import { flexRender } from '@tanstack/react-table';
+import { cn } from 'cn';
+import type { ColumnDef } from '@tanstack/react-table';
 import {
     AlertTriangle,
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
     CheckCircle2,
     Clock,
     Download,
@@ -94,6 +97,12 @@ const breadcrumbs = [
     { title: 'Admin Dashboard', href: '/admin/dashboard' },
     { title: 'Users', href: '/admin/users' },
 ];
+
+const sortableColumns = [
+    { accessorKey: 'name', header: 'Name' },
+    { accessorKey: 'email', header: 'Email' },
+    { accessorKey: 'role', header: 'Role' },
+] satisfies ColumnDef<User>[];
 
 export default function AdminUserManagement() {
     const {
@@ -144,7 +153,7 @@ export default function AdminUserManagement() {
         resetPassword,
         table,
         hasPermission,
-    } = useUserManagement();
+    } = useUserManagement(sortableColumns);
 
     const selectedUsers = table.getFilteredSelectedRowModel().rows.map((row) => row.original);
 
@@ -242,8 +251,8 @@ export default function AdminUserManagement() {
                     }
                 />
 
-                <StatsGrid
-                    items={[
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+                    {[
                         {
                             label: 'Total Users',
                             value: stats.total,
@@ -262,8 +271,22 @@ export default function AdminUserManagement() {
                             icon: UserCheck,
                             iconClassName: 'bg-destructive/10 text-destructive',
                         },
-                    ]}
-                />
+                    ].map(({ label, value, icon: Icon, iconClassName }) => (
+                        <Card key={label} className="shadow-sm">
+                            <CardContent className="p-3 sm:p-4">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <p className="text-muted-foreground text-xs font-medium sm:text-sm">{label}</p>
+                                        <p className="text-xl font-bold sm:text-2xl">{value}</p>
+                                    </div>
+                                    <div className={cn('rounded-full p-1.5 sm:p-2', iconClassName)}>
+                                        <Icon />
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
 
                 <div className="flex flex-1 flex-col gap-3 sm:gap-4">
                     <>
@@ -437,20 +460,59 @@ export default function AdminUserManagement() {
                                 <CardContent className="p-0">
                                     <Table>
                                         <TableHeader>
-                                            {table.getHeaderGroups().map((headerGroup) => (
-                                                <TableRow key={headerGroup.id}>
-                                                    {headerGroup.headers.map((header) => (
-                                                        <TableHead key={header.id}>
-                                                            {header.isPlaceholder
-                                                                ? null
-                                                                : flexRender(
-                                                                      header.column.columnDef.header,
-                                                                      header.getContext(),
-                                                                  )}
+                                            <TableRow>
+                                                <TableHead>
+                                                    <Checkbox
+                                                        checked={table.getIsAllPageRowsSelected()}
+                                                        indeterminate={
+                                                            !table.getIsAllPageRowsSelected() &&
+                                                            table.getIsSomePageRowsSelected()
+                                                        }
+                                                        onCheckedChange={(value) =>
+                                                            table.toggleAllPageRowsSelected(value)
+                                                        }
+                                                        aria-label="Select all"
+                                                    />
+                                                </TableHead>
+                                                {sortableColumns.map(({ accessorKey, header }) => {
+                                                    const column = table.getColumn(accessorKey);
+                                                    const direction = column?.getIsSorted();
+                                                    return (
+                                                        <TableHead
+                                                            key={accessorKey}
+                                                            aria-sort={
+                                                                direction === 'asc'
+                                                                    ? 'ascending'
+                                                                    : direction === 'desc'
+                                                                      ? 'descending'
+                                                                      : undefined
+                                                            }
+                                                        >
+                                                            <Button
+                                                                variant="ghost"
+                                                                onClick={() =>
+                                                                    column?.toggleSorting(direction === 'asc')
+                                                                }
+                                                                className="-ml-4 h-10 md:h-8"
+                                                            >
+                                                                {header}
+                                                                {direction === 'asc' ? (
+                                                                    <ArrowUp data-icon="inline-end" />
+                                                                ) : direction === 'desc' ? (
+                                                                    <ArrowDown data-icon="inline-end" />
+                                                                ) : (
+                                                                    <ArrowUpDown
+                                                                        data-icon="inline-end"
+                                                                        className="opacity-50"
+                                                                    />
+                                                                )}
+                                                            </Button>
                                                         </TableHead>
-                                                    ))}
-                                                </TableRow>
-                                            ))}
+                                                    );
+                                                })}
+                                                <TableHead>Email Verified</TableHead>
+                                                <TableHead />
+                                            </TableRow>
                                         </TableHeader>
                                         <TableBody>
                                             {isLoading || isRefreshing ? (
@@ -469,19 +531,7 @@ export default function AdminUserManagement() {
                                                             <Skeleton className="h-5 w-24" />
                                                         </TableCell>
                                                         <TableCell>
-                                                            <Skeleton className="h-4 w-40" />
-                                                        </TableCell>
-                                                        <TableCell>
                                                             <Skeleton className="h-5 w-20" />
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <Skeleton className="h-5 w-20" />
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <Skeleton className="h-4 w-24" />
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <Skeleton className="h-4 w-24" />
                                                         </TableCell>
                                                         <TableCell>
                                                             <Skeleton className="h-8 w-8 rounded" />
@@ -489,25 +539,143 @@ export default function AdminUserManagement() {
                                                     </TableRow>
                                                 ))
                                             ) : table.getRowModel().rows?.length ? (
-                                                table.getRowModel().rows.map((row) => (
-                                                    <TableRow
-                                                        key={row.id}
-                                                        data-state={row.getIsSelected() && 'selected'}
-                                                    >
-                                                        {row.getVisibleCells().map((cell) => (
-                                                            <TableCell key={cell.id}>
-                                                                {flexRender(
-                                                                    cell.column.columnDef.cell,
-                                                                    cell.getContext(),
+                                                table.getRowModel().rows.map((row) => {
+                                                    const user = row.original;
+                                                    return (
+                                                        <TableRow
+                                                            key={row.id}
+                                                            data-state={row.getIsSelected() && 'selected'}
+                                                        >
+                                                            <TableCell>
+                                                                <Checkbox
+                                                                    checked={row.getIsSelected()}
+                                                                    onCheckedChange={(value) =>
+                                                                        row.toggleSelected(value)
+                                                                    }
+                                                                    aria-label="Select row"
+                                                                />
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <div className="font-medium">{user.name}</div>
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <div className="text-muted-foreground">
+                                                                    {user.email}
+                                                                </div>
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <span
+                                                                    className={`${getRoleBadgeColor(user.role)} inline-flex items-center rounded-md border px-3 py-1 text-xs font-medium`}
+                                                                >
+                                                                    {getRoleDisplayName(user.role)}
+                                                                </span>
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                {user.email_verified_at ? (
+                                                                    <span className="inline-flex items-center rounded-md border border-green-200 bg-green-100 px-2 py-1 text-xs text-green-800 dark:border-green-800/30 dark:bg-green-900/20 dark:text-green-200">
+                                                                        Verified
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="inline-flex items-center rounded-md border border-yellow-200 bg-yellow-100 px-2 py-1 text-xs text-yellow-800 dark:border-yellow-800/30 dark:bg-yellow-900/20 dark:text-yellow-200">
+                                                                        Pending
+                                                                    </span>
                                                                 )}
                                                             </TableCell>
-                                                        ))}
-                                                    </TableRow>
-                                                ))
+                                                            <TableCell>
+                                                                <DropdownMenu>
+                                                                    <DropdownMenuTrigger
+                                                                        render={
+                                                                            <Button
+                                                                                variant="ghost"
+                                                                                size="icon"
+                                                                                className="size-10 md:size-8"
+                                                                            />
+                                                                        }
+                                                                    >
+                                                                        <span className="sr-only">Open menu</span>
+                                                                        <MoreHorizontal />
+                                                                    </DropdownMenuTrigger>
+                                                                    <DropdownMenuContent align="end">
+                                                                        <DropdownMenuGroup>
+                                                                            <DropdownMenuLabel>
+                                                                                Actions
+                                                                            </DropdownMenuLabel>
+                                                                            <DropdownMenuItem
+                                                                                onClick={async () => {
+                                                                                    try {
+                                                                                        await navigator.clipboard.writeText(
+                                                                                            user.email,
+                                                                                        );
+                                                                                        toast.add({
+                                                                                            type: 'success',
+                                                                                            title: 'Email copied to clipboard',
+                                                                                            timeout: 3000,
+                                                                                        });
+                                                                                    } catch (error) {
+                                                                                        toast.add({
+                                                                                            type: 'error',
+                                                                                            title: 'Failed to copy email',
+                                                                                            description: String(error),
+                                                                                            timeout: 5000,
+                                                                                        });
+                                                                                    }
+                                                                                }}
+                                                                            >
+                                                                                Copy email
+                                                                            </DropdownMenuItem>
+                                                                            <DropdownMenuItem
+                                                                                onClick={() => viewDetails(user)}
+                                                                            >
+                                                                                View Details
+                                                                            </DropdownMenuItem>
+                                                                            <DropdownMenuItem
+                                                                                onClick={() => viewLoginHistory(user)}
+                                                                            >
+                                                                                <History />
+                                                                                Login History
+                                                                            </DropdownMenuItem>
+                                                                        </DropdownMenuGroup>
+                                                                        <DropdownMenuSeparator />
+                                                                        <DropdownMenuGroup>
+                                                                            <DropdownMenuItem
+                                                                                onClick={() => resetPassword(user)}
+                                                                            >
+                                                                                <KeyRound />
+                                                                                Reset Password
+                                                                            </DropdownMenuItem>
+                                                                        </DropdownMenuGroup>
+                                                                        <DropdownMenuSeparator />
+                                                                        <DropdownMenuGroup>
+                                                                            {hasPermission('edit users') && (
+                                                                                <DropdownMenuItem
+                                                                                    onClick={() => openEditModal(user)}
+                                                                                >
+                                                                                    <Edit />
+                                                                                    Edit user
+                                                                                </DropdownMenuItem>
+                                                                            )}
+                                                                            {hasPermission('delete users') && (
+                                                                                <DropdownMenuItem
+                                                                                    onClick={() =>
+                                                                                        handleDeleteUser(user)
+                                                                                    }
+                                                                                    variant="destructive"
+                                                                                >
+                                                                                    <Trash2 />
+                                                                                    Delete user
+                                                                                </DropdownMenuItem>
+                                                                            )}
+                                                                        </DropdownMenuGroup>
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    );
+                                                })
                                             ) : (
                                                 <TableRow>
                                                     <TableCell
-                                                        colSpan={table.getAllColumns().length}
+                                                        colSpan={sortableColumns.length + 3}
                                                         className="h-24 text-center"
                                                     >
                                                         No results.

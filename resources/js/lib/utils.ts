@@ -64,6 +64,15 @@ export function validateFile(file: File | null): { isValid: boolean; errorMessag
     return { isValid: true };
 }
 
+export function truncateAtWord(value: string | null | undefined, maxChars: number): { label: string; title?: string } {
+    const text = value ?? '';
+    if (text.length <= maxChars) return { label: text };
+
+    const prefix = text.slice(0, maxChars);
+    const lastSpace = prefix.lastIndexOf(' ');
+    return { label: `${lastSpace > 0 ? prefix.slice(0, lastSpace) : prefix}…`, title: text };
+}
+
 export const formatRelativeDate = (dateString: string): string => {
     if (!dateString) return '';
     const date = new Date(dateString);

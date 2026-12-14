@@ -1,7 +1,6 @@
 import UserDetailsSheet from '@/components/admin/user-details-sheet';
 import UserLoginHistorySheet from '@/components/admin/user-login-history-sheet';
 import { HeroCard } from '@/components/hero-card';
-import { StatsGrid } from '@/components/stats-grid';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -52,6 +51,7 @@ import {
 import AppLayout from '@/layouts/app-layout';
 import type { User } from '@/types';
 import { Head } from '@inertiajs/react';
+import { cn } from 'cn';
 import {
     AlertTriangle,
     Clock,
@@ -341,8 +341,8 @@ export default function AdminLockedAccounts() {
                     </Card>
                 )}
 
-                <StatsGrid
-                    items={[
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+                    {[
                         {
                             label: 'Total Locked Accounts',
                             value: filteredAccounts.length,
@@ -361,8 +361,22 @@ export default function AdminLockedAccounts() {
                             icon: Clock,
                             iconClassName: 'bg-muted/50 text-muted-foreground',
                         },
-                    ]}
-                />
+                    ].map(({ label, value, icon: Icon, iconClassName }) => (
+                        <Card key={label} className="shadow-sm">
+                            <CardContent className="p-3 sm:p-4">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <p className="text-muted-foreground text-xs font-medium sm:text-sm">{label}</p>
+                                        <p className="text-xl font-bold sm:text-2xl">{value}</p>
+                                    </div>
+                                    <div className={cn('rounded-full p-1.5 sm:p-2', iconClassName)}>
+                                        <Icon />
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
 
                 <Card>
                     <CardHeader>

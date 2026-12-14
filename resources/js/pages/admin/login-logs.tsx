@@ -1,11 +1,17 @@
-import BlockIpConfirmationDialog from '@/components/admin/block-ip-confirmation-dialog';
 import { HeroCard } from '@/components/hero-card';
-import { StatsGrid } from '@/components/stats-grid';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -16,9 +22,11 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -32,6 +40,7 @@ import {
     PaginationPrevious,
 } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import {
     type LoginLog,
     type LoginStatistics,
@@ -75,6 +84,7 @@ import {
     X,
     XCircle,
 } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from '@/components/ui/toast';
 
 const getDeviceIcon = (deviceType?: string) => {
@@ -247,6 +257,15 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
         },
     });
 
+    const [blockReason, setBlockReason] = useState('');
+    const [blockDuration, setBlockDuration] = useState<'temporary' | 'permanent'>('permanent');
+
+    const confirmIpBlock = async () => {
+        await handleBlockIpConfirm(blockReason || 'Blocked due to suspicious activity', blockDuration);
+        setBlockReason('');
+        setBlockDuration('permanent');
+    };
+
     const successRate =
         statistics.total_logins > 0 ? Math.round((statistics.successful_logins / statistics.total_logins) * 100) : 0;
     const categoryLabels = { all: 'All Categories', recent: 'Recent', suspicious: 'Suspicious' };
@@ -324,34 +343,46 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
 
                 <>
                     {/* Summary Statistics */}
-                    <StatsGrid
-                        items={[
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+                        {[
                             {
                                 label: 'Total Logins',
                                 value: statistics.total_logins?.toLocaleString() || '0',
                                 icon: Activity,
-                                iconClassName: 'text-primary',
                             },
                             {
                                 label: 'Success Rate',
                                 value: statistics.total_logins > 0 ? `${successRate}%` : '0%',
                                 icon: Shield,
-                                iconClassName: 'text-primary',
                             },
                             {
                                 label: "Today's Logins",
                                 value: statistics.today_logins?.toString() || '0',
                                 icon: CalendarIcon,
-                                iconClassName: 'text-primary',
                             },
                             {
                                 label: 'Unique Users',
                                 value: statistics.unique_users?.toString() || '0',
                                 icon: User,
-                                iconClassName: 'text-primary',
                             },
-                        ]}
-                    />
+                        ].map(({ label, value, icon: Icon }) => (
+                            <Card key={label} className="shadow-sm">
+                                <CardContent className="p-3 sm:p-4">
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <p className="text-muted-foreground text-xs font-medium sm:text-sm">
+                                                {label}
+                                            </p>
+                                            <p className="text-xl font-bold sm:text-2xl">{value}</p>
+                                        </div>
+                                        <div className="text-primary rounded-full p-1.5 sm:p-2">
+                                            <Icon />
+                                        </div>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
 
                     {/* Login Activity Trend */}
                     <Card>
@@ -1406,13 +1437,108 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
                     </Sheet>
                 )}
 
-                <BlockIpConfirmationDialog
-                    open={isBlockDialogOpen}
-                    onOpenChange={setIsBlockDialogOpen}
-                    ipAddress={ipToBlock || ''}
-                    onConfirm={handleBlockIpConfirm}
-                    isBlocking={isBlocking}
-                />
+                <Dialog open={isBlockDialogOpen} onOpenChange={setIsBlockDialogOpen}>
+                    <DialogContent className="sm:max-w-125" showCloseButton={false}>
+                        <DialogHeader>
+                            <DialogTitle>Block IP Address</DialogTitle>
+                            <DialogDescription>This will prevent access from this IP address</DialogDescription>
+                        </DialogHeader>
+
+                        <div className="flex flex-col gap-6">
+                            {/* Warning */}
+                            <div className="bg-muted/50 rounded-lg p-4">
+                                <div className="flex items-start gap-3">
+                                    <AlertTriangle className="text-destructive mt-0.5 shrink-0" />
+                                    <p className="text-muted-foreground text-sm">
+                                        • You are about to block IP address{' '}
+                                        <code className="bg-background rounded px-1.5 py-0.5 font-mono text-sm">
+                                            {ipToBlock ?? ''}
+                                        </code>
+                                        <br />• This action will immediately prevent any access from this IP address
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Duration Selection */}
+                            <Field>
+                                <FieldLabel>Block Duration</FieldLabel>
+                                <FieldGroup>
+                                    <RadioGroup
+                                        value={blockDuration}
+                                        onValueChange={(value) => setBlockDuration(value as 'temporary' | 'permanent')}
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <RadioGroupItem value="permanent" id="block-ip-permanent" />
+                                            <Label htmlFor="block-ip-permanent" className="cursor-pointer font-normal">
+                                                Permanent{' '}
+                                                <span className="text-muted-foreground text-sm">
+                                                    — Block indefinitely until manually unblocked
+                                                </span>
+                                            </Label>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <RadioGroupItem value="temporary" id="block-ip-temporary" />
+                                            <Label htmlFor="block-ip-temporary" className="cursor-pointer font-normal">
+                                                Temporary{' '}
+                                                <span className="text-muted-foreground text-sm">
+                                                    — Block for 30 days
+                                                </span>
+                                            </Label>
+                                        </div>
+                                    </RadioGroup>
+                                </FieldGroup>
+                            </Field>
+
+                            {/* Reason Input */}
+                            <Field>
+                                <FieldLabel htmlFor="block-ip-reason">Reason (Optional)</FieldLabel>
+                                <FieldGroup>
+                                    <Textarea
+                                        id="block-ip-reason"
+                                        placeholder="Enter the reason for blocking this IP address..."
+                                        value={blockReason}
+                                        onChange={(e) => setBlockReason(e.target.value)}
+                                        rows={3}
+                                        className="resize-none"
+                                        disabled={isBlocking}
+                                    />
+                                </FieldGroup>
+                                <FieldDescription>
+                                    This reason will be logged for administrative purposes.
+                                </FieldDescription>
+                            </Field>
+                        </div>
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setIsBlockDialogOpen(false)}
+                                disabled={isBlocking}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                onClick={() => void confirmIpBlock()}
+                                disabled={isBlocking}
+                            >
+                                {isBlocking ? (
+                                    <>
+                                        <Spinner data-icon="inline-start" />
+                                        Blocking...
+                                    </>
+                                ) : (
+                                    <>
+                                        <ShieldBan data-icon="inline-start" />
+                                        Block IP Address
+                                    </>
+                                )}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
         </AppLayout>
     );

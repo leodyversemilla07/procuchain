@@ -1,4 +1,4 @@
-import { getUserColumns } from '@/components/user-management/user-columns';
+import { toast } from '@/components/ui/toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import type { User } from '@/types/user';
 import { getRoleDisplayName } from '@/types/user';
@@ -9,13 +9,12 @@ import {
     getPaginationRowModel,
     getSortedRowModel,
     useReactTable,
+    type ColumnDef,
     type ColumnFiltersState,
     type RowSelectionState,
     type SortingState,
-    type VisibilityState,
 } from '@tanstack/react-table';
 import { useEffect, useMemo, useState } from 'react';
-import { toast } from '@/components/ui/toast';
 
 interface PageProps {
     users: User[];
@@ -29,7 +28,7 @@ const formatDate = (dateValue: string | undefined) => {
     return isNaN(date.getTime()) ? null : date;
 };
 
-export function useUserManagement() {
+export function useUserManagement(columns: ColumnDef<User>[]) {
     const page = usePage<PageProps>();
     const { users, roles } = page.props;
     const { hasPermission } = usePermissions();
@@ -64,11 +63,6 @@ export function useUserManagement() {
     // Table state
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
-        blockchain_address: false,
-        created_at: false,
-        updated_at: false,
-    });
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
     const resetForm = () => {
@@ -290,22 +284,6 @@ export function useUserManagement() {
         toast.add({ type: 'success', title: `Exported ${selectedRows.length} users to CSV` });
     };
 
-    // Column definitions - extracted to separate file
-    const columns = useMemo(
-        () =>
-            getUserColumns({
-                hasPermission,
-                setSelectedUser,
-                setIsDetailsDialogOpen,
-                setIsResetPasswordDialogOpen,
-                setIsLoginHistoryDialogOpen,
-                openEditModal,
-                handleDeleteUser,
-            }),
-        [hasPermission],
-    );
-
-    // Table instance
     const table = useReactTable({
         data: filteredUsers,
         columns,
@@ -316,8 +294,7 @@ export function useUserManagement() {
         getPaginationRowModel: getPaginationRowModel(),
         getSortedRowModel: getSortedRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
-        onColumnVisibilityChange: setColumnVisibility,
-        state: { sorting, columnFilters, columnVisibility, rowSelection },
+        state: { sorting, columnFilters, rowSelection },
     });
 
     const toggleAutoRefresh = () => setAutoRefresh(!autoRefresh);
@@ -387,9 +364,7 @@ export function useUserManagement() {
         viewDetails,
         viewLoginHistory,
         resetPassword,
-        // Table
         table,
-        columns,
         // Permissions
         hasPermission,
     };

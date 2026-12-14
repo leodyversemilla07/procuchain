@@ -10,7 +10,6 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { StatsGrid } from '@/components/stats-grid';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,6 +36,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
+import { cn } from 'cn';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { AlertTriangle, FileSearch, ShieldAlert, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -277,9 +277,8 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                     title="Integrity Breaches"
                     description="Review unresolved differences between normalized procurement records and their blockchain source records."
                 />
-                <StatsGrid
-                    className="p-0"
-                    items={[
+                <div className="grid grid-cols-1 gap-3 p-0 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+                    {[
                         {
                             label: 'Open Breaches',
                             value: stats.total,
@@ -299,8 +298,22 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                             iconClassName: 'bg-destructive/10 text-destructive',
                         },
                         { label: 'High', value: stats.high, icon: AlertTriangle, iconClassName: 'bg-secondary' },
-                    ]}
-                />
+                    ].map(({ label, value, icon: Icon, iconClassName }) => (
+                        <Card key={label} className="shadow-sm">
+                            <CardContent className="p-3 sm:p-4">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <p className="text-muted-foreground text-xs font-medium sm:text-sm">{label}</p>
+                                        <p className="text-xl font-bold sm:text-2xl">{value}</p>
+                                    </div>
+                                    <div className={cn('rounded-full p-1.5 sm:p-2', iconClassName)}>
+                                        <Icon />
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">Filters</CardTitle>

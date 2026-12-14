@@ -1,5 +1,4 @@
 import { DocumentCorrectionSheet } from '@/components/documents/document-correction-sheet';
-import { TruncateBadge } from '@/components/truncate-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,6 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Spinner } from '@/components/ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/app-layout';
+import { truncateAtWord } from '@/lib/utils';
 import { DocumentView, PdfDocument, SharedData, UserRole, ViewStats } from '@/types';
 import {
     getDashboardBreadcrumb,
@@ -91,6 +91,10 @@ export default function PdfViewer({ document, fileKey, pdfUrl, viewStats, recent
         correctionRole === UserRole.BAC_SECRETARIAT;
     const StageIcon = getStageIcon(document.stage);
     const StatusIcon = getStatusIcon(document.current_status ?? '');
+    const phaseLabel = truncateAtWord(document.phase_display_name, 20);
+    const stageLabel = truncateAtWord(document.stage_display, 20);
+    const statusLabel = truncateAtWord(document.current_status ? formatStatus(document.current_status) : '', 16);
+    const documentTypeLabel = truncateAtWord(document.document_type_display, 18);
 
     // Keep the file config stable so react-pdf doesn't refetch it on every render.
     const fileConfig = useMemo(() => ({ url: pdfUrl, withCredentials: true }), [pdfUrl]);
@@ -128,34 +132,34 @@ export default function PdfViewer({ document, fileKey, pdfUrl, viewStats, recent
                                 </p>
                                 <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2">
                                     {document.phase_display_name && (
-                                        <TruncateBadge
+                                        <Badge
                                             variant="secondary"
-                                            className="text-xs font-medium"
-                                            maxChars={20}
+                                            className="max-w-40 sm:max-w-none text-xs font-medium"
+                                            title={phaseLabel.title}
                                         >
-                                            {document.phase_display_name}
-                                        </TruncateBadge>
+                                            {phaseLabel.label}
+                                        </Badge>
                                     )}
-                                    <TruncateBadge
+                                    <Badge
                                         variant="outline"
-                                        icon={<StageIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
-                                        className="flex items-center gap-1 text-xs sm:gap-1.5"
-                                        maxChars={20}
+                                        className="max-w-40 sm:max-w-none flex items-center gap-1 text-xs sm:gap-1.5"
+                                        title={stageLabel.title}
                                     >
-                                        {document.stage_display}
-                                    </TruncateBadge>
+                                        <StageIcon />
+                                        {stageLabel.label}
+                                    </Badge>
                                     {document.current_status && (
-                                        <TruncateBadge
+                                        <Badge
                                             variant="outline"
-                                            icon={<StatusIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
                                             className={cn(
-                                                'flex items-center gap-1 px-2 py-1 text-xs sm:gap-1.5 sm:px-3',
+                                                'max-w-40 sm:max-w-none flex items-center gap-1 px-2 py-1 text-xs sm:gap-1.5 sm:px-3',
                                                 getStatusBadgeColor(document.current_status),
                                             )}
-                                            maxChars={16}
+                                            title={statusLabel.title}
                                         >
-                                            {formatStatus(document.current_status)}
-                                        </TruncateBadge>
+                                            <StatusIcon />
+                                            {statusLabel.label}
+                                        </Badge>
                                     )}
                                 </div>
                             </div>
@@ -470,13 +474,13 @@ export default function PdfViewer({ document, fileKey, pdfUrl, viewStats, recent
                                             <FileText className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                                             Document Type:
                                         </span>
-                                        <TruncateBadge
+                                        <Badge
                                             variant="secondary"
-                                            className="text-xs font-medium"
-                                            maxChars={18}
+                                            className="max-w-40 sm:max-w-none text-xs font-medium"
+                                            title={documentTypeLabel.title}
                                         >
-                                            {document.document_type_display}
-                                        </TruncateBadge>
+                                            {documentTypeLabel.label}
+                                        </Badge>
                                     </div>
 
                                     <div className="flex items-center justify-between gap-2">
@@ -484,14 +488,14 @@ export default function PdfViewer({ document, fileKey, pdfUrl, viewStats, recent
                                             <Target className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                                             Current Stage:
                                         </span>
-                                        <TruncateBadge
+                                        <Badge
                                             variant="outline"
-                                            icon={<StageIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
-                                            className="flex items-center gap-1 text-xs sm:gap-1.5"
-                                            maxChars={20}
+                                            className="max-w-40 sm:max-w-none flex items-center gap-1 text-xs sm:gap-1.5"
+                                            title={stageLabel.title}
                                         >
-                                            {document.stage_display}
-                                        </TruncateBadge>
+                                            <StageIcon />
+                                            {stageLabel.label}
+                                        </Badge>
                                     </div>
 
                                     {document.phase && (
@@ -500,13 +504,13 @@ export default function PdfViewer({ document, fileKey, pdfUrl, viewStats, recent
                                                 <Target className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                                                 Current Phase:
                                             </span>
-                                            <TruncateBadge
+                                            <Badge
                                                 variant="secondary"
-                                                className="text-xs font-medium"
-                                                maxChars={20}
+                                                className="max-w-40 sm:max-w-none text-xs font-medium"
+                                                title={phaseLabel.title}
                                             >
-                                                {document.phase_display_name}
-                                            </TruncateBadge>
+                                                {phaseLabel.label}
+                                            </Badge>
                                         </div>
                                     )}
 

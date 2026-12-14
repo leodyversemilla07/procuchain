@@ -1,8 +1,15 @@
-import SendInvitationDialog from '@/components/admin/send-invitation-dialog';
 import { HeroCard } from '@/components/hero-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -13,10 +20,14 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     flexRender,
     getCoreRowModel,
@@ -70,14 +81,41 @@ interface PageProps {
     [key: string]: unknown;
 }
 
+const formatRoleName = (role: string): string => {
+    const roleMap: Record<string, string> = {
+        bac_secretariat: 'BAC Secretariat',
+        bac_chairman: 'BAC Chairman',
+        hope: 'HoPE',
+        admin: 'Admin',
+    };
+
+    return (
+        roleMap[role] ||
+        role
+            .split('_')
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ')
+    );
+};
+
 export default function UserInvitations() {
     const { invitations, roles } = usePage<PageProps>().props;
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [globalFilter, setGlobalFilter] = useState('');
 
-    // State for dialogs
     const [showSendInvitation, setShowSendInvitation] = useState(false);
+    const invitationForm = useForm({ name: '', email: '', role: '' });
+
+    const sendInvitation = (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        invitationForm.post('/admin/invitations', {
+            onSuccess: () => {
+                invitationForm.reset();
+                setShowSendInvitation(false);
+            },
+        });
+    };
 
     // Stats
     const stats = useMemo(() => {
@@ -424,7 +462,87 @@ export default function UserInvitations() {
             </div>
 
             {/* Dialogs */}
-            <SendInvitationDialog open={showSendInvitation} onOpenChange={setShowSendInvitation} roles={roles} />
+            <Dialog open={showSendInvitation} onOpenChange={setShowSendInvitation}>
+                <DialogContent className="sm:max-w-125">
+                    <form onSubmit={sendInvitation}>
+                        <DialogHeader>
+                            <DialogTitle>Send User Invitation</DialogTitle>
+                            <DialogDescription>
+                                Send an email invitation to a new user. They'll receive a link to create their account
+                                and set their own password.
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="grid gap-4 py-4">
+                            <Field data-invalid={!!invitationForm.errors.name}>
+                                <FieldLabel htmlFor="name">Full Name</FieldLabel>
+                                <Input
+                                    id="name"
+                                    placeholder="John Doe"
+                                    value={invitationForm.data.name}
+                                    onChange={(e) => invitationForm.setData('name', e.target.value)}
+                                    disabled={invitationForm.processing}
+                                    className={invitationForm.errors.name ? 'border-destructive' : ''}
+                                />
+                                <FieldError>{invitationForm.errors.name}</FieldError>
+                            </Field>
+
+                            <Field data-invalid={!!invitationForm.errors.email}>
+                                <FieldLabel htmlFor="email">Email Address</FieldLabel>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    placeholder="john.doe@example.com"
+                                    value={invitationForm.data.email}
+                                    onChange={(e) => invitationForm.setData('email', e.target.value)}
+                                    disabled={invitationForm.processing}
+                                    className={invitationForm.errors.email ? 'border-destructive' : ''}
+                                />
+                                <FieldError>{invitationForm.errors.email}</FieldError>
+                            </Field>
+
+                            <Field data-invalid={!!invitationForm.errors.role}>
+                                <FieldLabel>Role</FieldLabel>
+                                <RadioGroup
+                                    value={invitationForm.data.role}
+                                    onValueChange={(value) => invitationForm.setData('role', value)}
+                                    disabled={invitationForm.processing}
+                                    className="flex flex-row gap-4"
+                                >
+                                    {roles.map((role) => (
+                                        <div key={role} className="flex items-center gap-2">
+                                            <RadioGroupItem
+                                                value={role}
+                                                id={`role-${role}`}
+                                                aria-invalid={!!invitationForm.errors.role}
+                                            />
+                                            <Label htmlFor={`role-${role}`} className="cursor-pointer font-normal">
+                                                {formatRoleName(role)}
+                                            </Label>
+                                        </div>
+                                    ))}
+                                </RadioGroup>
+                                <FieldError>{invitationForm.errors.role}</FieldError>
+                            </Field>
+                        </div>
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowSendInvitation(false)}
+                                disabled={invitationForm.processing}
+                            >
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={invitationForm.processing}>
+                                {invitationForm.processing && <Spinner data-icon="inline-start" />}
+                                Send Invitation
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }

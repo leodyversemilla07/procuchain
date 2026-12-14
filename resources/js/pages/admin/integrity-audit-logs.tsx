@@ -1,5 +1,4 @@
 import { HeroCard } from '@/components/hero-card';
-import { StatsGrid } from '@/components/stats-grid';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,6 +25,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
+import { cn } from 'cn';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { CheckCircle2, Clock, ScrollText, SearchX, ShieldAlert, XCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -161,8 +161,8 @@ export default function IntegrityAuditLogs({
                     title="Integrity Audit Logs"
                     description="Forensic history of integrity checks, detected violations, and recovery outcomes."
                 />
-                <StatsGrid
-                    items={[
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+                    {[
                         { label: 'Total Entries', value: logs.total, icon: ScrollText, iconClassName: 'bg-muted' },
                         { label: 'Pending on Page', value: pendingCount, icon: Clock, iconClassName: 'bg-secondary' },
                         {
@@ -177,8 +177,22 @@ export default function IntegrityAuditLogs({
                             icon: CheckCircle2,
                             iconClassName: 'bg-primary/10 text-primary',
                         },
-                    ]}
-                />
+                    ].map(({ label, value, icon: Icon, iconClassName }) => (
+                        <Card key={label} className="shadow-sm">
+                            <CardContent className="p-3 sm:p-4">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <p className="text-muted-foreground text-xs font-medium sm:text-sm">{label}</p>
+                                        <p className="text-xl font-bold sm:text-2xl">{value}</p>
+                                    </div>
+                                    <div className={cn('rounded-full p-1.5 sm:p-2', iconClassName)}>
+                                        <Icon />
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">Filters</CardTitle>
