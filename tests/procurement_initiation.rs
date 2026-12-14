@@ -410,6 +410,59 @@ async fn procurement_list_paginates_and_exposes_row_metadata(app: Application) -
 }
 
 #[laravel::test]
+async fn procurement_list_sorts_before_paginating_and_summarizes_all_matches(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let user = secretariat().await?;
+    let mut completed = create_listed_procurement(&app, &user, "PR-2026-001-0251").await?;
+    update!(completed {
+        current_status: Some("completed".to_owned()),
+        documents_count: 7,
+    })
+    .await?;
+    let mut active = create_listed_procurement(&app, &user, "PR-2026-001-0252").await?;
+    update!(active { documents_count: 2 }).await?;
+    let mut outside_filter = create_listed_procurement(&app, &user, "PR-2026-001-0253").await?;
+    update!(outside_filter {
+        current_stage: Some("bidding_documents".to_owned()),
+        documents_count: 50,
+    })
+    .await?;
+
+    let url = "/bac-secretariat/procurements-list?stage=procurement_initiation&sort=document_count&per_page=1";
+    app.get(url)
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .has_count("procurements", 1)
+        .equals("procurements.0.pr_number", completed.pr_number)
+        .equals("filters.sort", "document_count")
+        .equals("filters.direction", "desc")
+        .equals("pagination.total", 2)
+        .equals("summary.completed", 1)
+        .equals("summary.in_progress", 1)
+        .equals("summary.documents", 9);
+
+    app.get(format!("{url}&page=2"))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("procurements.0.pr_number", &active.pr_number)
+        .equals("summary.documents", 9);
+
+    app.get(format!("{url}&direction=asc"))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("filters.direction", "asc")
+        .equals("procurements.0.pr_number", active.pr_number);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn procurement_list_exposes_the_current_stage_action(app: Application) -> laravel::Result<()> {
     let _queue = queue::fake();
     let user = secretariat().await?;

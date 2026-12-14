@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -28,6 +28,36 @@ pub struct ProcurementListFilter {
     stage: Option<String>,
     page: Option<i64>,
     per_page: Option<i64>,
+    sort: Option<ProcurementSort>,
+    direction: Option<SortDirection>,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, Serialize, laravel::Enum)]
+#[serde(rename_all = "snake_case")]
+enum ProcurementSort {
+    #[default]
+    LastUpdated,
+    Title,
+    Id,
+    Stage,
+    CurrentStatus,
+    DocumentCount,
+    ProcurementMode,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, Serialize, laravel::Enum)]
+#[serde(rename_all = "snake_case")]
+enum SortDirection {
+    Asc,
+    #[default]
+    Desc,
+}
+
+#[derive(Default, Serialize)]
+struct ProcurementListSummary {
+    in_progress: usize,
+    completed: usize,
+    documents: i64,
 }
 
 pub async fn index(
@@ -64,22 +94,55 @@ pub async fn index(
     let search = filter.search.as_deref().unwrap_or_default().trim().to_lowercase();
     let stage_filter = filter.stage.as_deref().filter(|stage| *stage != "all");
     let status_filter = filter.status.as_deref().filter(|status| *status != "all");
-    let workflows = workflow::active_workflows().await?;
-
-    let procurements: Vec<_> = records
-        .iter()
-        .filter(|procurement| archived_ids.contains(&procurement.id) == show_archived)
-        .filter(|procurement| {
-            search.is_empty()
+    records.retain(|procurement| {
+        archived_ids.contains(&procurement.id) == show_archived
+            && (search.is_empty()
                 || procurement.title.to_lowercase().contains(&search)
-                || procurement.pr_number.to_lowercase().contains(&search)
-        })
-        .filter(|procurement| stage_filter.is_none_or(|stage| effective_stage(procurement) == stage))
-        .filter(|procurement| status_filter.is_none_or(|status| effective_status(procurement) == status))
+                || procurement.pr_number.to_lowercase().contains(&search))
+            && stage_filter.is_none_or(|stage| effective_stage(procurement) == stage)
+            && status_filter.is_none_or(|status| effective_status(procurement) == status)
+    });
+
+    let sort = filter.sort.unwrap_or_default();
+    let direction = filter.direction.unwrap_or_default();
+    records.sort_by(|a, b| {
+        let order = match sort {
+            ProcurementSort::LastUpdated => a.updated_at.cmp(&b.updated_at),
+            ProcurementSort::Title => a.title.to_lowercase().cmp(&b.title.to_lowercase()),
+            ProcurementSort::Id => a.pr_number.cmp(&b.pr_number),
+            ProcurementSort::Stage => effective_stage(a).cmp(effective_stage(b)),
+            ProcurementSort::CurrentStatus => effective_status(a).cmp(effective_status(b)),
+            ProcurementSort::DocumentCount => a.documents_count.cmp(&b.documents_count),
+            ProcurementSort::ProcurementMode => a.procurement_mode.cmp(&b.procurement_mode),
+        };
+        match direction {
+            SortDirection::Asc => order,
+            SortDirection::Desc => order.reverse(),
+        }
+        .then_with(|| b.id.cmp(&a.id))
+    });
+
+    let mut summary = ProcurementListSummary::default();
+    for procurement in &records {
+        match effective_status(procurement) {
+            "completed" | "completion_documents_uploaded" => summary.completed += 1,
+            "procurement_submitted" => {}
+            _ => summary.in_progress += 1,
+        }
+        summary.documents += i64::from(procurement.documents_count);
+    }
+
+    let total = records.len();
+    let per_page = filter.per_page.unwrap_or(10).clamp(1, 9999) as usize;
+    let page = (filter.page.unwrap_or(1).max(1) as usize).min(total.div_ceil(per_page).max(1));
+    let workflows = workflow::active_workflows().await?;
+    let page_items: Vec<_> = records
+        .iter()
+        .skip((page - 1) * per_page)
+        .take(per_page)
         .map(|procurement| {
             let stage = effective_stage(procurement);
             let status = effective_status(procurement);
-            let archived = archived_ids.contains(&procurement.id);
 
             json!({
                 "id": procurement.pr_number,
@@ -95,21 +158,14 @@ pub async fn index(
                 "procurement_mode_label": mode_label(&procurement.procurement_mode),
                 "abc_amount": procurement.abc_amount.to_string(),
                 "category": procurement.category,
-                "is_archived": archived,
+                "is_archived": show_archived,
                 "blockchain_write_status": procurement.blockchain_write_status,
                 "blockchain_write_error": procurement.blockchain_write_error,
-                "workflow_actions": workflow_actions(procurement, role, archived, &workflows),
+                "workflow_actions": workflow_actions(procurement, role, show_archived, &workflows),
                 "static_actions": [],
             })
         })
         .collect();
-
-    let page = filter.page.unwrap_or(1).max(1) as usize;
-    let per_page = filter.per_page.unwrap_or(10).max(1) as usize;
-    let total = procurements.len();
-    let offset = (page - 1).saturating_mul(per_page).min(total);
-    let end = offset.saturating_add(per_page).min(total);
-    let page_items = procurements[offset..end].to_vec();
 
     Ok(inertia::render(
         "procurements/procurements-list",
@@ -125,7 +181,10 @@ pub async fn index(
                 "search": filter.search,
                 "status": filter.status,
                 "stage": filter.stage,
+                "sort": sort,
+                "direction": direction,
             }),
+            summary,
             isArchived => show_archived,
             total,
             error => Option::<String>::None,
