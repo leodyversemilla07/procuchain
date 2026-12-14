@@ -14,7 +14,7 @@ export default function AppearanceSettings() {
             <SettingsLayout>
                 <section className="flex flex-col gap-6">
                     <HeadingSmall title="Appearance" description="Choose light, dark, or system theme." />
-                    <AppearanceToggleTab />
+                    <AppearanceToggleTab className="self-start" />
                 </section>
             </SettingsLayout>
         </AppLayout>
