@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Activity, AlertTriangle, CheckCircle2, Clock, Globe, History, MapPin, Monitor, Smartphone, Tablet, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface LoginLog {
     id: number;
@@ -59,11 +59,11 @@ export default function UserLoginHistorySheet({ open, onOpenChange, userId, user
                 const userLogs = data.data.filter((log: LoginLog) => log.user_id === userId);
                 setLoginLogs(userLogs);
             } else {
-                toast.error('Failed to load login history');
+                toast.add({ type: 'error', title: 'Failed to load login history' });
             }
         } catch (error) {
             console.error('Error fetching login history:', error);
-            toast.error('Failed to load login history');
+            toast.add({ type: 'error', title: 'Failed to load login history' });
         } finally {
             setIsLoading(false);
         }
@@ -192,7 +192,9 @@ export default function UserLoginHistorySheet({ open, onOpenChange, userId, user
                                         <div className="min-w-0 flex-1">
                                             <div className="text-muted-foreground text-xs font-medium">Device</div>
                                             <div className="text-sm capitalize">{log.device_type || 'Unknown'}</div>
-                                            {log.browser && <div className="text-muted-foreground text-xs">{log.browser}</div>}
+                                            {log.browser && (
+                                                <div className="text-muted-foreground text-xs">{log.browser}</div>
+                                            )}
                                         </div>
                                     </div>
 

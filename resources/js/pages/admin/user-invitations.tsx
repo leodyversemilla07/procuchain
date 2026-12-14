@@ -30,7 +30,7 @@ import {
 } from '@tanstack/react-table';
 import { Clock, Mail, MailCheck, MailX, MoreHorizontal, Plus, RefreshCw, Search, UserPlus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface Invitation {
     id: number;
@@ -124,10 +124,10 @@ export default function UserInvitations() {
             {},
             {
                 onSuccess: () => {
-                    toast.success('Invitation resent successfully');
+                    toast.add({ type: 'success', title: 'Invitation resent successfully' });
                 },
                 onError: () => {
-                    toast.error('Failed to resend invitation');
+                    toast.add({ type: 'error', title: 'Failed to resend invitation' });
                 },
             },
         );
@@ -140,10 +140,10 @@ export default function UserInvitations() {
 
         router.delete(`/admin/invitations/${invitation.id}`, {
             onSuccess: () => {
-                toast.success('Invitation revoked successfully');
+                toast.add({ type: 'success', title: 'Invitation revoked successfully' });
             },
             onError: () => {
-                toast.error('Failed to revoke invitation');
+                toast.add({ type: 'error', title: 'Failed to revoke invitation' });
             },
         });
     };

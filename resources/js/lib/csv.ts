@@ -1,5 +1,5 @@
 import type { ProcurementListItem } from '@/types';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 type CSVValue = string | number | null | undefined;
 
@@ -53,15 +53,19 @@ export const exportProcurementsToCSV = (procurements: ProcurementListItem[]): vo
 
         downloadCSV(csvContent, fileName);
 
-        toast.success(`Successfully exported ${procurements.length} procurements to CSV`, {
+        toast.add({
+            type: 'success',
+            title: `Successfully exported ${procurements.length} procurements to CSV`,
             description: `File: ${fileName}`,
-            duration: 5000,
+            timeout: 5000,
         });
     } catch (error) {
         console.error('Failed to export CSV:', error);
-        toast.error('Failed to export data to CSV', {
+        toast.add({
+            type: 'error',
+            title: 'Failed to export data to CSV',
             description: 'Please try again later',
-            duration: 5000,
+            timeout: 5000,
         });
     }
 };

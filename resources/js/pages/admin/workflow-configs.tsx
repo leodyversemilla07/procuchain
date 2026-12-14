@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Edit, Eye, GitBranch, RotateCcw } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface WorkflowConfig {
     mode: string;
@@ -24,8 +24,8 @@ export default function WorkflowConfigs({ workflows }: { workflows: WorkflowConf
             `/admin/workflow-config/${mode}/reset`,
             {},
             {
-                onSuccess: () => toast.success('Workflow configuration reset to defaults'),
-                onError: () => toast.error('Failed to reset workflow configuration'),
+                onSuccess: () => toast.add({ type: 'success', title: 'Workflow configuration reset to defaults' }),
+                onError: () => toast.add({ type: 'error', title: 'Failed to reset workflow configuration' }),
             },
         );
 

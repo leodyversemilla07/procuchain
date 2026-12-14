@@ -46,7 +46,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { Fragment, useState, type ReactNode } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface DocumentRow {
     file_key: string;
@@ -616,9 +616,12 @@ export default function ShowProcurement({ procurement, workflow, canCorrectProcu
                                                 if (!doc.hash) return;
                                                 try {
                                                     await navigator.clipboard.writeText(doc.hash);
-                                                    toast.success('Hash copied to clipboard');
+                                                    toast.add({ type: 'success', title: 'Hash copied to clipboard' });
                                                 } catch (error) {
-                                                    toast.error('Failed to copy hash: ' + String(error));
+                                                    toast.add({
+                                                        type: 'error',
+                                                        title: 'Failed to copy hash: ' + String(error),
+                                                    });
                                                 }
                                             };
 

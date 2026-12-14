@@ -9,7 +9,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { AlertCircle, Bell, BellOff, CheckCircle2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Push notification settings', href: '/settings/push-notification' }];
 
@@ -90,11 +90,11 @@ export default function PushNotification({ vapidPublicKey }: PushNotificationPro
                     preserveState: true,
                     onSuccess: () => {
                         setIsSubscribed(true);
-                        toast.success('Push notifications enabled.');
+                        toast.add({ type: 'success', title: 'Push notifications enabled.' });
                     },
                     onError: (errors) => {
                         setError(Object.values(errors).flat().join(', '));
-                        toast.error('Failed to save the push subscription.');
+                        toast.add({ type: 'error', title: 'Failed to save the push subscription.' });
                     },
                     onFinish: () => setIsLoading(false),
                 },
@@ -102,7 +102,7 @@ export default function PushNotification({ vapidPublicKey }: PushNotificationPro
         } catch (cause) {
             const message = cause instanceof Error ? cause.message : 'Failed to subscribe to push notifications.';
             setError(message);
-            toast.error(message);
+            toast.add({ type: 'error', title: message });
             setIsLoading(false);
         }
     };
@@ -128,18 +128,18 @@ export default function PushNotification({ vapidPublicKey }: PushNotificationPro
                 preserveState: true,
                 onSuccess: () => {
                     setIsSubscribed(false);
-                    toast.success('Push notifications disabled.');
+                    toast.add({ type: 'success', title: 'Push notifications disabled.' });
                 },
                 onError: (errors) => {
                     setError(Object.values(errors).flat().join(', '));
-                    toast.error('Failed to remove the push subscription.');
+                    toast.add({ type: 'error', title: 'Failed to remove the push subscription.' });
                 },
                 onFinish: () => setIsLoading(false),
             });
         } catch (cause) {
             const message = cause instanceof Error ? cause.message : 'Failed to unsubscribe from push notifications.';
             setError(message);
-            toast.error(message);
+            toast.add({ type: 'error', title: message });
             setIsLoading(false);
         }
     };

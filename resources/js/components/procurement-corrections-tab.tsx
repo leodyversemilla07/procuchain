@@ -1,7 +1,7 @@
 import { Spinner } from '@/components/ui/spinner';
 import { CheckCircle, Clock, Edit, FileText } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 import { DatePickerInput } from '@/components/date-picker';
 import { Badge } from '@/components/ui/badge';
@@ -138,7 +138,7 @@ export function ProcurementCorrectionsTab({
                     router.reload();
                 },
                 onError: (errors) => {
-                    toast.error(errors.message || 'Failed to submit correction.');
+                    toast.add({ type: 'error', title: errors.message || 'Failed to submit correction.' });
                 },
                 onFinish: () => {
                     setSubmitting(false);
@@ -146,7 +146,7 @@ export function ProcurementCorrectionsTab({
             });
         } catch (error) {
             console.error('Failed to submit correction:', error);
-            toast.error('Failed to submit correction. Please try again.');
+            toast.add({ type: 'error', title: 'Failed to submit correction. Please try again.' });
             setSubmitting(false);
         }
     };

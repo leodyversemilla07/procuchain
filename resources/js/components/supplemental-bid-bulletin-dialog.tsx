@@ -6,7 +6,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useBlockchainJob } from '@/hooks/use-blockchain-job';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import React, { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface SupplementalBidDialogProps {
     open: boolean;
@@ -37,7 +37,7 @@ export function SupplementalBidBulletinDialog({
             ? `You will now proceed to ${blockchainResult?.next_stage_name ?? 'upload supplemental bid bulletin documents'}`
             : `The supplemental bid bulletin stage has been skipped.${blockchainResult?.next_stage_name ? ` Next: ${blockchainResult.next_stage_name}` : ''}`;
 
-        toast.success('Decision submitted successfully!', { description: message });
+        toast.add({ type: 'success', title: 'Decision submitted successfully!', description: message });
 
         if (onComplete) {
             onComplete(blockchainResult?.next_stage_url, needed);
@@ -67,8 +67,11 @@ export function SupplementalBidBulletinDialog({
             const result = await submitAndPoll('/bac-secretariat/publish-supplemental-bid-bulletin-decision', formData);
             handleSuccess(supplementalBidNeeded, result.result as { next_stage_name?: string; next_stage_url?: string } | undefined);
         } catch (err) {
-            toast.error('Failed to submit decision', {
-                description: err instanceof Error ? err.message : 'Please try again or contact support if the problem persists.',
+            toast.add({
+                type: 'error',
+                title: 'Failed to submit decision',
+                description:
+                    err instanceof Error ? err.message : 'Please try again or contact support if the problem persists.',
             });
         } finally {
             setProcessing(false);

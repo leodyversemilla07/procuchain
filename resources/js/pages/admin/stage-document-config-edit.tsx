@@ -7,7 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, router } from '@inertiajs/react';
 import { FileText, RotateCcw, Save } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface Document {
     value: string;
@@ -55,15 +55,15 @@ export default function StageDocumentConfigEdit({
             `/admin/stage-documents/${mode.value}/${stage.value}`,
             { required_documents: required, optional_documents: optional },
             {
-                onSuccess: () => toast.success('Stage documents saved'),
-                onError: () => toast.error('Could not save stage documents'),
+                onSuccess: () => toast.add({ type: 'success', title: 'Stage documents saved' }),
+                onError: () => toast.add({ type: 'error', title: 'Could not save stage documents' }),
             },
         );
     const reset = () =>
         router.post(
             `/admin/stage-documents/${mode.value}/${stage.value}/reset`,
             {},
-            { onSuccess: () => toast.success('Stage documents reset to defaults') },
+            { onSuccess: () => toast.add({ type: 'success', title: 'Stage documents reset to defaults' }) },
         );
     return (
         <AppLayout

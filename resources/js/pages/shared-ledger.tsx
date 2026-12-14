@@ -61,7 +61,7 @@ import {
 } from 'lucide-react';
 import { Fragment, useCallback, useMemo, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface NodePurgeState {
     is_purged: boolean;
@@ -131,8 +131,8 @@ const NODE_STATUS_LABELS = {
 function copyTxid(txid: string) {
     navigator.clipboard
         .writeText(txid)
-        .then(() => toast.success('TX ID copied to clipboard'))
-        .catch(() => toast.error('Failed to copy TX ID'));
+        .then(() => toast.add({ type: 'success', title: 'TX ID copied to clipboard' }))
+        .catch(() => toast.add({ type: 'error', title: 'Failed to copy TX ID' }));
 }
 
 const ROUTES = [

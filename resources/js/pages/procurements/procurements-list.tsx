@@ -88,7 +88,7 @@ import {
     UploadCloud,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface PaginationMeta {
     total: number;
@@ -314,9 +314,9 @@ export default function ProcurementsList({
             only: LIST_PROPS,
             onSuccess: () => {
                 setLastRefreshed(new Date());
-                toast.success('Procurement data refreshed');
+                toast.add({ type: 'success', title: 'Procurement data refreshed' });
             },
-            onError: () => toast.error('Failed to refresh procurement data'),
+            onError: () => toast.add({ type: 'error', title: 'Failed to refresh procurement data' }),
             onFinish: () => setIsRefreshing(false),
         });
     }, []);
@@ -476,9 +476,9 @@ export default function ProcurementsList({
                                         onClick={async () => {
                                             try {
                                                 await navigator.clipboard.writeText(procurement.id);
-                                                toast.success('Procurement ID copied');
+                                                toast.add({ type: 'success', title: 'Procurement ID copied' });
                                             } catch {
-                                                toast.error('Failed to copy ID');
+                                                toast.add({ type: 'error', title: 'Failed to copy ID' });
                                             }
                                         }}
                                     >
@@ -1107,10 +1107,11 @@ export default function ProcurementsList({
                                     router.delete(url, {
                                         preserveScroll: true,
                                         onSuccess: () => {
-                                            toast.success('Procurement restored');
+                                            toast.add({ type: 'success', title: 'Procurement restored' });
                                             setArchiveChange(null);
                                         },
-                                        onError: () => toast.error('Failed to restore procurement'),
+                                        onError: () =>
+                                            toast.add({ type: 'error', title: 'Failed to restore procurement' }),
                                     });
                                 } else {
                                     router.post(
@@ -1119,10 +1120,11 @@ export default function ProcurementsList({
                                         {
                                             preserveScroll: true,
                                             onSuccess: () => {
-                                                toast.success('Procurement archived');
+                                                toast.add({ type: 'success', title: 'Procurement archived' });
                                                 setArchiveChange(null);
                                             },
-                                            onError: () => toast.error('Failed to archive procurement'),
+                                            onError: () =>
+                                                toast.add({ type: 'error', title: 'Failed to archive procurement' }),
                                         },
                                     );
                                 }

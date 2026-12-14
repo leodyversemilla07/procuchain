@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { AlertTriangle, FileText } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface DocumentCorrectionSheetProps {
     open: boolean;
@@ -56,20 +56,20 @@ export function DocumentCorrectionSheet({
         const flash = props.flash as Record<string, unknown> | undefined;
         if (flash?.success) {
             const message = flash.success as string;
-            toast.success(message, {
+            toast.add({
+                type: 'success',
+                title: message,
                 description: 'The correction has been submitted to the blockchain.',
-                onAutoClose: () => {
-                    onOpenChange(false);
-                },
             });
-            // Also close after a delay as backup
             setTimeout(() => {
                 onOpenChange(false);
             }, 3000);
         }
         if (flash?.error) {
             const message = flash.error as string;
-            toast.error(message, {
+            toast.add({
+                type: 'error',
+                title: message,
                 description: 'Please check the form and try again.',
             });
         }
@@ -84,8 +84,11 @@ export function DocumentCorrectionSheet({
 
         // Validate that we have a blockchain txid to correct
         if (!originalTxid) {
-            toast.error('Cannot submit correction', {
-                description: 'This document does not have a blockchain transaction ID. It may not have been published to the blockchain yet.',
+            toast.add({
+                type: 'error',
+                title: 'Cannot submit correction',
+                description:
+                    'This document does not have a blockchain transaction ID. It may not have been published to the blockchain yet.',
             });
             return;
         }
@@ -121,8 +124,13 @@ export function DocumentCorrectionSheet({
                 },
                 onError: (errors) => {
                     setIsSubmitting(false);
-                    const errorMessage = typeof errors === 'object' ? Object.values(errors).flat().join(', ') : 'Failed to submit correction';
-                    toast.error('Failed to submit correction', {
+                    const errorMessage =
+                        typeof errors === 'object'
+                            ? Object.values(errors).flat().join(', ')
+                            : 'Failed to submit correction';
+                    toast.add({
+                        type: 'error',
+                        title: 'Failed to submit correction',
                         description: errorMessage,
                     });
                 },

@@ -40,7 +40,7 @@ import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { AlertTriangle, FileSearch, ShieldAlert, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface BreachRecord {
     id: number;
@@ -130,7 +130,7 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
     const [repairingBreachId, setRepairingBreachId] = useState<number | null>(null);
     const [verifyDialogOpen, setVerifyDialogOpen] = useState(false);
     const [verifying, setVerifying] = useState(false);
-    const progressToastRef = useRef<string | number | null>(null);
+    const progressToastRef = useRef<string | null>(null);
     const lastResultRunRef = useRef<string | null>(null);
     const { start, stop } = usePoll(3000, { only: ['verificationStatus', 'breaches', 'stats'] }, { autoStart: false });
 
@@ -138,9 +138,11 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
         if (verificationStatus.status === 'queued' || verificationStatus.status === 'running') {
             setVerifying(true);
             if (progressToastRef.current === null) {
-                progressToastRef.current = toast.info('Verification in progress…', {
+                progressToastRef.current = toast.add({
+                    type: 'info',
+                    title: 'Verification in progress…',
                     description: 'Checking procurement records against MultiChain and repairing supported breaches.',
-                    duration: Infinity,
+                    timeout: 0,
                 });
             }
             start();
@@ -150,7 +152,7 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
         stop();
         setVerifying(false);
         if (progressToastRef.current !== null) {
-            toast.dismiss(progressToastRef.current);
+            toast.close(progressToastRef.current);
             progressToastRef.current = null;
         }
 
@@ -163,19 +165,23 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                 (total, count) => total + count,
                 0,
             );
-            toast.success('Verification complete', {
+            toast.add({
+                type: 'success',
+                title: 'Verification complete',
                 description: `${result.verified ?? 0} records checked, ${breachCount} breaches found, ${result.restored ?? 0} restored, ${result.failed ?? 0} unresolved.`,
             });
         } else if (verificationStatus.status === 'failed') {
-            toast.error('Verification failed', {
+            toast.add({
+                type: 'error',
+                title: 'Verification failed',
                 description: verificationStatus.error ?? 'An unexpected error occurred.',
             });
         }
     }, [verificationStatus, start, stop]);
 
     useEffect(() => {
-        if (flashStatus) toast.success(flashStatus);
-        if (flashError) toast.error(flashError);
+        if (flashStatus) toast.add({ type: 'success', title: flashStatus });
+        if (flashError) toast.add({ type: 'error', title: flashError });
     }, [flashStatus, flashError]);
 
     const repairBreach = (id: number) => {
@@ -193,9 +199,11 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
     const verifyAndRepairAll = () => {
         setVerifyDialogOpen(false);
         setVerifying(true);
-        progressToastRef.current = toast.info('Verification in progress…', {
+        progressToastRef.current = toast.add({
+            type: 'info',
+            title: 'Verification in progress…',
             description: 'Checking procurement records against MultiChain and repairing supported breaches.',
-            duration: Infinity,
+            timeout: 0,
         });
         router.post(
             '/admin/integrity-breaches/verify-and-repair',
@@ -207,10 +215,10 @@ export default function IntegrityBreaches({ breaches, filters, breachTypes, stre
                     stop();
                     setVerifying(false);
                     if (progressToastRef.current !== null) {
-                        toast.dismiss(progressToastRef.current);
+                        toast.close(progressToastRef.current);
                         progressToastRef.current = null;
                     }
-                    toast.error('Could not start integrity verification.');
+                    toast.add({ type: 'error', title: 'Could not start integrity verification.' });
                 },
             },
         );

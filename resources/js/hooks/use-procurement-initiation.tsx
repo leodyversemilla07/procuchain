@@ -5,7 +5,7 @@ import { UserRole } from '@/types/enums';
 import { buildBreadcrumbs } from '@/utils/breadcrumbs';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 // =============================================================================
 // Constants
@@ -151,12 +151,16 @@ export function useProcurementInitiation({
             localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftData));
             setHasDraft(true);
             setDraftSavedAt(draftData.savedAt);
-            toast.success('Draft saved', {
+            toast.add({
+                type: 'success',
+                title: 'Draft saved',
                 description: 'Your progress has been saved locally.',
             });
         } catch (e) {
             console.error('Failed to save draft:', e);
-            toast.error('Failed to save draft', {
+            toast.add({
+                type: 'error',
+                title: 'Failed to save draft',
                 description: 'Could not save your progress.',
             });
         } finally {
@@ -170,7 +174,9 @@ export function useProcurementInitiation({
             setHasDraft(false);
             setDraftSavedAt(null);
             setShowDraftBanner(false);
-            toast.info('Draft cleared', {
+            toast.add({
+                type: 'info',
+                title: 'Draft cleared',
                 description: 'Your saved draft has been removed.',
             });
         } catch (e) {
@@ -187,7 +193,9 @@ export function useProcurementInitiation({
             });
             setDraftSavedAt(draft.savedAt);
             setShowDraftBanner(false);
-            toast.success('Draft restored', {
+            toast.add({
+                type: 'success',
+                title: 'Draft restored',
                 description: 'Your previous progress has been loaded.',
             });
         },
@@ -334,13 +342,15 @@ export function useProcurementInitiation({
 
     const handleCreateProcurement = useCallback(async () => {
         if (!isFormValid()) {
-            toast.error('Please complete all required fields', {
+            toast.add({
+                type: 'error',
+                title: 'Please complete all required fields',
                 description: 'Fill in all required fields before submitting.',
             });
             return;
         }
 
-        const submissionToast = toast.loading('Creating Procurement...');
+        const submissionToast = toast.add({ type: 'loading', title: 'Creating Procurement...' });
 
         const formData = new FormData();
         formData.append('pr_number', data.pr_number);
@@ -365,7 +375,9 @@ export function useProcurementInitiation({
             localStorage.removeItem(DRAFT_STORAGE_KEY);
             setHasDraft(false);
 
-            toast.success('Procurement created successfully!', {
+            toast.add({
+                type: 'success',
+                title: 'Procurement created successfully!',
                 id: submissionToast,
                 description: 'Redirecting to procurement list. You can upload documents from there.',
             });
@@ -377,7 +389,9 @@ export function useProcurementInitiation({
                 });
             }, 1500);
         } catch (err) {
-            toast.error('Failed to submit', {
+            toast.add({
+                type: 'error',
+                title: 'Failed to submit',
                 id: submissionToast,
                 description: err instanceof Error ? err.message : 'Unknown error',
             });

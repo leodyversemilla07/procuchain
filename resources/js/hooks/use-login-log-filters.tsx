@@ -3,7 +3,7 @@ import { router, usePage, usePoll } from '@inertiajs/react';
 import { format } from 'date-fns';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 export interface LoginLog {
     id: number;
@@ -86,10 +86,10 @@ export function useLoginLogFilters({ recentLogins, suspiciousActivities, flash }
 
     // Handle flash messages
     useEffect(() => {
-        if (flash?.success) toast.success(flash.success);
-        if (flash?.error) toast.error(flash.error);
-        if (flash?.warning) toast.warning(flash.warning);
-        if (flash?.info) toast.info(flash.info);
+        if (flash?.success) toast.add({ type: 'success', title: flash.success });
+        if (flash?.error) toast.add({ type: 'error', title: flash.error });
+        if (flash?.warning) toast.add({ type: 'warning', title: flash.warning });
+        if (flash?.info) toast.add({ type: 'info', title: flash.info });
     }, [flash]);
 
     // Initialize selectedCategory from URL
@@ -113,7 +113,12 @@ export function useLoginLogFilters({ recentLogins, suspiciousActivities, flash }
             onStart: () => setIsRefreshing(true),
             onFinish: () => {
                 setIsRefreshing(false);
-                toast.success('Data refreshed', { description: 'Login logs updated successfully', duration: 2000 });
+                toast.add({
+                    type: 'success',
+                    title: 'Data refreshed',
+                    description: 'Login logs updated successfully',
+                    timeout: 2000,
+                });
             },
         },
         { autoStart: false, keepAlive: false },
@@ -260,7 +265,7 @@ export function useLoginLogFilters({ recentLogins, suspiciousActivities, flash }
             const logs = selectedLogs.size > 0 ? combinedFilteredAndSortedLogs.filter((l) => selectedLogs.has(l.id)) : combinedFilteredAndSortedLogs;
 
             if (logs.length === 0) {
-                toast.error('No data to export');
+                toast.add({ type: 'error', title: 'No data to export' });
                 return;
             }
 
@@ -299,10 +304,14 @@ export function useLoginLogFilters({ recentLogins, suspiciousActivities, flash }
             link.href = URL.createObjectURL(blob);
             link.download = `login-logs-${format(new Date(), 'yyyy-MM-dd-HHmmss')}.csv`;
             link.click();
-            toast.success('Export successful', { description: `Exported ${logs.length} login log${logs.length !== 1 ? 's' : ''}` });
+            toast.add({
+                type: 'success',
+                title: 'Export successful',
+                description: `Exported ${logs.length} login log${logs.length !== 1 ? 's' : ''}`,
+            });
             setSelectedLogs(new Set());
         } catch {
-            toast.error('Export failed');
+            toast.add({ type: 'error', title: 'Export failed' });
         } finally {
             setIsExporting(false);
         }
@@ -314,7 +323,7 @@ export function useLoginLogFilters({ recentLogins, suspiciousActivities, flash }
             only: ['recentLogins', 'statistics', 'suspiciousActivities'],
             onFinish: () => {
                 setIsRefreshing(false);
-                toast.success('Data refreshed');
+                toast.add({ type: 'success', title: 'Data refreshed' });
             },
         });
     }, []);

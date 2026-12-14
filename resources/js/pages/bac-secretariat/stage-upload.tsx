@@ -50,7 +50,7 @@ import {
     RotateCcw,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface ConfirmDialogState {
     open: boolean;
@@ -148,16 +148,18 @@ export default function StageUpload({
         setCompleteDialog(false);
         setIsMarkingComplete(true);
         setStageError('');
-        const loadingToast = toast.loading('Recording on blockchain...');
+        const loadingToast = toast.add({ type: 'loading', title: 'Recording on blockchain...' });
         try {
             await submitAndPoll(
                 actions.complete({ pr_number: procurement.pr_number, stage: stageValue }).url,
                 new FormData(),
             );
-            toast.success('Stage marked as complete!', { id: loadingToast });
+            toast.add({ type: 'success', title: 'Stage marked as complete!', id: loadingToast });
             router.reload();
         } catch (error) {
-            toast.error('Failed to mark stage as complete', {
+            toast.add({
+                type: 'error',
+                title: 'Failed to mark stage as complete',
                 id: loadingToast,
                 description: error instanceof Error ? error.message : undefined,
             });
@@ -176,7 +178,7 @@ export default function StageUpload({
 
     const handleUploadClick = (documentValue: string, documentName: string) => {
         if (!files[documentValue]) {
-            toast.error('No file selected');
+            toast.add({ type: 'error', title: 'No file selected' });
             return;
         }
         setConfirmDialog({ open: true, documentValue, documentName });
@@ -188,7 +190,7 @@ export default function StageUpload({
             return;
         }
 
-        const uploadToast = toast.loading('Uploading document...');
+        const uploadToast = toast.add({ type: 'loading', title: 'Uploading document...' });
         setIsUploading(true);
         setConfirmDialog((previous) => ({ ...previous, open: false }));
 
@@ -199,11 +201,13 @@ export default function StageUpload({
 
         try {
             await submitAndPoll(actions.upload({ pr_number: procurement.pr_number, stage: stageValue }).url, formData);
-            toast.success('Document uploaded successfully!', { id: uploadToast });
+            toast.add({ type: 'success', title: 'Document uploaded successfully!', id: uploadToast });
             setFiles((previous) => ({ ...previous, [confirmDialog.documentValue]: null }));
             router.reload({ only: ['uploadedDocuments', 'procurement', 'workflowInfo'] });
         } catch (error) {
-            toast.error('Upload failed', {
+            toast.add({
+                type: 'error',
+                title: 'Upload failed',
                 id: uploadToast,
                 description: error instanceof Error ? error.message : 'Error',
             });
@@ -229,11 +233,13 @@ export default function StageUpload({
             formData.append('delivery_date', deliveryForm.delivery_date);
             formData.append('delivery_term_days', deliveryForm.delivery_term_days);
             await submitAndPoll(actions.deliveryDetails({ pr_number: procurement.pr_number }).url, formData);
-            toast.success('Delivery details saved');
+            toast.add({ type: 'success', title: 'Delivery details saved' });
             setDeliveryDetailsSaved(true);
             router.reload({ only: ['procurement'] });
         } catch (error) {
-            toast.error('Failed to save delivery details', {
+            toast.add({
+                type: 'error',
+                title: 'Failed to save delivery details',
                 description: error instanceof Error ? error.message : undefined,
             });
             setStageError(error instanceof Error ? error.message : 'Unable to save the delivery details.');
@@ -264,15 +270,17 @@ export default function StageUpload({
 
     const skipStage = useCallback(async () => {
         setStageError('');
-        const loadingToast = toast.loading('Skipping stage...');
+        const loadingToast = toast.add({ type: 'loading', title: 'Skipping stage...' });
         try {
             const formData = new FormData();
             formData.append('reason', 'Optional stage skipped.');
             await submitAndPoll(actions.skip({ pr_number: procurement.pr_number, stage: stageValue }).url, formData);
-            toast.success('Stage skipped', { id: loadingToast });
+            toast.add({ type: 'success', title: 'Stage skipped', id: loadingToast });
             router.reload({ only: ['uploadedDocuments', 'procurement', 'workflowInfo'] });
         } catch (error) {
-            toast.error('Failed to skip this stage', {
+            toast.add({
+                type: 'error',
+                title: 'Failed to skip this stage',
                 id: loadingToast,
                 description: error instanceof Error ? error.message : undefined,
             });
@@ -282,15 +290,17 @@ export default function StageUpload({
 
     const repeatStage = useCallback(async () => {
         setStageError('');
-        const loadingToast = toast.loading('Issuing another bulletin...');
+        const loadingToast = toast.add({ type: 'loading', title: 'Issuing another bulletin...' });
         try {
             const formData = new FormData();
             formData.append('reason', 'Additional bulletin required');
             await submitAndPoll(actions.repeat({ pr_number: procurement.pr_number, stage: stageValue }).url, formData);
-            toast.success('Another bulletin was issued', { id: loadingToast });
+            toast.add({ type: 'success', title: 'Another bulletin was issued', id: loadingToast });
             router.reload({ only: ['uploadedDocuments', 'procurement', 'workflowInfo'] });
         } catch (error) {
-            toast.error('Failed to issue another bulletin', {
+            toast.add({
+                type: 'error',
+                title: 'Failed to issue another bulletin',
                 id: loadingToast,
                 description: error instanceof Error ? error.message : undefined,
             });

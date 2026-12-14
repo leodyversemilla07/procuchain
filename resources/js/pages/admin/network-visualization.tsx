@@ -22,7 +22,7 @@ import {
     Wifi,
 } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 const { min, max } = Math;
 
@@ -615,7 +615,7 @@ export default function NetworkVisualizationPage({ nodes, connections, overview 
             only: ['nodes', 'connections', 'overview'],
             onFinish: () => {
                 setIsRefreshing(false);
-                toast.success('Network refreshed');
+                toast.add({ type: 'success', title: 'Network refreshed' });
             },
         });
     }, []);

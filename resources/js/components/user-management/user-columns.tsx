@@ -13,7 +13,7 @@ import type { User } from '@/types/user';
 import { formatDate, getRoleBadgeColor, getRoleDisplayName } from '@/types/user';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown, Edit, History, KeyRound, MoreHorizontal, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface UserColumnsProps {
     hasPermission: (permission: string) => boolean;
@@ -181,9 +181,18 @@ export function getUserColumns({
                                     onClick={async () => {
                                         try {
                                             await navigator.clipboard.writeText(user.email);
-                                            toast.success('Email copied to clipboard', { duration: 3000 });
+                                            toast.add({
+                                                type: 'success',
+                                                title: 'Email copied to clipboard',
+                                                timeout: 3000,
+                                            });
                                         } catch (error) {
-                                            toast.error('Failed to copy email', { description: String(error), duration: 5000 });
+                                            toast.add({
+                                                type: 'error',
+                                                title: 'Failed to copy email',
+                                                description: String(error),
+                                                timeout: 5000,
+                                            });
                                         }
                                     }}
                                 >

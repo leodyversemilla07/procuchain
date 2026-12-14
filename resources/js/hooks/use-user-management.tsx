@@ -15,7 +15,7 @@ import {
     type VisibilityState,
 } from '@tanstack/react-table';
 import { useEffect, useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface PageProps {
     users: User[];
@@ -83,7 +83,7 @@ export function useUserManagement() {
             onStart: () => setIsRefreshing(true),
             onFinish: () => {
                 setIsRefreshing(false);
-                toast.success('Users refreshed');
+                toast.add({ type: 'success', title: 'Users refreshed' });
             },
         },
         { autoStart: false, keepAlive: false },
@@ -104,7 +104,7 @@ export function useUserManagement() {
             only: ['users'],
             onFinish: () => {
                 setIsRefreshing(false);
-                toast.success('Users refreshed');
+                toast.add({ type: 'success', title: 'Users refreshed' });
             },
         });
     };
@@ -170,10 +170,10 @@ export function useUserManagement() {
             onSuccess: () => {
                 setIsCreateModalOpen(false);
                 resetForm();
-                toast.success('User created successfully');
+                toast.add({ type: 'success', title: 'User created successfully' });
             },
             onError: () => {
-                toast.error('Failed to create user');
+                toast.add({ type: 'error', title: 'Failed to create user' });
             },
         });
     };
@@ -187,10 +187,10 @@ export function useUserManagement() {
                 setIsEditModalOpen(false);
                 setSelectedUser(null);
                 resetForm();
-                toast.success('User updated successfully');
+                toast.add({ type: 'success', title: 'User updated successfully' });
             },
             onError: () => {
-                toast.error('Failed to update user');
+                toast.add({ type: 'error', title: 'Failed to update user' });
             },
         });
     };
@@ -205,12 +205,12 @@ export function useUserManagement() {
         router.delete(`/admin/users/${userToDelete.id}`, {
             only: ['users'],
             onSuccess: () => {
-                toast.success('User deleted successfully');
+                toast.add({ type: 'success', title: 'User deleted successfully' });
                 setIsDeleteDialogOpen(false);
                 setUserToDelete(null);
             },
             onError: () => {
-                toast.error('Failed to delete user');
+                toast.add({ type: 'error', title: 'Failed to delete user' });
             },
         });
     };
@@ -218,7 +218,7 @@ export function useUserManagement() {
     const handleBulkDelete = () => {
         const selectedRows = table.getFilteredSelectedRowModel().rows;
         if (selectedRows.length === 0) {
-            toast.error('Please select users to delete');
+            toast.add({ type: 'error', title: 'Please select users to delete' });
             return;
         }
         setIsBulkDeleteDialogOpen(true);
@@ -233,13 +233,16 @@ export function useUserManagement() {
             only: ['users'],
             onSuccess: () => {
                 const count = selectedRows.length;
-                toast.success(count === 1 ? 'User deleted successfully' : `${count} users deleted successfully`);
+                toast.add({
+                    type: 'success',
+                    title: count === 1 ? 'User deleted successfully' : `${count} users deleted successfully`,
+                });
                 setIsBulkDeleteDialogOpen(false);
                 table.toggleAllPageRowsSelected(false);
             },
             onError: (errors) => {
                 const errorMessage = errors?.error || 'Failed to delete users';
-                toast.error(errorMessage, { duration: 5000 });
+                toast.add({ type: 'error', title: errorMessage, timeout: 5000 });
             },
         });
     };
@@ -253,7 +256,7 @@ export function useUserManagement() {
     const exportSelectedToCSV = () => {
         const selectedRows = table.getFilteredSelectedRowModel().rows;
         if (selectedRows.length === 0) {
-            toast.error('Please select users to export');
+            toast.add({ type: 'error', title: 'Please select users to export' });
             return;
         }
 
@@ -284,7 +287,7 @@ export function useUserManagement() {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        toast.success(`Exported ${selectedRows.length} users to CSV`);
+        toast.add({ type: 'success', title: `Exported ${selectedRows.length} users to CSV` });
     };
 
     // Column definitions - extracted to separate file

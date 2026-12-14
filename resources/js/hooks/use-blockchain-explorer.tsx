@@ -1,7 +1,7 @@
 import type { BlockchainExplorerData, SearchResults } from '@/types';
 import { router, usePoll } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 export function useBlockchainExplorer() {
     const [searchQuery, setSearchQuery] = useState('');
@@ -41,7 +41,7 @@ export function useBlockchainExplorer() {
     const handleSearch = useCallback(async () => {
         const query = searchQuery.trim();
         if (!query) {
-            toast.error('Please enter a search query');
+            toast.add({ type: 'error', title: 'Please enter a search query' });
             return;
         }
 
@@ -56,14 +56,18 @@ export function useBlockchainExplorer() {
 
             if (data.success) {
                 setSearch({ query, results: data.results ?? {} });
-                toast.success('Search completed');
+                toast.add({ type: 'success', title: 'Search completed' });
             } else {
-                toast.error('Search failed', {
+                toast.add({
+                    type: 'error',
+                    title: 'Search failed',
                     description: data.error || 'Unable to complete the search. Please try again.',
                 });
             }
         } catch {
-            toast.error('Search failed', {
+            toast.add({
+                type: 'error',
+                title: 'Search failed',
                 description: 'Unable to complete the search. Please try again.',
             });
         } finally {
@@ -73,7 +77,7 @@ export function useBlockchainExplorer() {
 
     const handleRefresh = useCallback(() => {
         const failed = () => {
-            toast.error('Unable to refresh blockchain data.');
+            toast.add({ type: 'error', title: 'Unable to refresh blockchain data.' });
             return false;
         };
 
@@ -83,9 +87,9 @@ export function useBlockchainExplorer() {
             onSuccess: ({ props }) => {
                 const snapshot = props.snapshot as BlockchainExplorerData | undefined;
                 if (snapshot?.overview && !snapshot.error) {
-                    toast.success('Data refreshed');
+                    toast.add({ type: 'success', title: 'Data refreshed' });
                 } else {
-                    toast.error(snapshot?.error ?? 'Unable to refresh blockchain data.');
+                    toast.add({ type: 'error', title: snapshot?.error ?? 'Unable to refresh blockchain data.' });
                 }
             },
             onError: failed,

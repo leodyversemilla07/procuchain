@@ -3,7 +3,7 @@ import { User, type BreadcrumbItem, type SharedData } from '@/types';
 import { router, usePage, usePoll } from '@inertiajs/react';
 import { format } from 'date-fns';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 // =============================================================================
 // Types
@@ -147,10 +147,10 @@ export function useLockedAccounts() {
 
     // Handle flash messages
     useEffect(() => {
-        if (flash.success) toast.success(flash.success);
-        if (flash.error) toast.error(flash.error);
-        if (flash.warning) toast.warning(flash.warning);
-        if (flash.info) toast.info(flash.info);
+        if (flash.success) toast.add({ type: 'success', title: flash.success });
+        if (flash.error) toast.add({ type: 'error', title: flash.error });
+        if (flash.warning) toast.add({ type: 'warning', title: flash.warning });
+        if (flash.info) toast.add({ type: 'info', title: flash.info });
     }, [flash]);
 
     // Auto-refresh functionality using Inertia's usePoll
@@ -161,7 +161,7 @@ export function useLockedAccounts() {
             onStart: () => setIsRefreshing(true),
             onFinish: () => {
                 setIsRefreshing(false);
-                toast.success('Locked accounts refreshed');
+                toast.add({ type: 'success', title: 'Locked accounts refreshed' });
             },
         },
         {
@@ -186,7 +186,7 @@ export function useLockedAccounts() {
             only: ['lockedAccounts'],
             onFinish: () => {
                 setIsRefreshing(false);
-                toast.success('Locked accounts refreshed');
+                toast.add({ type: 'success', title: 'Locked accounts refreshed' });
             },
         });
     }, []);
@@ -230,9 +230,9 @@ export function useLockedAccounts() {
             link.download = `locked-accounts-${format(new Date(), 'yyyy-MM-dd-HHmmss')}.csv`;
             link.click();
 
-            toast.success(`Exported ${accountsToExport.length} locked account(s)`);
+            toast.add({ type: 'success', title: `Exported ${accountsToExport.length} locked account(s)` });
         } catch (error) {
-            toast.error('Failed to export data');
+            toast.add({ type: 'error', title: 'Failed to export data' });
             console.error('Export error:', error);
         } finally {
             setIsExporting(false);
@@ -262,7 +262,7 @@ export function useLockedAccounts() {
 
     const handleBulkUnlock = useCallback(() => {
         if (selectedAccounts.size === 0) {
-            toast.warning('No accounts selected');
+            toast.add({ type: 'warning', title: 'No accounts selected' });
             return;
         }
 
@@ -285,7 +285,7 @@ export function useLockedAccounts() {
 
     const handleBulkResetAttempts = useCallback(() => {
         if (selectedAccounts.size === 0) {
-            toast.warning('No accounts selected');
+            toast.add({ type: 'warning', title: 'No accounts selected' });
             return;
         }
 

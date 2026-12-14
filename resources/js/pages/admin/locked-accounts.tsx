@@ -69,7 +69,7 @@ import {
     Unlock,
     User as UserIcon,
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 export default function AdminLockedAccounts() {
     const {
@@ -145,7 +145,7 @@ export default function AdminLockedAccounts() {
                     <DropdownMenuItem
                         onClick={() => {
                             void navigator.clipboard.writeText(user.email);
-                            toast.success('Email copied to clipboard');
+                            toast.add({ type: 'success', title: 'Email copied to clipboard' });
                         }}
                     >
                         <Copy />

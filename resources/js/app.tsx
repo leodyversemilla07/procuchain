@@ -1,6 +1,6 @@
 import '../css/app.css';
 
-import { Toaster } from '@/components/ui/sonner';
+import { Toaster } from '@/components/ui/toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { createInertiaApp, router } from '@inertiajs/react';
@@ -27,8 +27,7 @@ if (typeof window === 'undefined' || !window.__procuchainInertiaStarted) {
         withApp(app) {
             return (
                 <TooltipProvider delay={0}>
-                    {app}
-                    <Toaster />
+                    <Toaster timeout={4000}>{app}</Toaster>
                     <ThemeInitializer />
                 </TooltipProvider>
             );

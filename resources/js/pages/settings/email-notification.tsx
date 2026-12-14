@@ -6,7 +6,7 @@ import SettingsLayout from '@/layouts/settings/layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface Props {
     emailNotificationsEnabled: boolean;
@@ -27,9 +27,12 @@ export default function EmailNotificationSettings({ emailNotificationsEnabled }:
                 preserveScroll: true,
                 onSuccess: () => {
                     setEnabled(next);
-                    toast.success(next ? 'Email notifications enabled' : 'Email notifications disabled');
+                    toast.add({
+                        type: 'success',
+                        title: next ? 'Email notifications enabled' : 'Email notifications disabled',
+                    });
                 },
-                onError: () => toast.error('Failed to update email notification settings'),
+                onError: () => toast.add({ type: 'error', title: 'Failed to update email notification settings' }),
                 onFinish: () => setIsLoading(false),
             },
         );

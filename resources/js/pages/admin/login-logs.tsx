@@ -75,7 +75,7 @@ import {
     X,
     XCircle,
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 const getDeviceIcon = (deviceType?: string) => {
     switch (deviceType?.toLowerCase()) {
@@ -803,7 +803,10 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
                                                                         void navigator.clipboard.writeText(
                                                                             log.ip_address,
                                                                         );
-                                                                        toast.success('IP copied');
+                                                                        toast.add({
+                                                                            type: 'success',
+                                                                            title: 'IP copied',
+                                                                        });
                                                                     }}
                                                                 >
                                                                     <Globe className="h-4 w-4" />
@@ -1049,7 +1052,9 @@ export default function LoginLogs({ recentLogins, statistics, suspiciousActiviti
                                                                             void navigator.clipboard.writeText(
                                                                                 log.ip_address,
                                                                             );
-                                                                            toast.success('IP Address copied', {
+                                                                            toast.add({
+                                                                                type: 'success',
+                                                                                title: 'IP Address copied',
                                                                                 description: log.ip_address,
                                                                             });
                                                                         }}

@@ -8,7 +8,7 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, router } from '@inertiajs/react';
 import { GitBranch, RotateCcw, Save } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface Stage {
     value: string;
@@ -41,15 +41,15 @@ export default function WorkflowConfigEdit({ mode, currentStages, currentOptiona
             `/admin/workflow-config/${mode.value}`,
             { stages, optional_stages: optional.filter((stage) => stages.includes(stage)) },
             {
-                onSuccess: () => toast.success('Workflow configuration saved'),
-                onError: () => toast.error('Could not save workflow configuration'),
+                onSuccess: () => toast.add({ type: 'success', title: 'Workflow configuration saved' }),
+                onError: () => toast.add({ type: 'error', title: 'Could not save workflow configuration' }),
             },
         );
     const reset = () =>
         router.post(
             `/admin/workflow-config/${mode.value}/reset`,
             {},
-            { onSuccess: () => toast.success('Workflow reset to defaults') },
+            { onSuccess: () => toast.add({ type: 'success', title: 'Workflow reset to defaults' }) },
         );
 
     return (

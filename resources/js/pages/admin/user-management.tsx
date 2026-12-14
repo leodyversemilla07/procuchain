@@ -74,7 +74,7 @@ import {
     X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 const roleFilterLabels: Record<string, string> = {
     all: 'All Roles',
@@ -155,7 +155,7 @@ export default function AdminUserManagement() {
         if (!selectedUser) return;
 
         if (!reason.trim()) {
-            toast.error('Please provide a reason for the password reset');
+            toast.add({ type: 'error', title: 'Please provide a reason for the password reset' });
             return;
         }
 
@@ -169,13 +169,13 @@ export default function AdminUserManagement() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
-                    toast.success(`Password reset email sent to ${selectedUser.email}`);
+                    toast.add({ type: 'success', title: `Password reset email sent to ${selectedUser.email}` });
                     setReason('');
                     setIsResetPasswordDialogOpen(false);
                 },
                 onError: (errors) => {
                     console.error('Reset password error:', errors);
-                    toast.error(errors.message || 'Failed to send password reset email');
+                    toast.add({ type: 'error', title: errors.message || 'Failed to send password reset email' });
                 },
                 onFinish: () => {
                     setIsSubmitting(false);
@@ -590,9 +590,15 @@ export default function AdminUserManagement() {
                                                                                       await navigator.clipboard.writeText(
                                                                                           user.email,
                                                                                       );
-                                                                                      toast.success('Email copied');
+                                                                                      toast.add({
+                                                                                          type: 'success',
+                                                                                          title: 'Email copied',
+                                                                                      });
                                                                                   } catch {
-                                                                                      toast.error('Failed to copy');
+                                                                                      toast.add({
+                                                                                          type: 'error',
+                                                                                          title: 'Failed to copy',
+                                                                                      });
                                                                                   }
                                                                               }}
                                                                           >

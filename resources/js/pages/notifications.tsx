@@ -10,7 +10,7 @@ import { type BreadcrumbItem, type Notification, type SharedData } from '@/types
 import { Head, router, usePage, usePoll } from '@inertiajs/react';
 import { AlertCircle, Bell, Check, CheckCheck, Clock, Filter, RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 type Filter = 'all' | 'unread' | 'read';
 
@@ -99,7 +99,7 @@ export default function Notifications() {
                 preserveScroll: true,
                 only: ['notifications', 'unread_count', 'status', 'error'],
                 onSuccess: () => {
-                    toast.success('Notification marked as read');
+                    toast.add({ type: 'success', title: 'Notification marked as read' });
                     if (onSuccess) {
                         onSuccess();
                     } else {
@@ -109,7 +109,7 @@ export default function Notifications() {
                 onError: () => {
                     setNotificationItems(previousNotifications);
                     setUnreadCount(previousUnreadCount);
-                    toast.error('Failed to mark notification as read');
+                    toast.add({ type: 'error', title: 'Failed to mark notification as read' });
                 },
             },
         );
@@ -131,13 +131,13 @@ export default function Notifications() {
                 preserveScroll: true,
                 only: ['notifications', 'unread_count', 'status', 'error'],
                 onSuccess: () => {
-                    toast.success('All notifications marked as read');
+                    toast.add({ type: 'success', title: 'All notifications marked as read' });
                     refreshFirstPage();
                 },
                 onError: () => {
                     setNotificationItems(previousNotifications);
                     setUnreadCount(previousUnreadCount);
-                    toast.error('Failed to mark notifications as read');
+                    toast.add({ type: 'error', title: 'Failed to mark notifications as read' });
                 },
             },
         );

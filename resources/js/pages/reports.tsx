@@ -14,7 +14,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { BarChart3, Calendar, Download, FileText, Search, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 const MONTHS = [
     'January',
@@ -156,7 +156,7 @@ export default function ReportIndex({ now }: ReportIndexProps) {
                 } catch {
                     message = response.statusText || `Export failed (HTTP ${response.status})`;
                 }
-                toast.error(message);
+                toast.add({ type: 'error', title: message });
                 return;
             }
 
@@ -175,7 +175,7 @@ export default function ReportIndex({ now }: ReportIndexProps) {
             URL.revokeObjectURL(url);
         } catch (err) {
             console.error('Export failed:', err);
-            toast.error(err instanceof Error ? err.message : 'Export failed');
+            toast.add({ type: 'error', title: err instanceof Error ? err.message : 'Export failed' });
         }
     };
 

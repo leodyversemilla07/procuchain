@@ -12,7 +12,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { Bell, BellOff, Mail, Smartphone } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 interface NotificationPreferencesPageProps {
     emailNotificationsEnabled: boolean;
@@ -63,10 +63,13 @@ export default function NotificationPreferencesSettings({
                 preserveScroll: true,
                 onSuccess: () => {
                     setHasChanges(false);
-                    toast.success('Notification preferences saved');
+                    toast.add({ type: 'success', title: 'Notification preferences saved' });
                 },
                 onError: (errors) =>
-                    toast.error(Object.values(errors).flat().join(', ') || 'Failed to save preferences'),
+                    toast.add({
+                        type: 'error',
+                        title: Object.values(errors).flat().join(', ') || 'Failed to save preferences',
+                    }),
                 onFinish: () => setIsSaving(false),
             },
         );
