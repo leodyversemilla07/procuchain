@@ -11,7 +11,7 @@ use crate::services::reports::{self, ReportFilters};
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ReportRequest {
-    #[validate(one_of("month", "year", "quarter", "date_range"))]
+    #[validate(one_of(["month", "year", "quarter", "date_range"]))]
     pub filter_type: Option<String>,
     #[validate(min_value(1), max_value(12))]
     pub month: Option<u32>,
@@ -31,7 +31,7 @@ pub struct ReportRequest {
     pub mode: Option<String>,
     #[validate(max_length(100))]
     pub category: Option<String>,
-    #[validate(one_of("json", "csv", "pdf"))]
+    #[validate(one_of(["json", "csv", "pdf"]))]
     pub format: Option<String>,
 }
 

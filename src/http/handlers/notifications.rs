@@ -10,7 +10,7 @@ use crate::services::audit_logs;
 
 #[laravel::query]
 pub struct NotificationFilters {
-    #[validate(one_of("all", "read", "unread"))]
+    #[validate(one_of(["all", "read", "unread"]))]
     filter: Option<String>,
     cursor: Option<String>,
 }

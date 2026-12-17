@@ -17,7 +17,7 @@ use crate::services::{audit_logs, blockchain_jobs};
 pub struct CorrectProcurementDocument {
     #[validate(required, min_length(10), max_length(1000))]
     correction_reason: String,
-    #[validate(required, one_of("replace", "invalidate"))]
+    #[validate(required, one_of(["replace", "invalidate"]))]
     correction_type: String,
     #[validate(mimes("pdf"), max_kilobytes(51200))]
     corrected_file: Option<UploadedFile>,

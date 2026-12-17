@@ -10,16 +10,16 @@ use crate::services::{integrity_mirror, integrity_verification, multichain::Mult
 
 #[laravel::query]
 pub struct IntegrityBreachFilters {
-    #[validate(one_of(
+    #[validate(one_of([
         "hash_mismatch",
         "content_mismatch",
         "unauthorized_publisher",
         "row_deleted",
         "user_address_tampered",
         "unauthorized_record"
-    ))]
+    ]))]
     violation_type: Option<String>,
-    #[validate(one_of(
+    #[validate(one_of([
         "procurement.metadata",
         "procurement.status",
         "procurement.documents",
@@ -27,9 +27,9 @@ pub struct IntegrityBreachFilters {
         "procurement.corrections",
         "procurement.metadata.corrections",
         "procurement.archive"
-    ))]
+    ]))]
     stream: Option<String>,
-    #[validate(one_of("all", "pending", "restored", "failed", "skipped"))]
+    #[validate(one_of(["all", "pending", "restored", "failed", "skipped"]))]
     status: Option<String>,
     #[validate(max_length(64))]
     pr_number: Option<String>,
@@ -251,24 +251,24 @@ pub async fn show(
 
 #[laravel::query]
 pub struct IntegrityAuditFilters {
-    #[validate(one_of(
+    #[validate(one_of([
         "hash_mismatch",
         "content_mismatch",
         "unauthorized_publisher",
         "row_deleted",
         "user_address_tampered",
         "unauthorized_record"
-    ))]
+    ]))]
     violation_type: Option<String>,
     #[validate(max_length(255))]
     stream_key: Option<String>,
     #[validate(max_length(36))]
     verification_run_id: Option<String>,
-    #[validate(one_of("critical", "high", "medium", "low"))]
+    #[validate(one_of(["critical", "high", "medium", "low"]))]
     severity: Option<String>,
-    #[validate(one_of("pending", "restored", "failed", "skipped"))]
+    #[validate(one_of(["pending", "restored", "failed", "skipped"]))]
     recovery_status: Option<String>,
-    #[validate(one_of("scheduled", "manual", "read_time"))]
+    #[validate(one_of(["scheduled", "manual", "read_time"]))]
     source: Option<String>,
 }
 

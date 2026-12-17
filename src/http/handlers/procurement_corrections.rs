@@ -26,9 +26,9 @@ pub struct CorrectProcurementInput {
     abc_amount: Option<laravel::numeric::Decimal>,
     #[validate(min_length(2), max_length(255))]
     funding_source: Option<String>,
-    #[validate(one_of("goods", "services", "works"))]
+    #[validate(one_of(["goods", "services", "works"]))]
     category: Option<String>,
-    #[validate(one_of(
+    #[validate(one_of([
         "competitive_bidding",
         "limited_source_bidding",
         "competitive_dialogue",
@@ -40,7 +40,7 @@ pub struct CorrectProcurementInput {
         "negotiated_procurement",
         "direct_sales",
         "direct_procurement_for_sti"
-    ))]
+    ]))]
     procurement_mode: Option<String>,
     #[validate(min_length(2), max_length(255))]
     office: Option<String>,
