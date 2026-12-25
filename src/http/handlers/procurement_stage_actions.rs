@@ -177,7 +177,11 @@ async fn queue_transition(
     procurement: &mut Procurement,
     transition: TransitionProcurementStage,
 ) -> laravel::Result<String> {
-    let job_id = transition.dispatch().await?.to_string();
+    let job_id = transition
+        .dispatch()
+        .await?
+        .expect("non-unique jobs are always queued")
+        .to_string();
     update!(procurement {
         job_id: Some(job_id.clone()),
         blockchain_write_status: "pending".to_owned(),

@@ -265,6 +265,7 @@ async fn store_stage(
     }
     .dispatch()
     .await?
+    .expect("non-unique jobs are always queued")
     .to_string();
     update!(document {
         job_id: Some(job_id.clone())

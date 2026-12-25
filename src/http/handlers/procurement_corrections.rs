@@ -217,6 +217,7 @@ pub async fn store(
     }
     .dispatch()
     .await?
+    .expect("non-unique jobs are always queued")
     .to_string();
     update!(procurement {
         job_id: Some(job_id.clone()),

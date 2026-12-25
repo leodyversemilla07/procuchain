@@ -195,6 +195,7 @@ pub async fn store(
     }
     .dispatch()
     .await?
+    .expect("non-unique jobs are always queued")
     .to_string();
     laravel::model::update!(procurement {
         job_id: Some(job_id.clone())
