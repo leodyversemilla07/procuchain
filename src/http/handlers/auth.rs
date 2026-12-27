@@ -4,7 +4,6 @@ use laravel::http::middleware::Throttle;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
-use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 use serde_json::json;
 
@@ -60,11 +59,6 @@ pub async fn show_login() -> Page {
 }
 
 pub async fn login(auth: Auth<User>, session: Session, form: ValidRequest<Login>) -> laravel::Result<Redirect> {
-    let limit = Limit::per_minute(5);
-    let key = format!("login:{}|{}", form.email.to_lowercase(), form.request().ip());
-
-    rate_limit::check(&key, limit).await??;
-
     if login_logs::is_ip_blocked(&form.request().ip().to_string()).await? {
         return Err(laravel::abort_with(
             403,
@@ -108,8 +102,6 @@ pub async fn login(auth: Auth<User>, session: Session, form: ValidRequest<Login>
     let user = match auth.validate(&form.email, &form.password).await? {
         Some(user) => user,
         None => {
-            rate_limit::hit(&key, limit).await?;
-
             if let Some(account) = account {
                 update!(User::query().filter(User::id.eq(account.id)) {
                     failed_login_attempts += 1,
@@ -151,8 +143,6 @@ pub async fn login(auth: Auth<User>, session: Session, form: ValidRequest<Login>
             laravel::validation::invalid!(email => "These credentials do not match our records.");
         }
     };
-
-    rate_limit::clear(&key).await?;
 
     if user.has_enabled_two_factor() {
         session.put("login.id", user.id);

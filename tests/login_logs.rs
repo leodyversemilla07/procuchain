@@ -50,6 +50,20 @@ async fn failed_logins_are_recorded(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn throttled_logins_do_not_record_another_password_failure(app: Application) -> laravel::Result<()> {
+    let credentials = serde_json::json!({"email": "unknown@example.com", "password": "wrong-password"});
+
+    for _ in 0..5 {
+        app.post("/login").json(&credentials).await.assert_status(422);
+    }
+
+    app.post("/login").json(&credentials).await.assert_status(429);
+    assert_eq!(login_logs().await?.len(), 5);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn logging_out_closes_the_open_session(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
