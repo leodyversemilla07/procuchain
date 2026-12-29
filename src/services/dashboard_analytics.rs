@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use laravel::db::{self, col};
+use laravel::db::{self, Driver, col};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, ToSpan, civil::Date};
 use serde_json::{Value, json};
@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use crate::models::User;
 
 pub async fn user_activity() -> laravel::Result<Value> {
+    let driver = db::default_connection()?.driver();
     let now = laravel::now();
     let current_start: Timestamp = now.minus(30.days()).into();
     let previous_start: Timestamp = now.minus(60.days()).into();
@@ -32,13 +33,14 @@ pub async fn user_activity() -> laravel::Result<Value> {
         .map(|(date, count)| (date.to_string(), count))
         .collect();
 
+    let hour_expression = match driver {
+        Driver::Sqlite => db::raw!("CAST(strftime('%H', login_at) AS INTEGER)"),
+        _ => db::raw!("CAST(EXTRACT(HOUR FROM login_at) AS INTEGER)"),
+    };
     let peak_hours: Vec<(i32, u64)> = db::table("user_login_logs")
         .filter(col("login_at").ge(current_start))
-        .select((
-            db::raw!("CAST(EXTRACT(HOUR FROM login_at) AS INTEGER)").alias("hour"),
-            col("*").count().alias("count"),
-        ))
-        .group_by([db::raw!("CAST(EXTRACT(HOUR FROM login_at) AS INTEGER)")])
+        .select((hour_expression.clone().alias("hour"), col("*").count().alias("count")))
+        .group_by([hour_expression.clone()])
         .order_by(col("count").desc())
         .limit(3)
         .get()
@@ -85,10 +87,10 @@ pub async fn user_activity() -> laravel::Result<Value> {
         .filter(col("login_at").ge(current_start))
         .filter(col("successful").eq(true))
         .select((
-            db::raw!("CAST(EXTRACT(HOUR FROM login_at) AS INTEGER)").alias("hour"),
+            hour_expression.clone().alias("hour"),
             col("*").count().alias("sessions"),
         ))
-        .group_by([db::raw!("CAST(EXTRACT(HOUR FROM login_at) AS INTEGER)")])
+        .group_by([hour_expression])
         .order_by(col("hour"))
         .get()
         .await?;
@@ -101,19 +103,35 @@ pub async fn user_activity() -> laravel::Result<Value> {
         .filter(col("successful").eq(true) & col("logout_at").is_null())
         .count()
         .await?;
-    let average_session_duration = db::table("user_login_logs")
-        .select((
-            db::raw!("COALESCE(AVG(EXTRACT(EPOCH FROM (logout_at - login_at)) / 60), 0)::DOUBLE PRECISION")
-                .alias("average_session_duration"),
-        ))
-        .filter(col("login_at").ge(current_start))
-        .filter(col("successful").eq(true))
-        .filter(col("logout_at").is_not_null())
-        .filter(db::raw!("logout_at > login_at"))
-        .filter(db::raw!("logout_at <= login_at + INTERVAL '8 hours'"))
-        .value::<f64>("average_session_duration")
-        .await?
-        .unwrap_or_default();
+    let average_session_duration = if driver == Driver::Sqlite {
+        db::table("user_login_logs")
+            .select((
+                db::raw!("COALESCE(AVG((julianday(logout_at) - julianday(login_at)) * 24 * 60), 0)")
+                    .alias("average_session_duration"),
+            ))
+            .filter(col("login_at").ge(current_start))
+            .filter(col("successful").eq(true))
+            .filter(col("logout_at").is_not_null())
+            .filter(db::raw!("julianday(logout_at) > julianday(login_at)"))
+            .filter(db::raw!("julianday(logout_at) <= julianday(login_at) + 8.0 / 24.0"))
+            .value::<f64>("average_session_duration")
+            .await?
+            .unwrap_or_default()
+    } else {
+        db::table("user_login_logs")
+            .select((
+                db::raw!("COALESCE(AVG(EXTRACT(EPOCH FROM (logout_at - login_at)) / 60), 0)::DOUBLE PRECISION")
+                    .alias("average_session_duration"),
+            ))
+            .filter(col("login_at").ge(current_start))
+            .filter(col("successful").eq(true))
+            .filter(col("logout_at").is_not_null())
+            .filter(db::raw!("logout_at > login_at"))
+            .filter(db::raw!("logout_at <= login_at + INTERVAL '8 hours'"))
+            .value::<f64>("average_session_duration")
+            .await?
+            .unwrap_or_default()
+    };
 
     let suspicious_ip_count = db::table("user_login_logs")
         .filter(col("login_at").ge(current_start))
@@ -126,10 +144,7 @@ pub async fn user_activity() -> laravel::Result<Value> {
         .len();
 
     let user_count = User::query().count().await?;
-    let two_factor_count = User::query()
-        .filter(User::two_factor_confirmed_at.is_not_null())
-        .count()
-        .await?;
+    let two_factor_count = User::query().filter(User::two_factor.is_not_null()).count().await?;
     let failed_login_rate = percentage(failed_logins, total_logins);
 
     Ok(json!({
