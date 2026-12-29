@@ -1,6 +1,7 @@
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
+use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::time::{civil::Date, today};
 use laravel::validation::{InvalidInput, Valid};
@@ -386,7 +387,15 @@ fn changed_fields(original: &Value, corrected: &Value) -> Value {
         .as_object()
         .into_iter()
         .flatten()
-        .filter(|(field, old)| corrected[*field] != **old)
+        .filter(|(field, old)| {
+            let new = &corrected[*field];
+            if *field == "abc_amount" {
+                old.as_str().and_then(|value| value.parse::<Decimal>().ok())
+                    != new.as_str().and_then(|value| value.parse::<Decimal>().ok())
+            } else {
+                new != *old
+            }
+        })
         .map(|(field, old)| (field.clone(), json!({ "original": old, "corrected": corrected[field] })))
         .collect::<serde_json::Map<_, _>>();
     Value::Object(changes)
