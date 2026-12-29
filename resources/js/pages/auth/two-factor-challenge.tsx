@@ -10,14 +10,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AuthLayout from '@/layouts/auth-layout';
 
 type TwoFactorForm = {
-    code?: string;
-    recovery_code?: string;
+    code: string;
 };
 
 export default function TwoFactorChallenge() {
     const { data, setData, post, processing, errors, reset } = useForm<TwoFactorForm>({
         code: '',
-        recovery_code: '',
     });
     const [useRecoveryCode, setUseRecoveryCode] = useState(false);
 
@@ -25,7 +23,7 @@ export default function TwoFactorChallenge() {
         e.preventDefault();
 
         post('/two-factor-challenge', {
-            onFinish: () => reset('code', 'recovery_code'),
+            onFinish: () => reset('code'),
         });
     };
 
@@ -41,7 +39,7 @@ export default function TwoFactorChallenge() {
                     value={useRecoveryCode ? 'recovery' : 'code'}
                     onValueChange={(value) => {
                         setUseRecoveryCode(value === 'recovery');
-                        reset();
+                        reset('code');
                     }}
                 >
                     <TabsList className="w-full">
@@ -58,7 +56,7 @@ export default function TwoFactorChallenge() {
                                 required={!useRecoveryCode}
                                 autoFocus={!useRecoveryCode}
                                 autoComplete="one-time-code"
-                                value={data.code || ''}
+                                value={data.code}
                                 onChange={(e) => setData('code', e.target.value)}
                                 placeholder="123456"
                                 maxLength={6}
@@ -79,14 +77,14 @@ export default function TwoFactorChallenge() {
                                 required={useRecoveryCode}
                                 autoFocus={useRecoveryCode}
                                 autoComplete="off"
-                                value={data.recovery_code || ''}
-                                onChange={(e) => setData('recovery_code', e.target.value)}
+                                value={data.code}
+                                onChange={(e) => setData('code', e.target.value)}
                                 placeholder="xxxxx-xxxxx"
                             />
                             <p className="text-muted-foreground text-sm">
                                 Please enter one of your emergency recovery codes.
                             </p>
-                            <InputError message={errors.recovery_code} />
+                            <InputError message={errors.code} />
                         </div>
                     </TabsContent>
                 </Tabs>

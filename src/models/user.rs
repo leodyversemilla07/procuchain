@@ -1,4 +1,4 @@
-use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken, policy};
+use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken, TwoFactorCredentials, policy};
 use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
@@ -30,10 +30,7 @@ pub struct User {
     pub last_failed_login_at: Option<Timestamp>,
     pub locked_reason: Option<String>,
     #[serde(skip)]
-    pub two_factor_secret: Option<Encrypted<String>>,
-    #[serde(skip)]
-    pub two_factor_recovery_codes: Option<Encrypted<Vec<String>>>,
-    pub two_factor_confirmed_at: Option<Timestamp>,
+    pub two_factor: Option<Encrypted<TwoFactorCredentials>>,
     #[serde(skip)]
     pub password: PasswordHash,
     #[serde(skip)]
@@ -97,10 +94,6 @@ impl User {
         }
 
         Some(remaining)
-    }
-
-    pub fn has_enabled_two_factor(&self) -> bool {
-        self.two_factor_confirmed_at.is_some() && self.two_factor_secret.is_some()
     }
 
     pub async fn can_manage_procurement(&self) -> laravel::Result<bool> {

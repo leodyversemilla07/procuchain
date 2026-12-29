@@ -16,10 +16,7 @@ interface ExtendedUser {
     created_at?: string;
     updated_at?: string | null;
     two_factor_enabled?: boolean;
-    two_factor_confirmed_at?: string | null;
-    two_factor_recovery_codes?: string | null;
-    backup_codes?: string[];
-    backup_codes_generated_at?: string | null;
+    two_factor_enabled_at?: string | null;
     roles?: Array<{ id: number; name: string }>;
     // Account locking fields
     account_locked?: boolean;
@@ -167,8 +164,15 @@ export default function UserDetailsSheet({ open, onOpenChange, user }: UserDetai
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div className="flex flex-col gap-2">
                         <label className="text-muted-foreground text-xs font-medium">Two-Factor Authentication</label>
-                        <div>
-                            <Badge variant="secondary">Not available in this Rust port yet</Badge>
+                        <div className="flex flex-col items-start gap-2">
+                            <Badge variant={user.two_factor_enabled ? "default" : "secondary"}>
+                                {user.two_factor_enabled ? "Enabled" : "Disabled"}
+                            </Badge>
+                            {user.two_factor_enabled_at && (
+                                <span className="text-muted-foreground text-xs">
+                                    Enabled {formatDateTime(user.two_factor_enabled_at)}
+                                </span>
+                            )}
                         </div>
                     </div>
 

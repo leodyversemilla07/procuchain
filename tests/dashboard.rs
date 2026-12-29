@@ -1,4 +1,5 @@
 use app::models::{Procurement, ProcurementStage, User, UserLoginLog};
+use laravel::auth::TwoFactorCredentials;
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
 use laravel::{queue, testing::prelude::*};
@@ -203,10 +204,10 @@ async fn role_prefixes_redirect_to_their_dashboards(app: Application) {
 
 #[laravel::test]
 async fn admin_dashboard_defers_user_activity_analytics(app: Application) -> laravel::Result<()> {
-    let mut admin = User::factory().create().await?;
-    update!(admin {
+    let credentials = TwoFactorCredentials::generate()?;
+    let admin = create!(User::factory() {
         role: Some("admin".to_owned()),
-        two_factor_confirmed_at: Some(laravel::now()),
+        two_factor: &credentials,
     })
     .await?;
     let mut hope = User::factory().create().await?;

@@ -16,6 +16,15 @@ export default function PasswordSettings() {
         password: '',
         password_confirmation: '',
     });
+    const {
+        data: logoutData,
+        setData: setLogoutData,
+        post: logoutOtherDevices,
+        errors: logoutErrors,
+        processing: logoutProcessing,
+        recentlySuccessful: loggedOutOtherDevices,
+        reset: resetLogout,
+    } = useForm({ password: '' });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -76,6 +85,43 @@ export default function PasswordSettings() {
                         <div className="flex items-center gap-4">
                             <Button disabled={processing}>Save password</Button>
                             {recentlySuccessful && <span className="text-muted-foreground text-sm">Saved</span>}
+                        </div>
+                    </form>
+                </section>
+
+                <section className="flex flex-col gap-6">
+                    <HeadingSmall
+                        title="Log out other devices"
+                        description="End any other sessions currently signed in to your account."
+                    />
+
+                    <form
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            logoutOtherDevices('/user/logout-other-devices', {
+                                preserveScroll: true,
+                                onSuccess: () => resetLogout(),
+                            });
+                        }}
+                        className="flex flex-col gap-5"
+                    >
+                        <div className="grid gap-2">
+                            <Label htmlFor="logout-other-devices-password">Current password</Label>
+                            <Input
+                                id="logout-other-devices-password"
+                                type="password"
+                                autoComplete="current-password"
+                                value={logoutData.password}
+                                onChange={(event) => setLogoutData('password', event.target.value)}
+                            />
+                            <InputError message={logoutErrors.password} />
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                            <Button variant="outline" disabled={logoutProcessing}>
+                                Log out other devices
+                            </Button>
+                            {loggedOutOtherDevices && <span className="text-muted-foreground text-sm">Done</span>}
                         </div>
                     </form>
                 </section>

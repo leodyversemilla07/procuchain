@@ -180,6 +180,8 @@ async fn login_log_payloads(logs: Vec<UserLoginLog>) -> laravel::Result<Vec<Valu
                     "email": user.email,
                     "role": user.role,
                     "primary_role": user.role,
+                    "two_factor_enabled": user.has_two_factor(),
+                    "two_factor_enabled_at": user.two_factor.as_ref().map(|credentials| credentials.enabled_at().format("%Y-%m-%d %H:%M:%S")),
                 })),
                 "ip_address": log.ip_address,
                 "user_agent": log.user_agent,

@@ -18,7 +18,7 @@ export interface LoginLog {
         email: string;
         role: string;
         two_factor_enabled?: boolean;
-        two_factor_confirmed_at?: string;
+        two_factor_enabled_at?: string;
     };
     ip_address: string;
     user_agent?: string;
@@ -100,10 +100,7 @@ export interface UserActivityAnalytics {
 export interface ExtendedUser extends User {
     roles?: Array<{ id: number; name: string }>;
     two_factor_enabled?: boolean;
-    two_factor_confirmed_at?: string;
-    two_factor_recovery_codes?: string;
-    backup_codes?: string[];
-    backup_codes_generated_at?: string;
+    two_factor_enabled_at?: string;
 }
 
 export interface LockedAccount {

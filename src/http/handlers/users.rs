@@ -85,6 +85,8 @@ pub async fn index(Authenticated(actor): Authenticated<User>) -> laravel::Result
             "email_verified_at": user.email_verified_at.map(|date| date.format("%Y-%m-%d %H:%M:%S")),
             "created_at": user.created_at.format("%Y-%m-%d %H:%M:%S"),
             "updated_at": user.updated_at.format("%Y-%m-%d %H:%M:%S"),
+            "two_factor_enabled": user.has_two_factor(),
+            "two_factor_enabled_at": user.two_factor.as_ref().map(|credentials| credentials.enabled_at().format("%Y-%m-%d %H:%M:%S")),
         }));
     }
 

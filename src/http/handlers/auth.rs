@@ -43,7 +43,7 @@ pub struct ResetPassword {
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ConfirmPassword {
-    #[validate(required, current_password)]
+    #[validate(required)]
     password: Password,
 }
 
@@ -58,7 +58,7 @@ pub async fn show_login() -> Page {
     inertia::render("auth/login", props! { canResetPassword => true })
 }
 
-pub async fn login(auth: Auth<User>, session: Session, form: ValidRequest<Login>) -> laravel::Result<Redirect> {
+pub async fn login(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Result<Redirect> {
     if login_logs::is_ip_blocked(&form.request().ip().to_string()).await? {
         return Err(laravel::abort_with(
             403,
@@ -144,13 +144,7 @@ pub async fn login(auth: Auth<User>, session: Session, form: ValidRequest<Login>
         }
     };
 
-    if user.has_enabled_two_factor() {
-        session.put("login.id", user.id);
-        session.put("login.remember", form.remember);
-        return Ok(Redirect::to("/two-factor-challenge"));
-    }
-
-    auth.login(&user).remember(form.remember).await?;
+    auth.login(&user).with_two_factor().remember(form.remember).await?;
 
     if user.failed_login_attempts > 0 {
         update!(User::query().filter(User::id.eq(user.id)) {
@@ -176,6 +170,22 @@ pub async fn login(auth: Auth<User>, session: Session, form: ValidRequest<Login>
     audit_logs::record("auth.login", Some("user"), Some(&user.id.to_string()), None, None).await;
 
     Ok(Redirect::to(user.dashboard_path().await?))
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct LogoutOtherDevices {
+    #[validate(required)]
+    password: Password,
+}
+
+pub async fn logout_other_devices(
+    auth: Auth<User>,
+    Valid(form): Valid<LogoutOtherDevices>,
+) -> laravel::Result<Redirect> {
+    auth.logout_other_devices(&form.password).await?;
+
+    Ok(Redirect::back().with("status", "You're logged out on your other devices."))
 }
 
 pub async fn logout(auth: Auth<User>, inertia: inertia::Inertia) -> laravel::Result<Redirect> {
@@ -235,13 +245,13 @@ pub async fn reset_password(
     Ok(Redirect::to("/login").with("status", "Your password has been reset."))
 }
 
+#[laravel::auth::page(confirm_password)]
 pub async fn show_confirm_password() -> Page {
     inertia::render("auth/confirm-password", ())
 }
 
-pub async fn confirm_password(session: Session, Valid(_form): Valid<ConfirmPassword>) -> laravel::Result<Redirect> {
-    let confirmed_at = laravel::now().format("%s").parse::<i64>().unwrap_or_default();
-    session.put("auth.password_confirmed_at", confirmed_at);
+pub async fn confirm_password(auth: Auth<User>, Valid(form): Valid<ConfirmPassword>) -> laravel::Result<Redirect> {
+    auth.confirm_password(&form.password).await?;
 
     Ok(Redirect::intended(crate::http::handlers::dashboard::show, ()))
 }

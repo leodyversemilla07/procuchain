@@ -1,5 +1,7 @@
 use app::models::{User, UserLoginLog};
-use laravel::{model::update, testing::prelude::*};
+use laravel::auth::TwoFactorCredentials;
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
 
 async fn admin() -> laravel::Result<User> {
     let mut user = User::factory().create().await?;
@@ -100,9 +102,52 @@ async fn admins_can_review_login_logs(app: Application) -> laravel::Result<()> {
         .component("admin/login-logs")
         .equals("recentLogins.0.successful", true)
         .equals("recentLogins.0.user_id", user.id)
+        .equals("recentLogins.0.user.two_factor_enabled", false)
+        .equals("recentLogins.0.user.two_factor_enabled_at", serde_json::Value::Null)
         .equals("statistics.total_logins", 1)
         .equals("statistics.successful_logins", 1)
         .equals("statistics.failed_logins", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn login_logs_include_two_factor_status(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let credentials = TwoFactorCredentials::generate()?;
+    let user = create!(User::factory() {
+        password: "password",
+        two_factor: &credentials,
+    })
+    .await?;
+    let enabled_at = credentials.enabled_at().format("%Y-%m-%d %H:%M:%S");
+
+    let login = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await;
+    login.assert_redirect_to("/two-factor-challenge");
+
+    app.post("/two-factor-challenge")
+        .with_cookies_from(&login)
+        .form([("code", credentials.current_code())])
+        .await
+        .assert_redirect_to("/");
+
+    app.get("/admin/login-logs/recent")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_json_path("data.0.user.two_factor_enabled", true)
+        .assert_json_path("data.0.user.two_factor_enabled_at", enabled_at.as_str());
+
+    app.get("/admin/login-logs")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .component("admin/login-logs")
+        .equals("recentLogins.0.user.two_factor_enabled", true)
+        .equals("recentLogins.0.user.two_factor_enabled_at", enabled_at);
 
     Ok(())
 }
@@ -122,7 +167,9 @@ async fn login_log_endpoints_return_json(app: Application) -> laravel::Result<()
         .await
         .assert_ok()
         .assert_json_path("data.0.successful", false)
-        .assert_json_path("data.0.user_id", user.id);
+        .assert_json_path("data.0.user_id", user.id)
+        .assert_json_path("data.0.user.two_factor_enabled", false)
+        .assert_json_path("data.0.user.two_factor_enabled_at", serde_json::Value::Null);
 
     app.get("/admin/login-logs/statistics")
         .acting_as(&admin)

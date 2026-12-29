@@ -1,5 +1,6 @@
 use app::models::User;
-use laravel::auth::VerificationEmail;
+use laravel::auth::{TwoFactorCredentials, VerificationEmail};
+use laravel::model::create;
 use laravel::{mail, testing::prelude::*};
 use serde_json::json;
 
@@ -39,6 +40,45 @@ async fn signed_in_users_can_open_profile_and_password_settings(app: Application
         .await
         .assert_inertia()
         .component("settings/appearance-settings");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn two_factor_settings_require_password_confirmation_and_report_status(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.get("/settings/two-factor")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/user/confirm-password");
+
+    app.get("/settings/two-factor")
+        .acting_as(&user)
+        .password_confirmed()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("settings/two-factor")
+        .equals("twoFactorEnabled", false)
+        .equals("requiresConfirmation", true);
+
+    let credentials = TwoFactorCredentials::generate()?;
+    let enabled = create!(User::factory() {
+        password: "password",
+        two_factor: &credentials,
+    })
+    .await?;
+
+    app.get("/settings/two-factor")
+        .acting_as(&enabled)
+        .password_confirmed()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("settings/two-factor")
+        .equals("twoFactorEnabled", true)
+        .equals("requiresConfirmation", true);
 
     Ok(())
 }

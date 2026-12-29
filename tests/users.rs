@@ -53,7 +53,7 @@ async fn admins_can_list_users_without_exposing_passwords_or_their_own_record(ap
         .equals("users.0.id", user.id)
         .equals("users.0.role", "hope")
         .missing("users.0.password")
-        .missing("users.0.two_factor_enabled")
+        .equals("users.0.two_factor_enabled", false)
         .equals("roles.0", "admin");
 
     Ok(())

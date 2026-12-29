@@ -9,7 +9,7 @@ use crate::http::handlers::{
     procurements, reports, settings, shared_ledger, stage_document_configs, two_factor, user_invitations, users,
     workflow, workflow_configs,
 };
-use laravel::auth::Authenticate;
+use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequirePassword};
 use laravel::http::middleware::{LimitUploads, Throttle};
 
 use crate::http::middleware::{UserRole, ensure_role};
@@ -29,10 +29,12 @@ pub fn routes(route: &mut Router) {
     route.get("/invitation/{token}", invitations::show);
     route.post("/invitation/{token}/accept", invitations::accept);
     auth::guest_routes(route);
-    route.get("/two-factor-challenge", two_factor::challenge_page);
-    route
-        .post("/two-factor-challenge", two_factor::verify_challenge)
-        .middleware(Throttle::per_minute(5).bucket("two-factor-challenge"));
+    route.middleware(RedirectIfAuthenticated).group(|route| {
+        route.get("/two-factor-challenge", two_factor::challenge_page);
+        route
+            .post("/two-factor-challenge", two_factor::challenge)
+            .middleware(Throttle::per_minute(5).bucket("two-factor-challenge"));
+    });
 
     route.middleware(Authenticate).group(|route| {
         route.get("/email/verify", email_verification::notice);
@@ -42,14 +44,16 @@ pub fn routes(route: &mut Router) {
         route
             .get("/email/verify/{id}/{hash}", email_verification::verify)
             .middleware(Throttle::per_minute(6).bucket("verification-verify"));
-        route.get("/settings/two-factor", two_factor::show);
-        route.post("/user/two-factor-authentication", two_factor::store);
-        route.delete("/user/two-factor-authentication", two_factor::destroy);
-        route.get("/user/two-factor-qr-code", two_factor::qr_code);
-        route.get("/user/two-factor-secret-key", two_factor::secret_key);
-        route.post("/user/confirmed-two-factor-authentication", two_factor::confirm);
-        route.get("/user/two-factor-recovery-codes", two_factor::recovery_codes);
-        route.post("/user/two-factor-recovery-codes", two_factor::regenerate_recovery_codes);
+        route.middleware(RequirePassword::default()).group(|route| {
+            route.get("/settings/two-factor", two_factor::show);
+            route.post("/user/two-factor-authentication", two_factor::store);
+            route.delete("/user/two-factor-authentication", two_factor::destroy);
+            route.get("/user/two-factor-qr-code", two_factor::qr_code);
+            route.get("/user/two-factor-secret-key", two_factor::secret_key);
+            route.post("/user/confirmed-two-factor-authentication", two_factor::confirm);
+            route.get("/user/two-factor-recovery-codes", two_factor::recovery_codes);
+            route.post("/user/two-factor-recovery-codes", two_factor::regenerate_recovery_codes);
+        });
         route.get("/dashboard", dashboard::show);
         route.get("/notifications", notifications::index);
         route.post("/notifications/{id}/mark-as-read", notifications::mark_as_read);
@@ -258,6 +262,9 @@ pub fn routes(route: &mut Router) {
             stage_document_configs::reset,
         );
         route.post("/logout", auth::logout);
+        route
+            .post("/user/logout-other-devices", auth::logout_other_devices)
+            .middleware(Throttle::per_minute(6).bucket("logout-other-devices"));
         route.get("/files/{*file_key}", document_downloads::show);
         route.get("/pdf-viewer/{*file_key}", pdf_viewer::show);
         route.get("/bac-secretariat/procurement-initiation", procurement_initiation::show);
