@@ -58,7 +58,7 @@ function TwoFactorSetupStep({
             ) : (
                 <>
                     <div className="mx-auto flex max-w-md flex-col items-center gap-3 overflow-hidden">
-                        <div className="border-border dark:bg-background mx-auto aspect-square w-80 rounded-lg border-2 bg-white p-2 shadow-sm">
+                        <div className="border-border dark:bg-background mx-auto aspect-square w-64 max-w-full rounded-lg border-2 bg-white p-2 shadow-sm">
                             <div className="z-10 flex h-full w-full items-center justify-center">
                                 {qrCodeDataUrl ? (
                                     <img
@@ -133,7 +133,13 @@ function TwoFactorVerificationStep({ onClose, onBack }: { onClose: () => void; o
     }, []);
 
     return (
-        <Form action="/user/confirmed-two-factor-authentication" method="post" onSuccess={() => onClose()} resetOnError resetOnSuccess>
+        <Form
+            action="/user/confirmed-two-factor-authentication"
+            method="post"
+            onSuccess={() => onClose()}
+            resetOnError
+            resetOnSuccess
+        >
             {({ processing, errors }: { processing: boolean; errors?: { code?: string } }) => (
                 <>
                     <div ref={pinInputContainerRef} className="relative flex w-full flex-col gap-3">
@@ -274,7 +280,7 @@ export default function TwoFactorSetupModal({
                     <DialogDescription className="text-center">{modalConfig.description}</DialogDescription>
                 </DialogHeader>
 
-                <div className="flex flex-col items-center gap-5">
+                <div className="flex flex-col items-center gap-4">
                     {showVerificationStep ? (
                         <TwoFactorVerificationStep onClose={onClose} onBack={() => setShowVerificationStep(false)} />
                     ) : (
