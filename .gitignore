@@ -16,6 +16,7 @@
 .env
 /.cargo/config.local.toml
 /*.sqlite
+/*.sqlite-*
 
 # Local editor and generated documentation
 /.vscode
