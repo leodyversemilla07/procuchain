@@ -160,7 +160,7 @@ pub async fn verify_integrity(
             "invalid_documents": total - valid,
         },
         "results": results,
-        "verified_at": laravel::now(),
+        "verified_at": laravel::now().format("%Y-%m-%dT%H:%M:%SZ"),
     })))
 }
 
@@ -257,7 +257,7 @@ async fn verification_report(
             "critical_issues": critical_issues,
             "warnings": warnings,
         },
-        "generated_at": laravel::now(),
+        "generated_at": laravel::now().format("%Y-%m-%dT%H:%M:%SZ"),
         "verified_by": user.id,
     }))
 }
@@ -314,7 +314,7 @@ fn completeness_result(
         "can_complete_stage": missing.is_empty(),
         "errors": [],
         "warnings": warnings,
-        "verified_at": laravel::now(),
+        "verified_at": laravel::now().format("%Y-%m-%dT%H:%M:%SZ"),
     })
 }
 
@@ -374,7 +374,7 @@ fn cross_reference_result(procurement: &Procurement, documents: &[ProcurementDoc
         },
         "errors": if consistent { Vec::<String>::new() } else { vec!["A document is associated with a different procurement.".to_owned()] },
         "warnings": warnings,
-        "verified_at": laravel::now(),
+        "verified_at": laravel::now().format("%Y-%m-%dT%H:%M:%SZ"),
     })
 }
 
@@ -444,7 +444,7 @@ fn compliance_result(
         },
         "errors": errors,
         "warnings": warnings,
-        "verified_at": laravel::now(),
+        "verified_at": laravel::now().format("%Y-%m-%dT%H:%M:%SZ"),
     })
 }
 
@@ -477,7 +477,7 @@ async fn verify_document_record(document: &ProcurementDocument, multichain: &Mul
         "hash_match": valid,
         "errors": errors,
         "warnings": [],
-        "verified_at": laravel::now(),
+        "verified_at": laravel::now().format("%Y-%m-%dT%H:%M:%SZ"),
     })
 }
 
