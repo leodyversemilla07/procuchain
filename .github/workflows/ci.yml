@@ -83,3 +83,48 @@ jobs:
 
             - name: Build assets
               run: npm run build
+
+    e2e:
+        name: E2E
+        runs-on: ubuntu-latest
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            # Override .cargo/config.toml's shared local build-dir for rust-cache...
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            # The Laravel Vite plugin refuses to load its dev server in CI.
+            LARAVEL_BYPASS_ENV_CHECK: 1
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Install Playwright Chromium
+              run: npx playwright install --with-deps chromium
+
+            - name: Build server
+              run: cargo build
+
+            - name: Run E2E tests
+              run: npm run test:e2e
+
+            - name: Upload Playwright artifacts
+              if: failure()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: playwright-artifacts
+                  path: test-results/
+                  if-no-files-found: ignore
+                  retention-days: 7
