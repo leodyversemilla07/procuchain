@@ -34,6 +34,20 @@ an isolated SQLite database at `procuchain.e2e.sqlite` before starting, so it ne
 touches your local development database. The suite needs Chromium installed with
 `npx playwright install chromium` and `public/hot` absent while it runs.
 
+Playwright starts a fake MultiChain RPC server (`tests/e2e/support/fake-multichain-rpc.mjs`)
+on `127.0.0.1:4876` (override with `E2E_RPC_PORT`) and points the app at it with
+`MULTICHAIN_RPC_HOST` and `MULTICHAIN_RPC_PORT`, so no live node is required. The fake
+keeps streams in memory and supports publishing, listing, and reading stream items,
+including uploaded document bytes for integrity verification. The E2E environment also
+uses `QUEUE_CONNECTION=sync` so queued blockchain jobs run inline without a worker, and
+disables audit stream publishing (`MULTICHAIN_AUDIT_STREAMS_ENABLED=false`).
+
+The browser specs cover login and lockout, two-factor authentication (including invalid
+and replayed codes), the setup dialog viewport fit, procurement creation, document
+upload, integrity verification, and mobile viewport navigation. Playwright runs specs
+alphabetically with one worker against the seeded database, so each spec should create
+the records it depends on or use distinct seeded users.
+
 ## Day-to-Day Commands
 
 ### Backend
