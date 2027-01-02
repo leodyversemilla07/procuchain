@@ -7,6 +7,7 @@ This document describes the current verification surface for ProcuChain.
 - Rust integration tests under `tests/`, built with the framework's `#[laravel::test]` attribute
 - Rust unit tests colocated with the code where useful
 - frontend unit and component tests under `tests/frontend/`, run with Vite Plus
+- browser end-to-end smoke tests under `tests/e2e/`, run with Playwright
 - TypeScript type checking for the Inertia/React frontend
 - Vite Plus checks for formatting and linting
 
@@ -26,6 +27,12 @@ lives in `src/testing.rs`; subsystem test helpers come from
 
 Database-backed tests use the PostgreSQL connection from `.env`/`.env.testing`.
 MultiChain RPC calls are faked with `laravel::http::client::fake()`.
+
+The Playwright smoke suite runs against the production frontend build (`public/build`)
+and a Rust server on `127.0.0.1:8765` (override with `E2E_PORT`). It resets and seeds
+an isolated SQLite database at `procuchain.e2e.sqlite` before starting, so it never
+touches your local development database. The suite needs Chromium installed with
+`npx playwright install chromium` and `public/hot` absent while it runs.
 
 ## Day-to-Day Commands
 
@@ -47,7 +54,10 @@ npm run check
 npm run check:fix
 npm run build
 npm run build:ssr
+npm run test:e2e
 ```
+
+Run a single Playwright spec after building with `npx playwright test tests/e2e/two-factor.e2e.ts`.
 
 ### Rust Formatting and Lints
 
@@ -124,3 +134,9 @@ npm run build
 Ensure the database from `.env`/`.env.testing` exists and is reachable. The
 framework refreshes the schema for each test, so the configured user needs
 create/drop privileges.
+
+### Playwright Browser or Build Is Missing
+
+Run `npx playwright install chromium` to download the browser, and use
+`npm run test:e2e` (or run `npm run build` first) so the tests run against fresh
+built assets instead of the Vite dev server.

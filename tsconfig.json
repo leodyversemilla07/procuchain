@@ -22,6 +22,8 @@
         "resources/js/pages/**/*.tsx",
         "tests/frontend/**/*.ts",
         "tests/frontend/**/*.tsx",
+        "tests/e2e/**/*.ts",
+        "playwright.config.ts",
         "vite.config.ts"
     ]
 }

@@ -22,8 +22,11 @@
 /.vscode
 **/PROCUCHAIN_SOURCE_DOCS*
 
-# Browser automation logs
+# Browser automation logs and Playwright artifacts
 /.playwright-mcp
+/test-results
+/playwright-report
+/blob-report
 
 # Exported agent session transcripts
 /codex-session-*.md
