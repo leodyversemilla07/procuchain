@@ -6,6 +6,9 @@ export const projectRoot = resolve(fileURLToPath(new URL('../../..', import.meta
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 8765);
 export const E2E_BASE_URL = `http://127.0.0.1:${E2E_PORT}`;
 
+export const E2E_RPC_PORT = Number(process.env.E2E_RPC_PORT ?? 4876);
+export const E2E_RPC_URL = `http://127.0.0.1:${E2E_RPC_PORT}`;
+
 export const E2E_DATABASE_FILE = 'procuchain.e2e.sqlite';
 export const E2E_DATABASE_FILES = [E2E_DATABASE_FILE, `${E2E_DATABASE_FILE}-wal`, `${E2E_DATABASE_FILE}-shm`];
 
@@ -30,6 +33,8 @@ export const E2E_ENV: Record<string, string> = {
     FEATURE_STORE: 'memory',
     WORKFLOW_STORE: 'memory',
     MULTICHAIN_AUDIT_STREAMS_ENABLED: 'false',
+    MULTICHAIN_RPC_HOST: '127.0.0.1',
+    MULTICHAIN_RPC_PORT: String(E2E_RPC_PORT),
     MULTICHAIN_RPC_PASSWORD: 'test-rpc-password',
     INERTIA_SSR: 'false',
     OTEL_SDK_DISABLED: 'true',
